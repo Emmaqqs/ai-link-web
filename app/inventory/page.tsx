@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, LogOut, PackageSearch, Sparkles, MousePointerClick, Edit3, ExternalLink, Loader2, Check, BarChart, MessageSquare, Timer, Printer, BrainCircuit, Download, ImagePlus, Share2 } from "lucide-react";
+import { LayoutDashboard, LogOut, PackageSearch, Sparkles, MousePointerClick, Edit3, ExternalLink, Loader2, Check, BarChart, MessageSquare, Timer, Printer, BrainCircuit, Download, ImagePlus, Share2, Copy, Image as ImageIcon } from "lucide-react";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 
@@ -179,6 +179,36 @@ export default function Inventory() {
     const handleCopyPost = (postId: string) => {
         navigator.clipboard.writeText(generatedPosts[postId]);
         alert("¡Copiado al portapapeles! Listo para pegar en Instagram/Facebook.");
+    }
+
+    const handleCopyImageOnly = async (item: any) => {
+        try {
+            const res = await fetch(`/api/proxy-image?url=${encodeURIComponent(item.asset_renderizado_url)}`);
+            const blob = await res.blob();
+
+            // Convert to clean PNG to respect clipboard restrictions on Windows/Chrome
+            const imageBitmap = await createImageBitmap(blob);
+            const canvas = document.createElement('canvas');
+            canvas.width = imageBitmap.width;
+            canvas.height = imageBitmap.height;
+            const ctx = canvas.getContext('2d');
+            ctx?.drawImage(imageBitmap, 0, 0);
+
+            canvas.toBlob(async (pngBlob) => {
+                if (!pngBlob) return;
+                try {
+                    await navigator.clipboard.write([
+                        new ClipboardItem({ 'image/png': pngBlob })
+                    ]);
+                    alert("¡Imagen copiada! Puedes pegarla directamente en WhatsApp, Facebook, etc.");
+                } catch (e) {
+                    alert("Tu navegador no permite copiar imágenes directamente.");
+                }
+            }, 'image/png');
+        } catch (error) {
+            console.error(error);
+            alert("Error al intentar copiar la imagen.");
+        }
     }
 
     const handleNativeShare = async (item: any, text: string) => {
@@ -560,6 +590,12 @@ export default function Inventory() {
                                                             className="flex-1 bg-white text-black font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02] flex items-center justify-center gap-2"
                                                         >
                                                             Copiar
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleCopyImageOnly(item)}
+                                                            className="flex-1 bg-white hover:bg-slate-200 text-black font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02] flex items-center justify-center gap-2"
+                                                        >
+                                                            <ImageIcon className="w-4 h-4" /> Foto
                                                         </button>
                                                         <button
                                                             onClick={() => handleNativeShare(item, generatedPosts[item.id])}

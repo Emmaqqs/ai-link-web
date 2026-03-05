@@ -3,8 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { Loader2, Download, CheckCircle2 } from "lucide-react";
-import html2canvas from "html2canvas";
+import { Loader2, Download, CheckCircle2, Copy } from "lucide-react";
+import { toJpeg, toBlob } from "html-to-image";
 
 export default function ComboGenerator() {
     const searchParams = useSearchParams();
@@ -13,6 +13,7 @@ export default function ComboGenerator() {
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(false);
+    const [customPrice, setCustomPrice] = useState("");
     const canvasRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -29,6 +30,8 @@ export default function ComboGenerator() {
 
                 if (prods && prods.length === 2) {
                     setProducts(prods);
+                    const getPrice = (p: any) => p.metadata_ia?.flash_sale_active ? p.metadata_ia.flash_sale_price : p.precio_original;
+                    setCustomPrice((Number(getPrice(prods[0])) + Number(getPrice(prods[1]))).toString());
                 }
             } finally {
                 setLoading(false);
@@ -41,16 +44,42 @@ export default function ComboGenerator() {
         if (!canvasRef.current) return;
         setDownloading(true);
         try {
-            const canvas = await html2canvas(canvasRef.current, {
-                useCORS: true,
-                scale: 2, // High resolution
-                backgroundColor: "#000000"
+            const image = await toJpeg(canvasRef.current, {
+                quality: 0.95,
+                pixelRatio: 2,
+                backgroundColor: "#000000",
+                style: { margin: "0", padding: "0" } // Clean reset
             });
-            const image = canvas.toDataURL("image/jpeg", 0.9);
             const link = document.createElement("a");
             link.href = image;
             link.download = `Promo_Combo_${Date.now()}.jpg`;
             link.click();
+        } catch (e: any) {
+            alert("Error: " + e.message);
+        } finally {
+            setDownloading(false);
+        }
+    };
+
+    const handleCopyImage = async () => {
+        if (!canvasRef.current) return;
+        setDownloading(true);
+        try {
+            const blob = await toBlob(canvasRef.current, {
+                pixelRatio: 2,
+                backgroundColor: "#000000",
+                style: { margin: "0", padding: "0" }
+            });
+            if (!blob) throw new Error("No se pudo generar el bloque de imagen");
+
+            try {
+                await navigator.clipboard.write([
+                    new ClipboardItem({ "image/png": blob })
+                ]);
+                alert("¡Imagen del combo copiada al portapapeles! Lista para pegar.");
+            } catch (e: any) {
+                alert("Tu navegador no soporta copiado directo de imágenes. Por favor, usa descargar.");
+            }
         } catch (e: any) {
             alert("Error: " + e.message);
         } finally {
@@ -64,9 +93,6 @@ export default function ComboGenerator() {
     const p1 = products[0];
     const p2 = products[1];
 
-    const getPrice = (p: any) => p.metadata_ia?.flash_sale_active ? p.metadata_ia.flash_sale_price : p.precio_original;
-    const finalPrice = Number(getPrice(p1)) + Number(getPrice(p2));
-
     return (
         <div className="min-h-screen bg-black text-white p-8 flex flex-col items-center">
 
@@ -74,8 +100,8 @@ export default function ComboGenerator() {
                 <h1 className="text-3xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
                     Tu Combo Perfecto está Listo
                 </h1>
-                <p className="text-white/60">
-                    Hemos compuesto este arte gráfico digital para tus redes sociales directamente en tu navegador. Descárgalo para publicarlo instantáneamente.
+                <p className="text-white/60 mb-6">
+                    Mofifica el precio si lo deseas dando clic en él. Descarga la imagen o cópiala al portapapeles para publicarlo instantáneamente.
                 </p>
             </div>
 
@@ -127,10 +153,19 @@ export default function ComboGenerator() {
                         </div>
 
                         {/* Footer Bottom Pricing */}
-                        <div className="absolute bottom-8 w-full flex justify-center items-center gap-4 px-8">
-                            <div className="bg-black/80 backdrop-blur-xl px-8 py-4 rounded-3xl border-2 border-white/20 flex flex-col items-center uppercase tracking-wider">
+                        <div className="absolute bottom-8 w-full flex justify-center items-center gap-4 px-8 pointer-events-auto">
+                            <div className="bg-black/80 backdrop-blur-xl px-8 py-4 rounded-3xl border-2 border-white/20 flex flex-col items-center uppercase tracking-wider relative transition-colors hover:border-purple-500">
                                 <span className="text-white/60 text-sm font-bold">Lleva Ambos Por:</span>
-                                <span className="text-5xl font-black text-white">${finalPrice}</span>
+                                <div className="flex items-center text-5xl font-black text-white">
+                                    <span>$</span>
+                                    <input
+                                        type="number"
+                                        value={customPrice}
+                                        onChange={(e) => setCustomPrice(e.target.value)}
+                                        className="bg-transparent text-white outline-none w-24 text-center placeholder-white/20"
+                                        placeholder="0.00"
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -138,14 +173,24 @@ export default function ComboGenerator() {
                 </div>
             </div>
 
-            <button
-                onClick={handleDownload}
-                disabled={downloading}
-                className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-12 rounded-full text-lg shadow-xl shadow-purple-500/20 transition-all hover:scale-105 active:scale-95 flex items-center gap-3 disabled:opacity-50"
-            >
-                {downloading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Download className="w-6 h-6" />}
-                {downloading ? "Procesando Arte Final..." : "Descargar Imagen 1080x1080"}
-            </button>
+            <div className="flex gap-4">
+                <button
+                    onClick={handleCopyImage}
+                    disabled={downloading}
+                    className="bg-white hover:bg-slate-200 text-black font-bold py-4 px-8 rounded-full text-lg shadow-xl shadow-white/10 transition-all hover:-translate-y-1 active:scale-95 flex items-center gap-3 disabled:opacity-50"
+                >
+                    {downloading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Copy className="w-6 h-6" />}
+                    Copiar Imagen
+                </button>
+                <button
+                    onClick={handleDownload}
+                    disabled={downloading}
+                    className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-8 rounded-full text-lg shadow-xl shadow-purple-500/20 transition-all hover:-translate-y-1 active:scale-95 flex items-center gap-3 disabled:opacity-50"
+                >
+                    {downloading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Download className="w-6 h-6" />}
+                    Descargar JPG
+                </button>
+            </div>
 
         </div>
     );
