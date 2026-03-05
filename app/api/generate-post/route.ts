@@ -4,7 +4,7 @@ const apiKey = process.env.GEMINI_API_KEY || '';
 
 export async function POST(req: Request) {
     try {
-        const { imageUrl, price, productName, businessName, slug } = await req.json();
+        const { imageUrl, price, productName, businessName, slug, origin } = await req.json();
 
         if (!imageUrl) {
             return NextResponse.json({ error: 'Image URL is required' }, { status: 400 });
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
         // 2. Query Gemini API via fetch
         const nameContext = productName ? `El producto u oferta es: "${productName}". ` : '';
         const businessContext = businessName ? `Mi negocio se llama "${businessName}". ` : '';
-        const linkStr = slug ? process.env.NEXT_PUBLIC_SITE_URL + '/p/' + slug : '[Link de la tienda]';
+        const linkStr = (slug && origin) ? `${origin}/p/${slug}` : '[Link de la tienda]';
 
         const prompt = `${businessContext}${nameContext}Eres un experto Copywriter en Redes Sociales (Instagram/Facebook).
 Basado en la imagen adjunta y en los detalles proporcionados (precio: ${price}), escribe un Post VENDEDOR y altamente persuasivo para publicarlo hoy mismo. 

@@ -4,7 +4,9 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, LogOut, PackageSearch, Sparkles, MousePointerClick, Edit3, ExternalLink, Loader2, Check, BarChart, MessageSquare, Timer } from "lucide-react";
+import { LayoutDashboard, LogOut, PackageSearch, Sparkles, MousePointerClick, Edit3, ExternalLink, Loader2, Check, BarChart, MessageSquare, Timer, Printer, BrainCircuit, Download, ImagePlus, Share2 } from "lucide-react";
+import JSZip from "jszip";
+import { saveAs } from "file-saver";
 
 export default function Inventory() {
     const router = useRouter();
@@ -159,7 +161,8 @@ export default function Inventory() {
                     price: currentPrice,
                     productName: item.metadata_ia?.nombre_producto,
                     businessName: profile?.nombre_negocio,
-                    slug: item.landing_page_slug
+                    slug: item.landing_page_slug,
+                    origin: window.location.origin
                 })
             });
             const json = await res.json();
@@ -176,6 +179,106 @@ export default function Inventory() {
     const handleCopyPost = (postId: string) => {
         navigator.clipboard.writeText(generatedPosts[postId]);
         alert("¡Copiado al portapapeles! Listo para pegar en Instagram/Facebook.");
+    }
+
+    const handleNativeShare = async (item: any, text: string) => {
+        try {
+            if (navigator.share) {
+                // Compartir TODO como texto unificado. Windows y algunas apps descartan el 'text' si pasamos un parámetro 'url' por separado.
+                await navigator.share({
+                    title: item.metadata_ia?.nombre_producto || 'Producto en Oferta',
+                    text: text + `\n\n👇 ¡Pídelo ahora mismo aquí!\n${window.location.origin}/p/${item.landing_page_slug}`
+                });
+            } else {
+                alert("Tu dispositivo o navegador no soporta compartir nativamente. Usa el botón de copiar.");
+            }
+        } catch (error: any) {
+            if (error.name !== 'AbortError') {
+                console.error("Error al compartir:", error);
+            }
+        }
+    }
+
+    // Advanced Social Media Actions
+    const [isExportingZip, setIsExportingZip] = useState(false);
+
+    const handleGenerateCombo = () => {
+        if (selectedForPrint.length !== 2) {
+            alert("Para generar un Combo Rápido usando IA debes seleccionar exactamente 2 productos.");
+            return;
+        }
+        window.open(`/combo?ids=${selectedForPrint.join(',')}`, "_blank");
+    }
+
+    const handleExportZip = async () => {
+        setIsExportingZip(true);
+        try {
+            const zip = new JSZip();
+            let csvContent = "Id_Sistema,Nombre_Producto,Precio_Regular,Precio_Oferta_Activo,Link_Compra,Copy_Persuasivo\n";
+
+            for (let i = 0; i < selectedForPrint.length; i++) {
+                const id = selectedForPrint[i];
+                const product = history.find(p => p.id === id);
+                if (!product) continue;
+
+                // Download image proxy avoiding CORS
+                const res = await fetch(`/api/proxy-image?url=${encodeURIComponent(product.asset_renderizado_url)}`);
+                const blob = await res.blob();
+
+                zip.file(`Producto_${i + 1}_${product.landing_page_slug}.jpg`, blob);
+
+                const isFlashSale = product.metadata_ia?.flash_sale_active;
+                const price = isFlashSale ? product.metadata_ia.flash_sale_price : product.precio_original;
+                const name = (product.metadata_ia?.nombre_producto || `Producto ${i + 1}`).replace(/,/g, '');
+                const copy = (product.copy_generado || "").replace(/,/g, ' ').replace(/\n/g, ' ');
+                const u = `${window.location.origin}/p/${product.landing_page_slug}`;
+
+                csvContent += `"${product.id}","${name}","${product.precio_original}","${price}","${u}","${copy}"\n`;
+            }
+
+            zip.file("Calendario_Social.csv", csvContent);
+            const zipBlob = await zip.generateAsync({ type: "blob" });
+            saveAs(zipBlob, "RedesSociales_Pack_AiLink.zip");
+
+        } catch (e: any) {
+            alert("Error al exportar: " + e.message);
+        } finally {
+            setIsExportingZip(false);
+        }
+    }
+
+    // Catalog Print Selection
+    const [selectedForPrint, setSelectedForPrint] = useState<string[]>([]);
+    const togglePrintSelection = (id: string) => {
+        setSelectedForPrint(prev =>
+            prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+        );
+    };
+
+    // Smart Replenish (AI Insights)
+    const [smartInsights, setSmartInsights] = useState<string | null>(null);
+    const [loadingInsights, setLoadingInsights] = useState(false);
+
+    const handleGetInsights = async () => {
+        setLoadingInsights(true);
+        try {
+            const res = await fetch('/api/smart-insights', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    inventory: history,
+                    businessName: profile?.nombre_negocio
+                })
+            });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.error || "Error obteniendo insights de IA");
+
+            setSmartInsights(json.insights);
+        } catch (error: any) {
+            alert(error.message);
+        } finally {
+            setLoadingInsights(false);
+        }
     }
 
     if (loadingInitial) {
@@ -257,6 +360,39 @@ export default function Inventory() {
                         </div>
                     </div>
 
+                    {/* Smart Insights AI Module */}
+                    <div className="mb-12 border border-purple-500/20 bg-purple-500/5 rounded-3xl p-6 md:p-8 relative overflow-hidden">
+                        <div className="absolute -right-10 -top-10 w-40 h-40 bg-purple-500/20 blur-3xl rounded-full pointer-events-none"></div>
+                        <div className="relative z-10">
+                            <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                                <BrainCircuit className="w-6 h-6 text-purple-400" />
+                                Smart Replenish AI
+                            </h2>
+                            <p className="text-sm text-white/50 mb-6 max-w-2xl">
+                                ¿No sabes qué vender hoy? Deja que nuestra IA estratega lea tus datos internos "invisibles" (clics, precios y variedad) y te construya tácticas de Growth Hacking en un botón.
+                            </p>
+
+                            {!smartInsights ? (
+                                <button
+                                    onClick={handleGetInsights}
+                                    disabled={loadingInsights || history.length === 0}
+                                    className="bg-white text-black font-bold px-6 py-3 rounded-xl text-sm transition-transform hover:scale-[1.02] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {loadingInsights ? <Loader2 className="w-5 h-5 animate-spin" /> : "Analizar mi Negocio y Obtener Estrategia Daria"}
+                                </button>
+                            ) : (
+                                <div className="bg-black/50 border border-white/10 rounded-2xl p-6 text-sm text-white/80">
+                                    <div className="prose prose-invert prose-purple max-w-none [&>h2]:text-purple-400 [&>h2]:text-lg [&>h2]:mb-3 [&>ul]:pl-5 [&>ul>li]:mb-2">
+                                        <div dangerouslySetInnerHTML={{ __html: smartInsights.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n\n/g, '<br/><br/>').replace(/## (.*?)\n/g, '<h2 class="font-bold text-purple-400 text-lg mt-4 mb-2">$1</h2>').replace(/- (.*?)\n/g, '<li class="ml-4 list-disc mb-1">$1</li>') }} />
+                                    </div>
+                                    <button onClick={handleGetInsights} className="mt-6 text-purple-400 text-xs font-bold hover:underline flex items-center gap-1">
+                                        {loadingInsights ? <Loader2 className="w-3 h-3 animate-spin" /> : "Volver a Analizar"}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {history.map((item) => {
                             const clicksCount = item.metricas_clicks?.length || 0;
@@ -266,15 +402,35 @@ export default function Inventory() {
                                 <div key={item.id} className="group flex flex-col items-start bg-white/[0.02] border border-white/10 rounded-3xl overflow-hidden hover:border-white/20 transition-all">
 
                                     {/* Image Thumbnail */}
-                                    <div className="relative w-full aspect-square border-b border-white/10">
-                                        <img src={item.asset_renderizado_url} alt="Historic render" className="w-full h-full object-cover" />
-                                        <div className="absolute top-4 right-4 bg-black/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 flex items-center gap-2 shadow-lg z-10">
-                                            <MousePointerClick className="w-4 h-4 text-green-400" />
-                                            <span className="text-sm font-bold text-white">{clicksCount}</span>
+                                    <div className="relative w-full aspect-square border-b border-white/10 group/img">
+                                        <div className="absolute top-4 left-4 z-20">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedForPrint.includes(item.id)}
+                                                onChange={() => togglePrintSelection(item.id)}
+                                                className="w-5 h-5 rounded cursor-pointer accent-purple-500 shadow-xl"
+                                                title="Añadir a Menú para Imprimir"
+                                            />
                                         </div>
-                                        <Link href={`/p/${item.landing_page_slug}`} target="_blank" className="absolute inset-0 z-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-                                            <ExternalLink className="w-10 h-10 text-white" />
-                                        </Link>
+                                        <img src={item.asset_renderizado_url} alt="Historic render" className="w-full h-full object-cover" />
+
+                                        {/* Status Tags */}
+                                        <div className="absolute top-4 right-4 flex flex-col items-end gap-2 z-10">
+                                            <div className="bg-black/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 flex items-center gap-2 shadow-lg">
+                                                <MousePointerClick className="w-4 h-4 text-green-400" />
+                                                <span className="text-sm font-bold text-white">{clicksCount}</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Hover Overlay Actions */}
+                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-4 backdrop-blur-[2px]">
+                                            <Link href={`/p/${item.landing_page_slug}`} target="_blank" className="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center border border-white/20 transition-all shadow-xl" title="Abrir Landing">
+                                                <ExternalLink className="w-5 h-5 text-white" />
+                                            </Link>
+                                            <Link href={`/print/${item.landing_page_slug}`} target="_blank" className="w-12 h-12 bg-purple-500/80 hover:bg-purple-500 rounded-full flex items-center justify-center border border-purple-400/50 transition-all shadow-xl" title="Imprimir Display (O2O)">
+                                                <Printer className="w-5 h-5 text-white" />
+                                            </Link>
+                                        </div>
                                     </div>
 
                                     {/* Details & Edit panel */}
@@ -398,12 +554,20 @@ export default function Inventory() {
                                                         <span className="text-xs font-bold uppercase tracking-wider">Post Generado</span>
                                                     </div>
                                                     <p className="text-sm text-white/80 whitespace-pre-wrap leading-relaxed mb-4">{generatedPosts[item.id]}</p>
-                                                    <button
-                                                        onClick={() => handleCopyPost(item.id)}
-                                                        className="w-full bg-white text-black font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02]"
-                                                    >
-                                                        Copiar para Publicar
-                                                    </button>
+                                                    <div className="flex gap-2">
+                                                        <button
+                                                            onClick={() => handleCopyPost(item.id)}
+                                                            className="flex-1 bg-white text-black font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02] flex items-center justify-center gap-2"
+                                                        >
+                                                            Copiar
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleNativeShare(item, generatedPosts[item.id])}
+                                                            className="flex-1 bg-purple-600 border border-purple-500 hover:bg-purple-700 text-white font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02] flex items-center justify-center gap-2"
+                                                        >
+                                                            <Share2 className="w-4 h-4" /> Enviar
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             )}
                                         </div>
@@ -423,6 +587,27 @@ export default function Inventory() {
 
                 </div>
             </main>
+
+            {/* Floating selected bar for Print Catalog Menu */}
+            {selectedForPrint.length > 0 && (
+                <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-purple-600/90 backdrop-blur-md text-white px-8 py-4 rounded-full shadow-2xl flex items-center gap-6 z-50 animate-in slide-in-from-bottom border border-purple-400">
+                    <span className="font-bold">{selectedForPrint.length} producto(s) para menú</span>
+
+                    {selectedForPrint.length === 2 && (
+                        <button onClick={handleGenerateCombo} className="bg-pink-500 hover:bg-pink-600 text-white font-bold px-4 py-2 rounded-full text-sm hover:scale-105 transition-transform flex items-center gap-2">
+                            <ImagePlus className="w-4 h-4" /> Armar Combo
+                        </button>
+                    )}
+
+                    <button onClick={handleExportZip} disabled={isExportingZip} className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-full text-sm hover:scale-105 transition-transform flex items-center gap-2 disabled:opacity-50 pointer-events-auto">
+                        {isExportingZip ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Exportar ZIP
+                    </button>
+
+                    <a href={`/print/catalog?ids=${selectedForPrint.join(',')}`} target="_blank" className="bg-white text-purple-900 font-bold px-6 py-2 rounded-full text-sm hover:scale-105 transition-transform flex items-center gap-2">
+                        <Printer className="w-4 h-4" /> Imprimir Catálogo HQ
+                    </a>
+                </div>
+            )}
         </div>
     );
 }
