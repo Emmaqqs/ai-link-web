@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { supabase } from "@/lib/supabase";
 import { QRCodeSVG } from "qrcode.react";
 import { Loader2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
-export default function CatalogPrint() {
+function CatalogPrintInner() {
     const searchParams = useSearchParams();
     const ids = searchParams.get('ids');
     const [products, setProducts] = useState<any[]>([]);
@@ -107,5 +107,13 @@ export default function CatalogPrint() {
                 </div>
             ))}
         </div>
+    );
+}
+
+export default function CatalogPrint() {
+    return (
+        <Suspense fallback={<div className="h-screen flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin" /></div>}>
+            <CatalogPrintInner />
+        </Suspense>
     );
 }

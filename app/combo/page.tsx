@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Loader2, Download, CheckCircle2, Copy } from "lucide-react";
 import { toJpeg, toBlob } from "html-to-image";
 
-export default function ComboGenerator() {
+function ComboInner() {
     const searchParams = useSearchParams();
     const ids = searchParams.get('ids');
 
@@ -193,5 +193,13 @@ export default function ComboGenerator() {
             </div>
 
         </div>
+    );
+}
+
+export default function ComboGenerator() {
+    return (
+        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>}>
+            <ComboInner />
+        </Suspense>
     );
 }
