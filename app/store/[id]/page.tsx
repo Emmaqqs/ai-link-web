@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
-import { Sparkles, ArrowLeft, PackageSearch } from "lucide-react";
+import { Sparkles, ArrowLeft, PackageSearch, Navigation } from "lucide-react";
 import Link from "next/link";
 
 const supabaseAdmin = createClient(
@@ -35,17 +35,37 @@ export default async function StorePage({ params }: { params: { id: string } }) 
             <div className="bg-black/80 backdrop-blur-xl border-b border-white/10 sticky top-0 z-50">
                 <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-xl shadow-lg border border-white/20">
-                            {business.nombre_negocio.charAt(0).toUpperCase()}
+                        <div className="w-14 h-14 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-xl shadow-lg border border-white/20 overflow-hidden">
+                            {business.logo_url ? <img src={business.logo_url} className="w-full h-full object-cover" /> : business.nombre_negocio.charAt(0).toUpperCase()}
                         </div>
                         <div>
                             <h1 className="font-bold text-xl leading-tight">{business.nombre_negocio}</h1>
-                            <p className="text-sm text-white/50 flex items-center gap-1">
-                                <Sparkles className="w-3 h-3 text-purple-400" />
-                                Catálogo Digital
-                            </p>
+                            <div className="flex flex-col gap-0.5">
+                                <p className="text-xs text-white/50 flex items-center gap-1">
+                                    <Sparkles className="w-3 h-3 text-purple-400" />
+                                    Catálogo Digital
+                                </p>
+                                {business.ubicacion && (
+                                    <p className="text-[10px] text-white/30 font-medium">
+                                        📍 {business.ubicacion}
+                                    </p>
+                                )}
+                            </div>
                         </div>
                     </div>
+
+                    {business.latitude && business.longitude && (
+                        <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition-colors group flex items-center gap-2"
+                            title="Ver ubicación en Google Maps"
+                        >
+                            <Navigation className="w-4 h-4 text-purple-400 group-hover:scale-110 transition-transform" />
+                            <span className="text-xs font-bold hidden sm:inline">¿Cómo llegar?</span>
+                        </a>
+                    )}
                 </div>
             </div>
 

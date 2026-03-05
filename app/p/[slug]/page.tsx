@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
-import { MessageCircle, Sparkles, CheckCircle, ShieldCheck, Store, Timer } from "lucide-react";
+import { MessageCircle, Sparkles, CheckCircle, ShieldCheck, Store, Timer, Navigation } from "lucide-react";
 import BuyButton from "./BuyButton";
 import FlashSaleCountdown from "./FlashSaleCountdown";
 
@@ -23,7 +23,10 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
       *,
       perfiles_negocio (
         nombre_negocio,
-        whatsapp_contacto
+        whatsapp_contacto,
+        ubicacion,
+        latitude,
+        longitude
       )
     `)
         .eq("landing_page_slug", slug)
@@ -123,8 +126,20 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                             className="w-full bg-white/5 text-white/70 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 hover:text-white transition-colors"
                         >
                             <Store className="w-4 h-4" />
-                            Ver más catálogo de {businessInfo.nombre_negocio}
+                            Ver catálogo de {businessInfo.nombre_negocio}
                         </a>
+
+                        {businessInfo.latitude && businessInfo.longitude && (
+                            <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${businessInfo.latitude},${businessInfo.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-purple-500/20 transition-colors"
+                            >
+                                <Navigation className="w-4 h-4" />
+                                ¿Cómo llegar? Ubicación
+                            </a>
+                        )}
                     </div>
                 </div>
 

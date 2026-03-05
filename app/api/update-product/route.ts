@@ -28,6 +28,7 @@ export async function POST(req: Request) {
         if (newDescription) updatePayload.copy_generado = newDescription;
         if (newAssetUrl) updatePayload.asset_renderizado_url = newAssetUrl;
         if (newName !== undefined) updatePayload.metadata_ia = { nombre_producto: newName };
+        if (imageUrl) updatePayload.imagen_original_url = imageUrl;
 
         const { data, error } = await supabaseAdmin
             .from("inventario_ia")

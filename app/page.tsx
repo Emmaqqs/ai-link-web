@@ -21,7 +21,7 @@ export default function Landing() {
         </div>
 
         {/* Hero Title */}
-        <h1 className="text-6xl md:text-8xl font-extrabold tracking-tight mb-8 leading-tight">
+        <h1 className="text-4xl sm:text-6xl md:text-8xl font-extrabold tracking-tight mb-8 leading-tight">
           <span className="bg-clip-text text-transparent bg-gradient-to-br from-white via-white to-white/40">
             Democratizamos el
           </span>

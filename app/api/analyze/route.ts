@@ -6,7 +6,7 @@ const ai = new GoogleGenAI({ apiKey });
 
 export async function POST(req: Request) {
     try {
-        const { imageUrl, price, productName } = await req.json();
+        const { imageUrl, price, productName, productDescription, businessContext } = await req.json();
 
         if (!imageUrl) {
             return NextResponse.json({ error: 'Image URL is required' }, { status: 400 });
@@ -21,8 +21,22 @@ export async function POST(req: Request) {
         const mimeType = imageResp.headers.get('content-type') || 'image/jpeg';
 
         // 2. Query Gemini API via fetch (bypassing SDK issues)
-        const nameContext = productName ? `El producto es un/una "${productName}". ` : '';
-        const prompt = `${nameContext}Genera ÚNICAMENTE una descripción persuasiva para vender este producto. Obligatorio: la respuesta debe ser una sola oración, de máximo 15 palabras. No incluyas opciones, numeración, introducciones, comillas, ni texto adicional.`;
+        const { name, location, aiContext } = businessContext || {};
+        const businessInfo = name ? `Este producto pertenece al negocio "${name}"${location ? ` ubicado en ${location}` : ''}. ` : '';
+        const additionalContext = aiContext ? `Contexto del negocio: ${aiContext}. ` : '';
+
+        const nameInstruction = productName
+            ? `El usuario indicó que el producto es: "${productName}". Usa ese mismo nombre exacto en el campo "nombre".`
+            : `Infiere el nombre del producto a partir de la imagen y el contexto. Devuelve un nombre corto y descriptivo (máximo 4 palabras) en el campo "nombre".`;
+
+        const descriptionInstruction = productDescription?.trim()
+            ? `El usuario ya escribió la descripción: "${productDescription.trim()}". Usa exactamente esa descripción en el campo "descripcion", no la modifiques.`
+            : `Genera una descripción persuasiva de máximo 20 palabras para vender este producto en el campo "descripcion".";`;
+
+        const prompt = `${businessInfo}${additionalContext}${nameInstruction} ${descriptionInstruction}
+Responde ÚNICAMENTE con un objeto JSON válido con este formato exacto (sin markdown, sin texto extra):
+{"nombre":"<nombre del producto>","descripcion":"<descripción del producto>"}`;
+
 
         const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
@@ -53,7 +67,20 @@ export async function POST(req: Request) {
             throw new Error(aiData.error?.message || "Error al conectar con la IA de Gemini");
         }
 
-        const description = aiData.candidates?.[0]?.content?.parts?.[0]?.text || 'Sin descripción generada en este momento.';
+        const rawText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+
+        // Parse JSON response from Gemini, stripping any markdown fences if present
+        let parsedAI: { nombre?: string; descripcion?: string } = {};
+        try {
+            const cleaned = rawText.replace(/```json|```/g, '').trim();
+            parsedAI = JSON.parse(cleaned);
+        } catch {
+            // Fallback: treat entire text as description
+            parsedAI = { nombre: productName || 'Producto', descripcion: rawText };
+        }
+
+        const description = productDescription?.trim() || parsedAI.descripcion || 'Sin descripción generada en este momento.';
+        const inferredName = parsedAI.nombre || productName || 'Producto';
 
         // 3. Build Cloudinary Dynamic URL
         const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -69,6 +96,7 @@ export async function POST(req: Request) {
         return NextResponse.json({
             success: true,
             description,
+            inferredName,
             cloudinaryUrl,
         });
     } catch (error: any) {

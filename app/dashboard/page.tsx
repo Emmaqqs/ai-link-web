@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight, LayoutDashboard, History, LogOut, Link as LinkIcon, ExternalLink, Briefcase, MousePointerClick, Check, Edit3, PackageSearch, BarChart } from "lucide-react";
+import { Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight, LayoutDashboard, History, LogOut, Link as LinkIcon, ExternalLink, Briefcase, MousePointerClick, Check, Edit3, PackageSearch, BarChart, Package, Settings as SettingsIcon } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -18,6 +18,7 @@ export default function Dashboard() {
     const [preview, setPreview] = useState<string | null>(null);
     const [price, setPrice] = useState("");
     const [productName, setProductName] = useState("");
+    const [productDescription, setProductDescription] = useState("");
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
     const [error, setError] = useState<string | null>(null);
@@ -147,15 +148,27 @@ export default function Dashboard() {
             const res = await fetch("/api/analyze", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ imageUrl: publicUrl, price, productName }),
+                body: JSON.stringify({
+                    imageUrl: publicUrl,
+                    price,
+                    productName,
+                    productDescription,
+                    businessContext: {
+                        name: profile.nombre_negocio,
+                        location: profile.ubicacion,
+                        aiContext: profile.contexto_ia
+                    }
+                }),
             });
 
             const json = await res.json();
             if (!res.ok) throw new Error(json.error || "Ocurrió un error al analizar la imagen con AI.");
 
-            const generatedCopy = json.description;
+            // Use user-provided description if given, otherwise take AI-generated one
+            const finalDescription = productDescription.trim() || json.description;
             const cloudinaryRender = json.cloudinaryUrl;
-            const randomSlug = Math.random().toString(36).substring(2, 8); // e.g., 'a4b8f3'
+            const finalProductName = productName.trim() || json.inferredName || 'Producto';
+            const randomSlug = Math.random().toString(36).substring(2, 8);
 
             // 3. Save to the Database!
             const { data: insertData, error: insertError } = await supabase
@@ -163,11 +176,11 @@ export default function Dashboard() {
                 .insert([{
                     negocio_id: profile.id,
                     imagen_original_url: publicUrl,
-                    precio_original: parseFloat(price.replace(/[^0-9.-]+/g, "")), // clean price
-                    copy_generado: generatedCopy,
+                    precio_original: parseFloat(price.replace(/[^0-9.-]+/g, "")),
+                    copy_generado: finalDescription,
                     asset_renderizado_url: cloudinaryRender,
                     landing_page_slug: randomSlug,
-                    metadata_ia: { nombre_producto: productName },
+                    metadata_ia: { nombre_producto: finalProductName },
                     estado: 'completado'
                 }])
                 .select()
@@ -175,6 +188,9 @@ export default function Dashboard() {
 
             if (insertError) throw new Error("No se pudo guardar en la base de datos: " + insertError.message);
 
+            // Pre-populate edit fields so description/price are visible immediately
+            setEditDescription(finalDescription);
+            setEditPrice(price);
             setResult(insertData);
 
             // Update history
@@ -291,8 +307,26 @@ export default function Dashboard() {
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
 
-            {/* Sidebar */}
-            <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex flex-col">
+            {/* Mobile Header - Only visible on small screens */}
+            <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
+                <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
+                        <Sparkles className="w-3 h-3 text-white" />
+                    </div>
+                    <span className="font-bold tracking-tight text-lg">AI-Link</span>
+                </div>
+                <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden">
+                        {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50 text-xs">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
+                    </div>
+                    <button onClick={handleLogout} className="p-2 text-white/50 hover:text-white">
+                        <LogOut className="w-5 h-5" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Desktop Sidebar - Hidden on mobile */}
+            <aside className="hidden md:flex w-64 border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex-col sticky top-0 h-screen">
                 <div className="flex items-center gap-3 mb-12">
                     <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center">
                         <Sparkles className="w-4 h-4 text-white" />
@@ -303,21 +337,29 @@ export default function Dashboard() {
                 <nav className="flex-1 space-y-2">
                     <Link href="/dashboard" className="w-full flex items-center gap-3 px-4 py-3 bg-white/10 rounded-xl text-white font-medium transition-colors">
                         <LayoutDashboard className="w-5 h-5" />
-                        Workspace
+                        Nuevo Producto
                     </Link>
                     <Link href="/inventory" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
+                        <Package className="w-5 h-5" />
+                        Inventario
+                    </Link>
+                    <Link href="/metrics" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
                         <BarChart className="w-5 h-5" />
-                        Métricas e Inventario
+                        Métricas IA
+                    </Link>
+                    <Link href="/settings" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
+                        <SettingsIcon className="w-5 h-5" />
+                        Configuración
                     </Link>
                 </nav>
 
                 <div className="mt-8 pt-8 border-t border-white/10">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden">
-                            <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>
+                    <div className="flex items-center gap-3 mb-6 font-medium">
+                        <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
                         </div>
                         <div className="overflow-hidden">
-                            <p className="font-medium text-sm text-white truncate">{profile?.nombre_negocio}</p>
+                            <p className="text-sm text-white truncate">{profile?.nombre_negocio}</p>
                             <p className="text-xs text-white/40 truncate">{user?.email}</p>
                         </div>
                     </div>
@@ -329,10 +371,10 @@ export default function Dashboard() {
             </aside>
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto relative">
+            <main className="flex-1 overflow-y-auto relative pb-24 md:pb-8">
                 <div className="absolute top-[-20%] left-[10%] w-[60%] h-[60%] rounded-full bg-purple-900/10 blur-[150px] pointer-events-none" />
 
-                <div className="p-8 md:p-12 max-w-6xl mx-auto space-y-12 relative z-10">
+                <div className="p-6 md:p-12 max-w-6xl mx-auto space-y-8 md:space-y-12 relative z-10">
 
                     <header className="flex justify-between items-end mb-8">
                         <div>
@@ -371,27 +413,39 @@ export default function Dashboard() {
                                 </div>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-white/60 mb-2">¿Qué es esto? (Opcional)</label>
-                                <div className="relative mb-6">
+                            <div className="space-y-5">
+                                <div>
+                                    <label className="block text-sm font-medium text-white/60 mb-2">Nombre del Producto <span className="text-white/30">(Opcional — la IA lo inferirá)</span></label>
                                     <input
                                         type="text"
                                         value={productName}
                                         onChange={(e) => setProductName(e.target.value)}
-                                        placeholder="Ej. Malteada de fresa (Evita errores de IA)"
+                                        placeholder="Ej. Flan de chocolate"
                                         className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                                     />
                                 </div>
-                                <label className="block text-sm font-medium text-white/60 mb-2">Precio de Venta</label>
-                                <div className="relative">
-                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-white/40">$</div>
-                                    <input
-                                        type="text"
-                                        value={price}
-                                        onChange={(e) => setPrice(e.target.value)}
-                                        placeholder="299.00"
-                                        className="w-full bg-black/50 border border-white/10 rounded-xl py-4 pl-8 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                <div>
+                                    <label className="block text-sm font-medium text-white/60 mb-2">Descripción <span className="text-white/30">(Opcional — la IA la generará)</span></label>
+                                    <textarea
+                                        value={productDescription}
+                                        onChange={(e) => setProductDescription(e.target.value)}
+                                        placeholder="Ej. Delicioso flan hecho con receta artesanal, cremoso y lleno de sabor."
+                                        rows={3}
+                                        className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
                                     />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-white/60 mb-2">Precio de Venta</label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-white/40">$</div>
+                                        <input
+                                            type="text"
+                                            value={price}
+                                            onChange={(e) => setPrice(e.target.value)}
+                                            placeholder="299.00"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl py-4 pl-8 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
@@ -411,13 +465,8 @@ export default function Dashboard() {
 
                         {/* Right Column: Active Output */}
                         <div className={`flex flex-col border border-white/10 rounded-3xl overflow-hidden transition-all duration-700 bg-white/[0.02] backdrop-blur-md ${result ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
-                            <div className="p-4 border-b border-white/5 bg-white/5 flex items-center justify-between">
+                            <div className="p-4 border-b border-white/5 bg-white/5 flex items-center">
                                 <span className="text-sm font-medium text-white/60">Anuncio Dinámico & Landing</span>
-                                <div className="flex gap-2">
-                                    <div className="w-3 h-3 rounded-full bg-red-500/50" />
-                                    <div className="w-3 h-3 rounded-full bg-yellow-500/50" />
-                                    <div className="w-3 h-3 rounded-full bg-green-500/50" />
-                                </div>
                             </div>
 
                             {result ? (
@@ -428,6 +477,12 @@ export default function Dashboard() {
                                     </div>
 
                                     <div className="flex-1 bg-black/40 rounded-2xl p-5 border border-white/10 shadow-inner">
+                                        {/* Product name */}
+                                        {result.metadata_ia?.nombre_producto && (
+                                            <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">
+                                                {result.metadata_ia.nombre_producto}
+                                            </p>
+                                        )}
                                         <div className="flex justify-between items-start mb-4">
                                             <div className="flex-1">
                                                 <input
@@ -537,6 +592,26 @@ export default function Dashboard() {
                     )}
 
                 </div>
+
+                {/* Mobile Bottom Navigation */}
+                <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-6 z-50">
+                    <Link href="/dashboard" className="flex flex-col items-center gap-1 text-white">
+                        <LayoutDashboard className="w-5 h-5 text-purple-400" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Nuevo</span>
+                    </Link>
+                    <Link href="/inventory" className="flex flex-col items-center gap-1 text-white/50">
+                        <Package className="w-5 h-5" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Inventario</span>
+                    </Link>
+                    <Link href="/metrics" className="flex flex-col items-center gap-1 text-white/50">
+                        <BarChart className="w-5 h-5" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Métricas</span>
+                    </Link>
+                    <Link href="/settings" className="flex flex-col items-center gap-1 text-white/50">
+                        <SettingsIcon className="w-5 h-5" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Ajustes</span>
+                    </Link>
+                </nav>
             </main>
         </div>
     );

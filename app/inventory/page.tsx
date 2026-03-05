@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, LogOut, PackageSearch, Sparkles, MousePointerClick, Edit3, ExternalLink, Loader2, Check, BarChart, MessageSquare, Timer, Printer, BrainCircuit, Download, ImagePlus, Share2, Copy, Image as ImageIcon } from "lucide-react";
+import { LayoutDashboard, LogOut, PackageSearch, Sparkles, MousePointerClick, Edit3, ExternalLink, Loader2, Check, BarChart, MessageSquare, Timer, Printer, BrainCircuit, Download, ImagePlus, Share2, Copy, Image as ImageIcon, Palette, Package, Settings as SettingsIcon, Trash2, Camera } from "lucide-react";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
 
@@ -20,7 +20,15 @@ export default function Inventory() {
     const [editPrice, setEditPrice] = useState("");
     const [editDesc, setEditDesc] = useState("");
     const [editName, setEditName] = useState("");
+    const [editFile, setEditFile] = useState<File | null>(null);
+    const [editFilePreview, setEditFilePreview] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+
+    // AI Social Media Assets
+    const [generatingPostId, setGeneratingPostId] = useState<string | null>(null);
+    const [generatedPosts, setGeneratedPosts] = useState<{ [key: string]: string }>({});
+    const [generatingScriptId, setGeneratingScriptId] = useState<string | null>(null);
+    const [generatedScripts, setGeneratedScripts] = useState<{ [key: string]: string }>({});
 
     useEffect(() => {
         checkUser();
@@ -78,11 +86,33 @@ export default function Inventory() {
         setEditPrice(item.precio_original.toString());
         setEditDesc(item.copy_generado);
         setEditName(item.metadata_ia?.nombre_producto || "");
+        setEditFile(null);
+        setEditFilePreview(null);
     };
 
     const handleSaveEdit = async (item: any) => {
         setIsSaving(true);
         try {
+            let uploadedImageUrl = item.imagen_original_url;
+
+            if (editFile) {
+                const fileExt = editFile.name.split(".").pop();
+                const fileName = `producto_${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+                const filePath = `mvp/${fileName}`;
+
+                const { error: uploadError } = await supabase.storage
+                    .from("products")
+                    .upload(filePath, editFile, { cacheControl: "3600", upsert: false });
+
+                if (uploadError) throw new Error("Error subiendo nueva foto: " + uploadError.message);
+
+                const { data: publicData } = supabase.storage
+                    .from("products")
+                    .getPublicUrl(filePath);
+
+                uploadedImageUrl = publicData.publicUrl;
+            }
+
             const res = await fetch("/api/update-product", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -90,7 +120,7 @@ export default function Inventory() {
                     id: item.id,
                     newPrice: editPrice,
                     newDescription: editDesc,
-                    imageUrl: item.imagen_original_url,
+                    imageUrl: uploadedImageUrl,
                     newName: editName
                 }),
             });
@@ -104,10 +134,27 @@ export default function Inventory() {
 
             setHistory(history.map(i => i.id === item.id ? updatedElement : i));
             setEditingId(null);
+            setEditFile(null);
+            setEditFilePreview(null);
         } catch (err: any) {
             alert(err.message);
         } finally {
             setIsSaving(false);
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        if (!confirm("¿Estás seguro de que quieres eliminar este producto?")) return;
+        try {
+            const res = await fetch(`/api/delete-product?id=${id}`, {
+                method: "DELETE",
+            });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.error || "Ocurrió un error al eliminar.");
+
+            setHistory(history.filter(i => i.id !== id));
+        } catch (err: any) {
+            alert(err.message);
         }
     };
 
@@ -145,8 +192,7 @@ export default function Inventory() {
     };
 
     // Social Media AI Generator
-    const [generatingPostId, setGeneratingPostId] = useState<string | null>(null);
-    const [generatedPosts, setGeneratedPosts] = useState<Record<string, string>>({});
+    // No redundant declarations here
 
     const handleGeneratePost = async (item: any) => {
         setGeneratingPostId(item.id);
@@ -161,6 +207,8 @@ export default function Inventory() {
                     price: currentPrice,
                     productName: item.metadata_ia?.nombre_producto,
                     businessName: profile?.nombre_negocio,
+                    location: profile?.ubicacion,
+                    aiContext: profile?.contexto_ia,
                     slug: item.landing_page_slug,
                     origin: window.location.origin
                 })
@@ -176,9 +224,42 @@ export default function Inventory() {
         }
     }
 
+    const handleGenerateScript = async (item: any) => {
+        setGeneratingScriptId(item.id);
+        const currentPrice = item.metadata_ia?.flash_sale_active ? item.metadata_ia.flash_sale_price : item.precio_original;
+
+        try {
+            const res = await fetch('/api/generate-script', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    productName: item.metadata_ia?.nombre_producto,
+                    price: currentPrice,
+                    businessName: profile?.nombre_negocio,
+                    location: profile?.ubicacion,
+                    aiContext: profile?.contexto_ia,
+                    description: item.copy_generado
+                })
+            });
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.error || "Error al el guion");
+
+            setGeneratedScripts(prev => ({ ...prev, [item.id]: json.script }));
+        } catch (error: any) {
+            alert(error.message);
+        } finally {
+            setGeneratingScriptId(null);
+        }
+    }
+
     const handleCopyPost = (postId: string) => {
         navigator.clipboard.writeText(generatedPosts[postId]);
-        alert("¡Copiado al portapapeles! Listo para pegar en Instagram/Facebook.");
+        alert("¡Copiado! Listo para pegar en Instagram/Facebook.");
+    }
+
+    const handleCopyScript = (postId: string) => {
+        navigator.clipboard.writeText(generatedScripts[postId]);
+        alert("¡Guion Copiado! Prepárate para grabar tu Reel/TikTok.");
     }
 
     const handleCopyImageOnly = async (item: any) => {
@@ -233,8 +314,8 @@ export default function Inventory() {
     const [isExportingZip, setIsExportingZip] = useState(false);
 
     const handleGenerateCombo = () => {
-        if (selectedForPrint.length !== 2) {
-            alert("Para generar un Combo Rápido usando IA debes seleccionar exactamente 2 productos.");
+        if (selectedForPrint.length < 2) {
+            alert("Para generar un Combo Rápido usando IA debes seleccionar al menos 2 productos.");
             return;
         }
         window.open(`/combo?ids=${selectedForPrint.join(',')}`, "_blank");
@@ -279,50 +360,50 @@ export default function Inventory() {
 
     // Catalog Print Selection
     const [selectedForPrint, setSelectedForPrint] = useState<string[]>([]);
+
     const togglePrintSelection = (id: string) => {
         setSelectedForPrint(prev =>
             prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
         );
     };
 
-    // Smart Replenish (AI Insights)
-    const [smartInsights, setSmartInsights] = useState<string | null>(null);
-    const [loadingInsights, setLoadingInsights] = useState(false);
-
-    const handleGetInsights = async () => {
-        setLoadingInsights(true);
-        try {
-            const res = await fetch('/api/smart-insights', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    inventory: history,
-                    businessName: profile?.nombre_negocio
-                })
-            });
-            const json = await res.json();
-            if (!res.ok) throw new Error(json.error || "Error obteniendo insights de IA");
-
-            setSmartInsights(json.insights);
-        } catch (error: any) {
-            alert(error.message);
-        } finally {
-            setLoadingInsights(false);
+    const handleSelectAll = () => {
+        if (selectedForPrint.length === history.length) {
+            setSelectedForPrint([]);
+        } else {
+            setSelectedForPrint(history.map(item => item.id));
         }
-    }
+    };
+
+    // Simplified Inventory View: Metrics moved to /metrics
 
     if (loadingInitial) {
         return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
     }
 
-    // Calcular Métricas Globales
-    const totalProducts = history.length;
-    const totalClicks = history.reduce((acc, item) => acc + (item.metricas_clicks?.length || 0), 0);
-    const topProduct = [...history].sort((a, b) => (b.metricas_clicks?.length || 0) - (a.metricas_clicks?.length || 0))[0];
 
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
-            <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex flex-col">
+            {/* Mobile Header */}
+            <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
+                <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
+                        <Sparkles className="w-3 h-3 text-white" />
+                    </div>
+                    <span className="font-bold tracking-tight text-lg">AI-Link</span>
+                </div>
+                <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden">
+                        {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50 text-xs">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
+                    </div>
+                    <button onClick={handleLogout} className="p-2 text-white/50 hover:text-white">
+                        <LogOut className="w-5 h-5" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Desktop Sidebar */}
+            <aside className="hidden md:flex w-64 border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex-col sticky top-0 h-screen">
                 <div className="flex items-center gap-3 mb-12">
                     <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center">
                         <Sparkles className="w-4 h-4 text-white" />
@@ -333,21 +414,29 @@ export default function Inventory() {
                 <nav className="flex-1 space-y-2">
                     <Link href="/dashboard" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
                         <LayoutDashboard className="w-5 h-5" />
-                        Workspace
+                        Nuevo Producto
                     </Link>
                     <Link href="/inventory" className="w-full flex items-center gap-3 px-4 py-3 bg-white/10 rounded-xl text-white font-medium transition-colors">
+                        <Package className="w-5 h-5" />
+                        Inventario
+                    </Link>
+                    <Link href="/metrics" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
                         <BarChart className="w-5 h-5" />
-                        Métricas e Inventario
+                        Métricas IA
+                    </Link>
+                    <Link href="/settings" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
+                        <SettingsIcon className="w-5 h-5" />
+                        Configuración
                     </Link>
                 </nav>
 
-                <div className="mt-8 pt-8 border-t border-white/10">
+                <div className="mt-8 pt-8 border-t border-white/10 font-medium">
                     <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden">
-                            <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>
+                        <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
                         </div>
                         <div className="overflow-hidden">
-                            <p className="font-medium text-sm text-white truncate">{profile?.nombre_negocio}</p>
+                            <p className="text-sm text-white truncate">{profile?.nombre_negocio}</p>
                             <p className="text-xs text-white/40 truncate">{user?.email}</p>
                         </div>
                     </div>
@@ -358,70 +447,39 @@ export default function Inventory() {
                 </div>
             </aside>
 
-            <main className="flex-1 overflow-y-auto relative p-8 md:p-12">
+            <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
                 <div className="max-w-7xl mx-auto">
-                    <header className="flex justify-between items-end mb-8">
+                    <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 mb-8">
                         <div>
-                            <h1 className="text-3xl font-extrabold tracking-tight mb-2">Inventario & Métricas</h1>
-                            <p className="text-white/50">Administra todos tus ecosistemas digitales desde un solo lugar.</p>
+                            <h1 className="text-3xl font-extrabold tracking-tight mb-2">Mi Inventario</h1>
+                            <p className="text-white/50">Gestiona tus productos y genera activos de marketing.</p>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-3">
+                            {history.length > 0 && (
+                                <button
+                                    onClick={handleSelectAll}
+                                    className={`border px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${selectedForPrint.length === history.length
+                                        ? 'bg-purple-600 border-purple-500 text-white'
+                                        : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/80'
+                                        }`}
+                                >
+                                    <Check className="w-4 h-4" />
+                                    {selectedForPrint.length === history.length ? 'Deseleccionar Todos' : 'Seleccionar Todos'}
+                                </button>
+                            )}
+                            <button
+                                onClick={() => {
+                                    const url = `${window.location.origin}/store/${profile?.id}`;
+                                    navigator.clipboard.writeText(url);
+                                    alert("¡Link de Catálogo Copiado! Ponlo en tu Bio de Instagram.");
+                                }}
+                                className="bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all"
+                            >
+                                <ExternalLink className="w-4 h-4 text-purple-400" />
+                                Link de mi Tienda Bio
+                            </button>
                         </div>
                     </header>
-
-                    {/* Metrics Dashboard */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                        <div className="bg-white/5 border border-white/10 p-6 rounded-3xl">
-                            <p className="text-white/50 text-sm font-medium mb-2">Total de Productos Guardados</p>
-                            <p className="text-4xl font-black text-white">{totalProducts}</p>
-                        </div>
-                        <div className="bg-gradient-to-br from-purple-500/10 to-transparent border border-purple-500/20 p-6 rounded-3xl">
-                            <p className="text-purple-300/70 text-sm font-medium mb-2 flex flex-row items-center gap-2"><MousePointerClick className="w-4 h-4" />Clicks Absolutos Registrados</p>
-                            <p className="text-4xl font-black text-white">{totalClicks}</p>
-                        </div>
-                        <div className="bg-white/5 border border-white/10 p-6 rounded-3xl">
-                            <p className="text-white/50 text-sm font-medium mb-2">Producto Estrella</p>
-                            {topProduct && topProduct.metricas_clicks?.length > 0 ? (
-                                <div>
-                                    <p className="text-base font-bold text-white truncate">{topProduct.metadata_ia?.nombre_producto || 'ID: P-' + topProduct.landing_page_slug.toUpperCase()}</p>
-                                    <p className="text-sm text-green-400 font-medium">{topProduct.metricas_clicks.length} iteraciones de compra</p>
-                                </div>
-                            ) : (
-                                <p className="text-white/30 text-sm italic">Sin datos suficientes</p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Smart Insights AI Module */}
-                    <div className="mb-12 border border-purple-500/20 bg-purple-500/5 rounded-3xl p-6 md:p-8 relative overflow-hidden">
-                        <div className="absolute -right-10 -top-10 w-40 h-40 bg-purple-500/20 blur-3xl rounded-full pointer-events-none"></div>
-                        <div className="relative z-10">
-                            <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                                <BrainCircuit className="w-6 h-6 text-purple-400" />
-                                Smart Replenish AI
-                            </h2>
-                            <p className="text-sm text-white/50 mb-6 max-w-2xl">
-                                ¿No sabes qué vender hoy? Deja que nuestra IA estratega lea tus datos internos "invisibles" (clics, precios y variedad) y te construya tácticas de Growth Hacking en un botón.
-                            </p>
-
-                            {!smartInsights ? (
-                                <button
-                                    onClick={handleGetInsights}
-                                    disabled={loadingInsights || history.length === 0}
-                                    className="bg-white text-black font-bold px-6 py-3 rounded-xl text-sm transition-transform hover:scale-[1.02] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    {loadingInsights ? <Loader2 className="w-5 h-5 animate-spin" /> : "Analizar mi Negocio y Obtener Estrategia Daria"}
-                                </button>
-                            ) : (
-                                <div className="bg-black/50 border border-white/10 rounded-2xl p-6 text-sm text-white/80">
-                                    <div className="prose prose-invert prose-purple max-w-none [&>h2]:text-purple-400 [&>h2]:text-lg [&>h2]:mb-3 [&>ul]:pl-5 [&>ul>li]:mb-2">
-                                        <div dangerouslySetInnerHTML={{ __html: smartInsights.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n\n/g, '<br/><br/>').replace(/## (.*?)\n/g, '<h2 class="font-bold text-purple-400 text-lg mt-4 mb-2">$1</h2>').replace(/- (.*?)\n/g, '<li class="ml-4 list-disc mb-1">$1</li>') }} />
-                                    </div>
-                                    <button onClick={handleGetInsights} className="mt-6 text-purple-400 text-xs font-bold hover:underline flex items-center gap-1">
-                                        {loadingInsights ? <Loader2 className="w-3 h-3 animate-spin" /> : "Volver a Analizar"}
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {history.map((item) => {
@@ -442,7 +500,7 @@ export default function Inventory() {
                                                 title="Añadir a Menú para Imprimir"
                                             />
                                         </div>
-                                        <img src={item.asset_renderizado_url} alt="Historic render" className="w-full h-full object-cover" />
+                                        <img src={isEd && editFilePreview ? editFilePreview : item.asset_renderizado_url} alt="Historic render" className="w-full h-full object-cover" />
 
                                         {/* Status Tags */}
                                         <div className="absolute top-4 right-4 flex flex-col items-end gap-2 z-10">
@@ -451,6 +509,28 @@ export default function Inventory() {
                                                 <span className="text-sm font-bold text-white">{clicksCount}</span>
                                             </div>
                                         </div>
+
+                                        {isEd && (
+                                            <div className="absolute inset-0 bg-black/60 z-15 flex items-center justify-center p-4">
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    id={`file-${item.id}`}
+                                                    className="hidden"
+                                                    onChange={(e) => {
+                                                        if (e.target.files && e.target.files[0]) {
+                                                            const file = e.target.files[0];
+                                                            setEditFile(file);
+                                                            setEditFilePreview(URL.createObjectURL(file));
+                                                        }
+                                                    }}
+                                                />
+                                                <label htmlFor={`file-${item.id}`} className="cursor-pointer flex flex-col items-center gap-2 text-white bg-black/50 p-4 rounded-xl border border-white/20 hover:bg-white/10 transition-colors">
+                                                    <Camera className="w-8 h-8 opacity-80" />
+                                                    <span className="text-xs font-bold text-center">Cambiar Foto</span>
+                                                </label>
+                                            </div>
+                                        )}
 
                                         {/* Hover Overlay Actions */}
                                         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-4 backdrop-blur-[2px]">
@@ -479,15 +559,39 @@ export default function Inventory() {
                                                 )}
                                                 <p className="text-xs font-mono font-medium text-white/40">ID: P-{item.landing_page_slug.toUpperCase()}</p>
                                             </div>
-                                            <button
-                                                onClick={() => isEd ? handleSaveEdit(item) : handleStartEdit(item)}
-                                                disabled={isSaving && isEd}
-                                                className={`p-2 rounded-lg transition-colors ${isEd ? 'bg-green-500/20 text-green-400' : 'bg-white/5 text-white/40 hover:text-white hover:bg-white/10'}`}
-                                            >
-                                                {isSaving && isEd ? <Loader2 className="w-4 h-4 animate-spin" /> : (
-                                                    isEd ? <Check className="w-4 h-4" /> : <Edit3 className="w-4 h-4" />
+                                            <div className="flex gap-1 items-center">
+                                                <button
+                                                    onClick={() => isEd ? handleSaveEdit(item) : handleStartEdit(item)}
+                                                    disabled={isSaving && isEd}
+                                                    className={`p-2 rounded-lg transition-colors ${isEd ? 'bg-green-500/20 text-green-400' : 'bg-white/5 text-white/40 hover:text-white hover:bg-white/10'}`}
+                                                >
+                                                    {isSaving && isEd ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+                                                        isEd ? <Check className="w-4 h-4" /> : <Edit3 className="w-4 h-4" />
+                                                    )}
+                                                </button>
+                                                {!isEd && (
+                                                    <button
+                                                        onClick={() => handleDelete(item.id)}
+                                                        className="p-2 rounded-lg transition-colors bg-white/5 text-red-400 hover:text-red-500 hover:bg-red-500/10"
+                                                        title="Eliminar producto"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
                                                 )}
-                                            </button>
+                                                {isEd && (
+                                                    <button
+                                                        onClick={() => {
+                                                            setEditingId(null);
+                                                            setEditFile(null);
+                                                            setEditFilePreview(null);
+                                                        }}
+                                                        disabled={isSaving}
+                                                        className="px-2 py-1 text-xs rounded-lg transition-colors bg-white/5 text-white/40 hover:text-white hover:bg-white/10"
+                                                    >
+                                                        Cancelar
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
 
                                         <div>
@@ -561,51 +665,64 @@ export default function Inventory() {
                                         </div>
 
                                         {/* Social Media Gen Box */}
+                                        {/* Social Media Assets (Post / Script / Banner) */}
                                         <div className="mt-4 pt-4 border-t border-white/5 w-full">
-                                            {!generatedPosts[item.id] ? (
-                                                <button
-                                                    onClick={() => handleGeneratePost(item)}
-                                                    disabled={generatingPostId === item.id}
-                                                    className="w-full bg-gradient-to-r from-purple-500/20 to-pink-500/20 hover:from-purple-500/30 hover:to-pink-500/30 border border-purple-500/30 rounded-xl py-3 px-4 flex items-center justify-center gap-2 transition-all font-medium text-purple-300 text-sm"
-                                                >
-                                                    {generatingPostId === item.id ? (
-                                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                                    ) : (
-                                                        <>
-                                                            <MessageSquare className="w-4 h-4" />
-                                                            Generar Post Social Media
-                                                        </>
-                                                    )}
-                                                </button>
-                                            ) : (
-                                                <div className="w-full bg-black/40 border border-purple-500/30 rounded-xl p-4">
-                                                    <div className="flex items-center gap-2 mb-3 text-purple-400">
-                                                        <Sparkles className="w-4 h-4" />
-                                                        <span className="text-xs font-bold uppercase tracking-wider">Post Generado</span>
+                                            <div className="flex flex-col gap-3 w-full">
+                                                {!generatedPosts[item.id] && !generatedScripts[item.id] ? (
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <button
+                                                            onClick={() => handleGeneratePost(item)}
+                                                            disabled={generatingPostId === item.id}
+                                                            className="bg-white text-black font-bold py-3 rounded-xl text-xs transition-transform hover:scale-[1.02] flex items-center justify-center gap-2 disabled:opacity-50"
+                                                        >
+                                                            {generatingPostId === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                                                            Generar Copy Post
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleGenerateScript(item)}
+                                                            disabled={generatingScriptId === item.id}
+                                                            className="bg-purple-600 text-white font-bold py-3 rounded-xl text-xs transition-transform hover:scale-[1.02] flex items-center justify-center gap-2 disabled:opacity-50"
+                                                        >
+                                                            {generatingScriptId === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <BrainCircuit className="w-4 h-4" />}
+                                                            Guion TikTok/Reels
+                                                        </button>
+                                                        <Link
+                                                            href={`/banner?id=${item.id}`}
+                                                            className="col-span-full border border-white/20 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl text-xs transition-all flex items-center justify-center gap-2"
+                                                        >
+                                                            <Palette className="w-4 h-4" /> Diseñar Banner Publicitario
+                                                        </Link>
                                                     </div>
-                                                    <p className="text-sm text-white/80 whitespace-pre-wrap leading-relaxed mb-4">{generatedPosts[item.id]}</p>
-                                                    <div className="flex gap-2">
-                                                        <button
-                                                            onClick={() => handleCopyPost(item.id)}
-                                                            className="flex-1 bg-white text-black font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02] flex items-center justify-center gap-2"
-                                                        >
-                                                            Copiar
-                                                        </button>
-                                                        <button
-                                                            onClick={() => handleCopyImageOnly(item)}
-                                                            className="flex-1 bg-white hover:bg-slate-200 text-black font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02] flex items-center justify-center gap-2"
-                                                        >
-                                                            <ImageIcon className="w-4 h-4" /> Foto
-                                                        </button>
-                                                        <button
-                                                            onClick={() => handleNativeShare(item, generatedPosts[item.id])}
-                                                            className="flex-1 bg-purple-600 border border-purple-500 hover:bg-purple-700 text-white font-bold py-2 rounded-lg text-sm transition-transform hover:scale-[1.02] flex items-center justify-center gap-2"
-                                                        >
-                                                            <Share2 className="w-4 h-4" /> Enviar
-                                                        </button>
+                                                ) : (
+                                                    <div className="space-y-4">
+                                                        {generatedPosts[item.id] && (
+                                                            <div className="w-full bg-black/40 border border-purple-500/30 rounded-xl p-4">
+                                                                <div className="flex items-center gap-2 mb-3 text-purple-400">
+                                                                    <Sparkles className="w-4 h-4" />
+                                                                    <span className="text-xs font-bold uppercase tracking-wider">Post Generado</span>
+                                                                </div>
+                                                                <p className="text-xs text-white/80 whitespace-pre-wrap leading-relaxed mb-4">{generatedPosts[item.id]}</p>
+                                                                <div className="flex gap-2">
+                                                                    <button onClick={() => handleCopyPost(item.id)} className="flex-1 bg-white text-black font-bold py-2 rounded-lg text-xs flex items-center justify-center gap-2">Copiar Post</button>
+                                                                    <button onClick={() => handleCopyImageOnly(item)} className="bg-white/10 text-white font-bold py-2 px-3 rounded-lg text-xs"><ImageIcon className="w-4 h-4" /></button>
+                                                                    <button onClick={() => handleNativeShare(item, generatedPosts[item.id])} className="bg-purple-600 text-white font-bold py-2 px-3 rounded-lg text-xs"><Share2 className="w-4 h-4" /></button>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        {generatedScripts[item.id] && (
+                                                            <div className="w-full bg-black/40 border border-green-500/30 rounded-xl p-4">
+                                                                <div className="flex items-center gap-2 mb-3 text-green-400">
+                                                                    <BrainCircuit className="w-4 h-4" />
+                                                                    <span className="text-xs font-bold uppercase tracking-wider">Guion TikTok (15s)</span>
+                                                                </div>
+                                                                <p className="text-[11px] text-white/60 whitespace-pre-wrap leading-tight mb-4 ">{generatedScripts[item.id]}</p>
+                                                                <button onClick={() => handleCopyScript(item.id)} className="w-full bg-green-600/20 hover:bg-green-600/40 text-green-400 font-bold py-2 rounded-lg text-xs border border-green-500/30 transition-all font-mono">Copiar Guion Técnico</button>
+                                                            </div>
+                                                        )}
+                                                        <button onClick={() => { setGeneratedPosts(p => { const n = { ...p }; delete n[item.id]; return n }); setGeneratedScripts(s => { const n = { ...s }; delete n[item.id]; return n }); }} className="text-xs text-white/30 hover:underline">Generar otros activos...</button>
                                                     </div>
-                                                </div>
-                                            )}
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -622,26 +739,47 @@ export default function Inventory() {
                     )}
 
                 </div>
+                {/* Mobile Bottom Navigation */}
+                <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-6 z-50">
+                    <Link href="/dashboard" className="flex flex-col items-center gap-1 text-white/50 ">
+                        <LayoutDashboard className="w-5 h-5" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Nuevo</span>
+                    </Link>
+                    <Link href="/inventory" className="flex flex-col items-center gap-1 text-white">
+                        <Package className="w-5 h-5 text-purple-400" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Inventario</span>
+                    </Link>
+                    <Link href="/metrics" className="flex flex-col items-center gap-1 text-white/50">
+                        <BarChart className="w-5 h-5" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Métricas</span>
+                    </Link>
+                    <Link href="/settings" className="flex flex-col items-center gap-1 text-white/50">
+                        <SettingsIcon className="w-5 h-5" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Ajustes</span>
+                    </Link>
+                </nav>
             </main>
 
             {/* Floating selected bar for Print Catalog Menu */}
             {selectedForPrint.length > 0 && (
-                <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-purple-600/90 backdrop-blur-md text-white px-8 py-4 rounded-full shadow-2xl flex items-center gap-6 z-50 animate-in slide-in-from-bottom border border-purple-400">
-                    <span className="font-bold">{selectedForPrint.length} producto(s) para menú</span>
+                <div className="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 bg-purple-600/90 backdrop-blur-md text-white px-4 md:px-8 py-3 md:py-4 rounded-3xl md:rounded-full shadow-2xl flex flex-wrap md:flex-nowrap justify-center items-center gap-3 md:gap-6 z-40 animate-in slide-in-from-bottom border border-purple-400 max-w-[95vw]">
+                    <span className="font-bold text-xs md:text-sm whitespace-nowrap">{selectedForPrint.length} producto(s)</span>
 
-                    {selectedForPrint.length === 2 && (
-                        <button onClick={handleGenerateCombo} className="bg-pink-500 hover:bg-pink-600 text-white font-bold px-4 py-2 rounded-full text-sm hover:scale-105 transition-transform flex items-center gap-2">
-                            <ImagePlus className="w-4 h-4" /> Armar Combo
+                    <div className="flex gap-2">
+                        {selectedForPrint.length >= 2 && (
+                            <button onClick={handleGenerateCombo} className="bg-pink-500 hover:bg-pink-600 text-white font-bold px-3 py-1.5 rounded-xl text-[10px] md:text-sm hover:scale-105 transition-transform flex items-center gap-2">
+                                <ImagePlus className="w-3 h-3 md:w-4 md:h-4" /> <span className="hidden xs:inline">Combo IA</span>
+                            </button>
+                        )}
+
+                        <button onClick={handleExportZip} disabled={isExportingZip} className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-[10px] md:text-sm hover:scale-105 transition-transform flex items-center gap-2 disabled:opacity-50">
+                            {isExportingZip ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3 md:w-4 md:h-4" />} <span className="hidden xs:inline">ZIP</span>
                         </button>
-                    )}
 
-                    <button onClick={handleExportZip} disabled={isExportingZip} className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-full text-sm hover:scale-105 transition-transform flex items-center gap-2 disabled:opacity-50 pointer-events-auto">
-                        {isExportingZip ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Exportar ZIP
-                    </button>
-
-                    <a href={`/print/catalog?ids=${selectedForPrint.join(',')}`} target="_blank" className="bg-white text-purple-900 font-bold px-6 py-2 rounded-full text-sm hover:scale-105 transition-transform flex items-center gap-2">
-                        <Printer className="w-4 h-4" /> Imprimir Catálogo HQ
-                    </a>
+                        <a href={`/print/catalog?ids=${selectedForPrint.join(',')}`} target="_blank" className="bg-white text-purple-900 font-bold px-3 py-1.5 rounded-xl text-[10px] md:text-sm hover:scale-105 transition-transform flex items-center gap-2">
+                            <Printer className="w-3 h-3 md:w-4 md:h-4" /> <span className="hidden xs:inline">Imprimir</span>
+                        </a>
+                    </div>
                 </div>
             )}
         </div>

@@ -4,30 +4,39 @@ const apiKey = process.env.GEMINI_API_KEY || '';
 
 export async function POST(req: Request) {
     try {
-        const { inventory, businessName } = await req.json();
+        const { inventory, businessName, location, aiContext, range } = await req.json();
 
         if (!inventory || inventory.length === 0) {
             return NextResponse.json({ insights: "Aún no tienes suficientes artículos en tu inventario para generar estrategias cruzadas." });
         }
 
-        // Simplify payload for Gemini Context
+        // Simplify payload for Gemini Context with temporal awareness
         const dataContext = inventory.map((i: any) => ({
             name: i.metadata_ia?.nombre_producto || `Producto sin nombre (${i.id.substring(0, 4)})`,
             price: i.precio_original,
             flashSaleActive: i.metadata_ia?.flash_sale_active || false,
-            clicksAcumulados: i.metricas_clicks ? i.metricas_clicks.length : 0,
+            clicksEnPeriodo: i.filtered_clicks ? i.filtered_clicks.length : 0,
+            horariosPico: i.filtered_clicks?.map((c: any) => new Date(c.created_at).getHours()) || []
         }));
 
-        const prompt = `Eres un Growth Hacker experto en "Offline to Online" (O2O) y retención, analizando el inventario digital del negocio local llamado "${businessName}". 
+        const prompt = `Eres un Growth Hacker experto en "Offline to Online" (O2O) y analítica predictiva para el negocio "${businessName}" ${location ? `ubicado en ${location}` : ''}.
+${aiContext ? `Contexto del negocio: ${aiContext}` : ''}
+Tu objetivo es analizar el rendimiento del inventario en el periodo de: ${range === 'day' ? 'Hoy' : range === 'week' ? 'Esta Semana' : 'Este Mes'}.
 
-Aquí tienes un resumen en JSON de sus productos actuales activos, precios y sus métricas de clics:
-
+DATOS DEL INVENTARIO Y CLICKS:
 ${JSON.stringify(dataContext)}
 
-Tu trabajo es sugerirle 3 tácticas "Smart Replenish" rápidas, súper concretas y directamente aplicables (cortas, potentes y accionables) para que venda más HOY. 
-Ejemplos de tácticas esperadas basándote ÚNICAMENTE en los datos de arriba: Hacer un bundle/combo entre el más y menos clickeado, destacar el de mayor interacción con rebaja, o sugerir eliminar el que no tiene vistas.
+INSTRUCCIONES:
+Genera un informe estratégico dividido en 3 Secciones:
+1. ## 📈 Análisis de Tendencia: Identifica qué producto está "caliente" y en qué horarios la gente está haciendo más clics.
+2. ## ⚡ Oferta Relámpago Sugerida: Elige el producto con más clics y sugiere un precio de "Flash Sale" agresivo para cerrar la venta hoy mismo.
+3. ## 📦 Combo Estratégico: Sugiere un paquete que combine el producto más popular con uno que tenga menos clics para mover inventario estancado.
 
-Regresa un texto limpio, amistoso pero profesional tipo "Consultor de Silicon Valley que ayuda a PyMEs", formateado estricto en Markdown (\`##\`, \`-\`, y texto en **negritas** para énfasis). Usa algunos emojis. No agregues introducciones largas ni conclusiones innecesarias, ve al grano en 3 puntos.`;
+ESTILO:
+- Directo, táctico, profesional pero motivador.
+- Usa Emojis.
+- Respuesta estrictamente en Markdown.
+- No incluyas explicaciones de por qué lo haces, ve al grano.`;
 
         const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
@@ -44,7 +53,7 @@ Regresa un texto limpio, amistoso pero profesional tipo "Consultor de Silicon Va
             throw new Error("No se pudo contactar a la IA estratega en este momento.");
         }
 
-        const insightsText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || "No se pudo generar estrategia en este momento corto.";
+        const insightsText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || "No se pudo generar estrategia en este momento.";
 
         return NextResponse.json({ success: true, insights: insightsText });
 
