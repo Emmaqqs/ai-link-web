@@ -230,12 +230,34 @@ export default function Settings() {
                             <p className="text-sm text-white/40 leading-relaxed font-medium">
                                 Describe tu negocio, propuesta de valor y público objetivo. La IA usará estos datos para optimizar todos los copies generados.
                             </p>
-                            <textarea
-                                value={iaContext}
-                                onChange={e => setIaContext(e.target.value)}
-                                className="w-full bg-black/60 border border-white/10 rounded-3xl p-8 text-white h-48 focus:ring-2 focus:ring-blue-500 resize-none font-medium leading-loose"
-                                placeholder="..."
-                            />
+                            
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block italic underline text-blue-300">Target Persona (Cliente Ideal)</label>
+                                    <input 
+                                        value={iaContext.split(' | ')[1] || ""}
+                                        onChange={e => {
+                                            const parts = iaContext.split(' | ');
+                                            setIaContext(`${parts[0] || ""} | ${e.target.value}`);
+                                        }}
+                                        className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-blue-500 font-bold"
+                                        placeholder="Ej: Madres jóvenes interesadas en yoga..."
+                                    />
+                                </div>
+                                
+                                <div>
+                                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">ADN del Negocio / Contexto General</label>
+                                    <textarea
+                                        value={iaContext.split(' | ')[0] || ""}
+                                        onChange={e => {
+                                            const parts = iaContext.split(' | ');
+                                            setIaContext(`${e.target.value} | ${parts[1] || ""}`);
+                                        }}
+                                        className="w-full bg-black/60 border border-white/10 rounded-3xl p-8 text-white h-48 focus:ring-2 focus:ring-blue-500 resize-none font-medium leading-loose"
+                                        placeholder="Describe qué hace único a tu negocio..."
+                                    />
+                                </div>
+                            </div>
                         </InfoBox>
 
                         <div className="flex justify-end pt-8">

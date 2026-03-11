@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
-  LayoutDashboard, Package, BarChart, Settings as SettingsIcon 
+  LayoutDashboard, Package, BarChart, Settings as SettingsIcon, Calendar, Video 
 } from "lucide-react";
 
 export function MobileNavbar() {
@@ -12,8 +12,9 @@ export function MobileNavbar() {
   const navItems = [
     { href: "/dashboard", label: "Nuevo", icon: LayoutDashboard },
     { href: "/inventory", label: "Inventario", icon: Package },
+    { href: "/planner", label: "Estrategia", icon: Calendar },
+    { href: "/creator/video", label: "Video", icon: Video },
     { href: "/metrics", label: "Métricas", icon: BarChart },
-    { href: "/settings", label: "Ajustes", icon: SettingsIcon },
   ];
 
   return (

@@ -240,7 +240,36 @@ export function InventoryItem({
 
       {/* Details Area */}
       <div className="p-6 w-full space-y-4">
-        <div className="flex justify-between items-start">
+        {/* Product Header / Image */}
+        <div className="flex gap-4 items-start relative group">
+          <div className="relative w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-white/5 border border-white/10 shrink-0">
+            <img
+              src={item.imagen_original_url}
+              alt={item.metadata_ia?.nombre_producto || 'Producto'}
+              className="w-full h-full object-cover"
+            />
+            <button
+              onClick={async () => {
+                try {
+                  toast.promise(fetch('/api/professionalize', {
+                    method: 'POST',
+                    body: JSON.stringify({ imageUrl: item.imagen_original_url })
+                  }).then(r => r.json()), {
+                    loading: 'Mejorando imagen...',
+                    success: (data) => {
+                      // In a real app we'd update Supabase, here we just show preview
+                      window.open(data.transformedUrl, '_blank');
+                      return 'Imagen mejorada! (Vista previa abierta)';
+                    },
+                    error: 'Error al mejorar'
+                  });
+                } catch (e) {}
+              }}
+              className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-[8px] font-black uppercase text-purple-400 gap-1"
+            >
+              <Sparkles className="w-4 h-4" /> MEJORAR IA
+            </button>
+          </div>
           <div className="flex flex-col flex-1 overflow-hidden pr-2">
             {isEditing ? (
               <input

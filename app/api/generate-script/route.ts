@@ -4,12 +4,17 @@ export async function POST(req: Request) {
     try {
         const { productName, price, businessName, location, aiContext, description } = await req.json();
 
+        const [bizContext, targetPersona] = (aiContext || "").split(' | ');
+        const personaContext = targetPersona ? `TU PÚBLICO OBJETIVO ES: ${targetPersona}. Adapta el tono a ellos. ` : '';
+
         const prompt = `Actúa como un experto Director Creativo de TikTok y Reels. 
 Escribe 3 opciones de GUIÓN de 15 segundos para vender este producto.
 
+${personaContext}
 Producto: ${productName}
 Precio: $${price}
 Negocio: ${businessName} ${location ? `en ${location}` : ''}
+Contexto: ${bizContext}
 Descripción: ${description}
 
 ESTRUCTURA DE RESPUESTA REQUERIDA (JSON):

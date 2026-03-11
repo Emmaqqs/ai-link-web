@@ -10,7 +10,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Image URL is required' }, { status: 400 });
         }
 
-        // 1. Fetch the image and convert it to base64 so Gemini can process it directly from the backend
+        // 1. Fetch the image and convert it to base64
         const imageResp = await fetch(imageUrl);
         if (!imageResp.ok) throw new Error('Failed to fetch image from Storage');
 
@@ -18,13 +18,16 @@ export async function POST(req: Request) {
         const base64Image = Buffer.from(imageBuffer).toString('base64');
         const mimeType = imageResp.headers.get('content-type') || 'image/jpeg';
 
-        // 2. Query Gemini API via fetch
+        // 2. Query Gemini API
         const nameContext = productName ? `El producto u oferta es: "${productName}". ` : '';
         const businessContext = businessName ? `Mi negocio se llama "${businessName}"${location ? ` y está ubicado en ${location}` : ''}. ` : '';
-        const extraContext = aiContext ? `Contexto del negocio: ${aiContext}. ` : '';
+        
+        const [bizContext, targetPersona] = (aiContext || "").split(' | ');
+        const extraContext = bizContext ? `Contexto del negocio: ${bizContext}. ` : '';
+        const personaContext = targetPersona ? `TU PÚBLICO OBJETIVO ES: ${targetPersona}. Adapta el lenguaje a ellos. ` : '';
         const linkStr = (slug && origin) ? `${origin}/p/${slug}` : '[Link de la tienda]';
 
-        const prompt = `${businessContext}${nameContext}${extraContext}Eres un experto Copywriter en Redes Sociales.
+        const prompt = `${businessContext}${nameContext}${extraContext}${personaContext}Eres un experto Copywriter en Redes Sociales.
 Basado en la imagen adjunta y en los detalles proporcionados (precio: ${price}), escribe 3 opciones de Post de venta diferentes.
 
 ESTRUCTURA DE RESPUESTA REQUERIDA (JSON STRING):
@@ -63,11 +66,9 @@ IMPORTANTE: Devuelve ÚNICAMENTE el código JSON, sin decoradores como \`\`\`jso
         let rawText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
         let result = { opciones: [] };
         try {
-            // Clean markdown if AI included it
             const cleanJson = rawText.replace(/```json|```/g, '').trim();
             result = JSON.parse(cleanJson);
         } catch (e) {
-            // Fallback if JSON fails
             result = { opciones: [{ label: "Post Generado", text: rawText }] } as any;
         }
 

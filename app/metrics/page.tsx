@@ -101,6 +101,17 @@ export default function Metrics() {
             });
         }
 
+        if (sortedByClicks.length >= 3 && sortedByClicks[0].filtered_clicks.length > 5) {
+            recommendations.push({
+                type: 'VIDEO_ADS',
+                title: 'Crea un Video Reel de tus Top 3',
+                desc: `Tus productos más vistos están listos para un video automatizado. Súbelo a TikTok y aumenta el alcance.`,
+                actionLabel: 'Diseñar Video',
+                link: '/creator/video',
+                ids: sortedByClicks.slice(0, 3).map(p => p.id)
+            });
+        }
+
         if (sortedByClicks.length >= 2 && sortedByClicks[0].filtered_clicks.length > 3 && sortedByClicks[1].filtered_clicks.length > 3) {
             recommendations.push({
                 type: 'COMBO',
