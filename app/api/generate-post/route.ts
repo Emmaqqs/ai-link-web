@@ -24,53 +24,56 @@ export async function POST(req: Request) {
         const extraContext = aiContext ? `Contexto del negocio: ${aiContext}. ` : '';
         const linkStr = (slug && origin) ? `${origin}/p/${slug}` : '[Link de la tienda]';
 
-        const prompt = `${businessContext}${nameContext}${extraContext}Eres un experto Copywriter en Redes Sociales (Instagram/Facebook).
-Basado en la imagen adjunta y en los detalles proporcionados (precio: ${price}), escribe un Post VENDEDOR y altamente persuasivo para publicarlo hoy mismo. 
+        const prompt = `${businessContext}${nameContext}${extraContext}Eres un experto Copywriter en Redes Sociales.
+Basado en la imagen adjunta y en los detalles proporcionados (precio: ${price}), escribe 3 opciones de Post de venta diferentes.
 
-El post debe:
-1. Empezar con un gancho (hook) con un emoji llamativo.
-2. Destacar 2 beneficios clave o el antojo principal del producto de la imagen.
-3. Mencionar explícitamente el precio (${price}) de forma atractiva.
-4. Terminar con un Call To Action (Llamado a la acción) que apunte a hacer click en este link: ${linkStr}
-5. Estar formateado limpiamente, con espacios y emojis (no exageres con los emojis, máximo 5 en total).
-6. Longitud máxima: 4 párrafos cortos.
+ESTRUCTURA DE RESPUESTA REQUERIDA (JSON STRING):
+{
+  "opciones": [
+    { "label": "DIRECTO (Hard Sell)", "text": "Post enfocado en la oferta, precio y gancho inmediato." },
+    { "label": "STORYTELLING", "text": "Post que cuenta una pequeña historia o emoción sobre el producto." },
+    { "label": "BENEFICIOS", "text": "Post que lista 3 beneficios clave de forma limpia." }
+  ]
+}
 
-Importante: Devuelve SOLO el texto del post, listo para "Copiar y Pegar". No incluyas comentarios iniciales como "Aquí tienes el copy de ventas:".`;
+REGLAS PARA CADA POST:
+1. Empezar con un gancho (hook) con un emoji.
+2. Mencionar el precio (${price}).
+3. Incluir el link: ${linkStr}
+4. Máximo 4 párrafos.
+
+IMPORTANTE: Devuelve ÚNICAMENTE el código JSON, sin decoradores como \`\`\`json.`;
 
         const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                contents: [
-                    {
-                        parts: [
-                            { text: prompt },
-                            {
-                                inlineData: {
-                                    data: base64Image,
-                                    mimeType,
-                                }
-                            }
-                        ]
-                    }
-                ]
+                contents: [{
+                    parts: [
+                        { text: prompt },
+                        { inlineData: { data: base64Image, mimeType } }
+                    ]
+                }]
             })
         });
 
         const aiData = await aiResponse.json();
+        if (!aiResponse.ok) throw new Error(aiData.error?.message || "Error Gemini");
 
-        if (!aiResponse.ok) {
-            console.error("Gemini Post Generation Error Detail:", aiData);
-            throw new Error(aiData.error?.message || "Error al conectar con la IA de Gemini");
+        let rawText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        let result = { opciones: [] };
+        try {
+            // Clean markdown if AI included it
+            const cleanJson = rawText.replace(/```json|```/g, '').trim();
+            result = JSON.parse(cleanJson);
+        } catch (e) {
+            // Fallback if JSON fails
+            result = { opciones: [{ label: "Post Generado", text: rawText }] } as any;
         }
-
-        let postCopy = aiData.candidates?.[0]?.content?.parts?.[0]?.text || 'No se pudo generar el texto.';
 
         return NextResponse.json({
             success: true,
-            postCopy: postCopy.trim(),
+            opciones: (result as any).opciones || result,
         });
     } catch (error: any) {
         console.error('API Error:', error);

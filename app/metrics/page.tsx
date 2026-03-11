@@ -86,7 +86,30 @@ export default function Metrics() {
 
     const stats = useMemo(() => {
         const totalClicks = filteredHistory.reduce((acc, item) => acc + item.filtered_clicks.length, 0);
-        const topProduct = [...filteredHistory].sort((a, b) => b.filtered_clicks.length - a.filtered_clicks.length)[0];
+        const sortedByClicks = [...filteredHistory].sort((a, b) => b.filtered_clicks.length - a.filtered_clicks.length);
+        const topProduct = sortedByClicks[0];
+
+        // Recommendations
+        const recommendations = [];
+        if (topProduct && topProduct.filtered_clicks.length > 5 && !topProduct.metadata_ia?.flash_sale_active) {
+            recommendations.push({
+                type: 'FLASH',
+                title: 'Detectado Tráfico Inusual',
+                desc: `${topProduct.metadata_ia?.nombre_producto} está recibiendo muchos clicks. ¡Lanza una oferta flash para cerrar ventas!`,
+                actionLabel: 'Activar Oferta -20%',
+                productId: topProduct.id
+            });
+        }
+
+        if (sortedByClicks.length >= 2 && sortedByClicks[0].filtered_clicks.length > 3 && sortedByClicks[1].filtered_clicks.length > 3) {
+            recommendations.push({
+                type: 'COMBO',
+                title: 'Oportunidad de Combo',
+                desc: `Tus dos productos estrella están calientes. Crea un combo para aumentar el ticket promedio.`,
+                actionLabel: 'Diseñar Combo IA',
+                ids: [sortedByClicks[0].id, sortedByClicks[1].id]
+            });
+        }
 
         // Simple day-by-day click map for the chart
         const clickTrend: Record<string, number> = {};
@@ -97,8 +120,26 @@ export default function Metrics() {
             });
         });
 
-        return { totalClicks, topProduct, clickTrend };
+        return { totalClicks, topProduct, clickTrend, recommendations };
     }, [filteredHistory]);
+
+    const { 
+        handleFlashSale 
+    } = useInventory();
+
+    const applyAction = async (rec: any) => {
+        if (rec.type === 'FLASH') {
+            try {
+                await handleFlashSale(rec.productId, "20", "24");
+                toast.success("¡Oferta Flash activada con éxito!");
+                fetchHistory();
+            } catch (err: any) {
+                toast.error("Error: " + err.message);
+            }
+        } else if (rec.type === 'COMBO') {
+            window.open(`/combo?ids=${rec.ids.join(',')}`, '_blank');
+        }
+    };
 
     const handleGetInsights = async () => {
         setLoadingInsights(true);
@@ -215,7 +256,34 @@ export default function Metrics() {
                         </InfoBox>
                     </div>
 
-                    {/* AI Strategist Button */}
+                    {/* Smart Actions Grid */}
+                    {stats.recommendations.length > 0 && (
+                        <div className="mb-12 space-y-4">
+                            <h3 className="text-xs font-black uppercase tracking-[0.3em] text-white/30 ml-2 italic">Oportunidades de Crecimiento Detectadas</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {stats.recommendations.map((rec, i) => (
+                                    <div key={i} className={`p-6 rounded-[2rem] border-2 bg-black flex flex-col justify-between gap-6 relative overflow-hidden group ${rec.type === 'FLASH' ? 'border-red-500/20' : 'border-purple-500/20'}`}>
+                                        <div className="absolute -right-10 -top-10 w-32 h-32 blur-3xl rounded-full transition-colors group-hover:scale-110 duration-500" style={{ backgroundColor: rec.type === 'FLASH' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(168, 85, 247, 0.1)' }} />
+                                        
+                                        <div className="relative z-10">
+                                            <div className={`p-2 w-fit rounded-lg mb-4 ${rec.type === 'FLASH' ? 'bg-red-500/20' : 'bg-purple-500/20'}`}>
+                                                <Sparkles className={`w-5 h-5 ${rec.type === 'FLASH' ? 'text-red-400' : 'text-purple-400'}`} />
+                                            </div>
+                                            <h4 className="text-xl font-black mb-2 tracking-tighter">{rec.title}</h4>
+                                            <p className="text-sm text-white/40 leading-relaxed font-bold">{rec.desc}</p>
+                                        </div>
+
+                                        <button 
+                                            onClick={() => applyAction(rec)}
+                                            className={`relative z-10 w-full py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all hover:scale-[1.02] active:scale-95 ${rec.type === 'FLASH' ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'bg-white text-black shadow-lg shadow-white/5'}`}
+                                        >
+                                            {rec.actionLabel}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     <div className="mb-12 border-2 border-purple-500/30 bg-purple-500/10 rounded-[40px] p-8 md:p-12 relative overflow-hidden shadow-[0_0_100px_rgba(168,85,247,0.15)]">
                         <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
                             <BrainCircuit className="w-64 h-64" />

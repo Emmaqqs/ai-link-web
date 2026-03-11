@@ -149,23 +149,45 @@ function ComboInner() {
         }
     };
 
+    const [style, setStyle] = useState('modern');
+
     if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
     if (products.length < 2) return <div className="p-10 text-white bg-black h-screen">Selecciona al menos 2 productos para el combo.</div>;
 
     return (
         <div className="min-h-screen bg-black text-white p-6 md:p-12 flex flex-col items-center">
 
-            <Link href="/inventory" className="self-start flex items-center gap-2 text-white/50 hover:text-white mb-8 transition-colors text-sm font-medium">
-                <ArrowLeft className="w-4 h-4" /> Volver al Inventario
-            </Link>
+            <div className="w-full max-w-4xl flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
+                <Link href="/inventory" className="flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm font-medium">
+                    <ArrowLeft className="w-4 h-4" /> Volver al Inventario
+                </Link>
+
+                <div className="flex gap-2 bg-white/5 p-1 rounded-xl border border-white/10">
+                    <button
+                        onClick={() => setStyle('modern')}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'modern' ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40' : 'text-white/40 hover:text-white'}`}
+                    >
+                        Moderno
+                    </button>
+                    <button
+                        onClick={() => setStyle('grid')}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'grid' ? 'bg-white text-black' : 'text-white/40 hover:text-white'}`}
+                    >
+                        Cuadrícula
+                    </button>
+                    <button
+                        onClick={() => setStyle('luxury')}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'luxury' ? 'bg-amber-500 text-black' : 'text-white/40 hover:text-white'}`}
+                    >
+                        Luxury
+                    </button>
+                </div>
+            </div>
 
             <div className="mb-8 text-center max-w-xl w-full">
                 <h1 className="text-2xl md:text-3xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
-                    Tu Combo Perfecto está Listo
+                    Diseñador de Combos IA
                 </h1>
-                <p className="text-white/60 mb-6 font-medium">
-                    Modifica el precio si lo deseas. Descarga la imagen o cópiala al portapapeles para publicarlo instantáneamente.
-                </p>
                 <InfoBox className="max-w-sm mx-auto p-4 flex flex-col items-start gap-4">
                     <div className="w-full">
                         <label className="text-xs text-secondary-foreground font-bold uppercase tracking-wider block mb-1.5 opacity-70">Nombre de la Promo</label>
@@ -180,67 +202,86 @@ function ComboInner() {
                 </InfoBox>
             </div>
 
-            {/* Canvas Container 1080x1080 Aspect Ratio Strict */}
-            <div className="w-full max-w-[500px] aspect-square rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(168,85,247,0.2)] border-2 border-purple-500/20 mb-8 relative">
+            {/* Canvas Container */}
+            <div className={`w-full max-w-[500px] aspect-square rounded-[2.5rem] overflow-hidden shadow-2xl border-4 mb-8 relative ${
+                style === 'modern' ? 'border-purple-500/30' : 
+                style === 'grid' ? 'border-white/10' : 'border-amber-500/30'
+            }`}>
 
-                {/* The element to be screenshotted */}
                 <div
                     ref={canvasRef}
-                    className="w-full h-full relative flex bg-black"
+                    className="w-full h-full relative flex bg-black overflow-hidden"
                 >
-                    {products.map((p, index) => (
-                        <div key={p.id} className={`flex-1 h-full relative overflow-hidden ${index > 0 ? 'border-l-4 border-black' : ''}`}>
-                            <img
-                                src={p.asset_renderizado_url}
-                                alt={`P${index}`}
-                                crossOrigin="anonymous"
-                                className="w-full h-full object-cover"
-                            />
-                            <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-black/80 to-transparent"></div>
-                        </div>
-                    ))}
+                    {/* STYLE: MODERN (SPLIT) */}
+                    {style === 'modern' && (
+                        <>
+                            {products.map((p, index) => (
+                                <div key={p.id} className={`flex-1 h-full relative overflow-hidden ${index > 0 ? 'border-l-2 border-white/10' : ''}`}>
+                                    <img src={p.asset_renderizado_url} crossOrigin="anonymous" className="w-full h-full object-cover" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
+                                </div>
+                            ))}
+                            <div className="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none">
+                                <div className="bg-purple-600 text-white font-black text-4xl px-8 py-3 rounded-2xl shadow-2xl rotate-[-3deg] border-4 border-white mb-2">COMBO</div>
+                                <div className="bg-black text-white font-bold text-lg px-4 py-1 rounded-full border border-white/20 tracking-tighter italic">"{promoName}"</div>
+                            </div>
+                        </>
+                    )}
 
-                    {/* Logo Overlay */}
-                    {profile && profile.logo_url && (
-                        <div className="absolute top-6 left-6 w-16 h-16 rounded-full overflow-hidden border-2 border-white/20 shadow-xl z-20 bg-black/50 backdrop-blur-md">
-                            <img src={profile.logo_url} crossOrigin="anonymous" className="w-full h-full object-cover" />
+                    {/* STYLE: GRID */}
+                    {style === 'grid' && (
+                        <div className="w-full h-full grid grid-cols-2 gap-2 p-2 bg-white">
+                            {products.slice(0, 4).map((p, index) => (
+                                <div key={p.id} className="relative aspect-square rounded-xl overflow-hidden bg-gray-100">
+                                    <img src={p.asset_renderizado_url} crossOrigin="anonymous" className="w-full h-full object-cover" />
+                                </div>
+                            ))}
+                            <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                                <div className="bg-white border-4 border-black text-black font-black text-3xl px-6 py-2 uppercase tracking-tighter">MEGAPACK</div>
+                            </div>
                         </div>
                     )}
 
-                    {/* Floating Center Content */}
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-
-                        {/* Center Badge PROMO */}
-                        <div className="absolute top-[35%] transform -translate-y-1/2 bg-black border-[6px] border-purple-600 px-8 py-3 rounded-full flex flex-col items-center shadow-2xl rotate-[-3deg]">
-                            <span className="font-black text-4xl tracking-widest text-white uppercase italic">
-                                PROMO
-                            </span>
-                        </div>
-
-                        {/* Center Badge COMBO */}
-                        <div className="absolute top-[45%] transform -translate-y-1/2 bg-purple-600 px-6 py-2 rounded-lg flex flex-col items-center shadow-2xl rotate-[-3deg]">
-                            <span className="font-extrabold text-2xl tracking-widest text-white uppercase">
-                                COMBO
-                            </span>
-                        </div>
-
-                        {/* Footer Bottom Pricing */}
-                        <div className="absolute bottom-8 w-full flex justify-center items-center gap-4 px-8 pointer-events-auto">
-                            <div className="bg-black/80 backdrop-blur-xl px-8 py-4 rounded-3xl border-2 border-white/20 flex flex-col items-center uppercase tracking-wider relative transition-colors hover:border-purple-500">
-                                <span className="text-white/60 text-sm font-bold">LLÉVATELO POR:</span>
-                                <div className="flex items-center text-5xl font-black text-white">
-                                    <span>$</span>
-                                    <input
-                                        type="number"
-                                        value={customPrice}
-                                        onChange={(e) => setCustomPrice(e.target.value)}
-                                        className="bg-transparent text-white outline-none w-24 text-center placeholder-white/20"
-                                        placeholder="0.00"
-                                    />
+                    {/* STYLE: LUXURY */}
+                    {style === 'luxury' && (
+                        <>
+                            <div className="absolute inset-0 grid grid-cols-1 opacity-40">
+                                <img src={products[0].asset_renderizado_url} crossOrigin="anonymous" className="w-full h-full object-cover blur-sm" />
+                            </div>
+                            <div className="absolute inset-4 border border-amber-500/50 rounded-3xl" />
+                            <div className="absolute inset-0 flex flex-col items-center justify-center p-12 gap-6">
+                                <div className="flex gap-4">
+                                    {products.slice(0, 2).map(p => (
+                                        <div key={p.id} className="w-32 h-44 rounded-2xl overflow-hidden border-2 border-amber-500/30 shadow-2xl transform rotate-[-5deg] first:rotate-[5deg]">
+                                            <img src={p.asset_renderizado_url} crossOrigin="anonymous" className="w-full h-full object-cover" />
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="text-center">
+                                    <h2 className="text-amber-500 font-serif italic text-3xl mb-1">Exclusive Combo</h2>
+                                    <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-amber-500 to-transparent mb-4" />
+                                    <p className="text-[10px] text-amber-500/60 uppercase tracking-[0.4em] font-bold">{promoName}</p>
                                 </div>
                             </div>
-                        </div>
+                        </>
+                    )}
 
+                    {/* Pricing Overlay (Unified) */}
+                    <div className="absolute bottom-8 w-full flex justify-center z-20 pointer-events-auto">
+                        <div className={`px-8 py-4 rounded-[2rem] border-2 backdrop-blur-xl flex flex-col items-center shadow-2xl ${
+                            style === 'luxury' ? 'bg-black/80 border-amber-500/50' : 'bg-black/80 border-white/20'
+                        }`}>
+                            <span className={`text-[10px] font-black tracking-widest ${style === 'luxury' ? 'text-amber-500' : 'text-white/40'}`}>INVERSIÓN ESPECIAL</span>
+                            <div className={`flex items-center text-5xl font-black ${style === 'luxury' ? 'text-amber-500' : 'text-white'}`}>
+                                <span>$</span>
+                                <input
+                                    type="number"
+                                    value={customPrice}
+                                    onChange={(e) => setCustomPrice(e.target.value)}
+                                    className="bg-transparent outline-none w-28 text-center"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

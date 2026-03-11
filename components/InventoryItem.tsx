@@ -5,11 +5,13 @@ import Link from "next/link";
 import { 
   Edit3, ExternalLink, Loader2, Check, Printer, 
   Sparkles, BrainCircuit, Share2, Image as ImageIcon, 
-  Trash2, Camera, Timer, Palette 
+  Trash2, Camera, Timer, Palette, Video 
 } from "lucide-react";
 import { Product } from "@/lib/services/inventory";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+
+import { Teleprompter } from "@/components/Teleprompter";
 
 interface InventoryItemProps {
   item: Product;
@@ -45,6 +47,7 @@ export function InventoryItem({
   const [generatedPost, setGeneratedPost] = useState<string | null>(null);
   const [generatingScript, setGeneratingScript] = useState(false);
   const [generatedScript, setGeneratedScript] = useState<string | null>(null);
+  const [showTeleprompter, setShowTeleprompter] = useState(false);
 
   // Flash Sale
   const [showFlashConfig, setShowFlashConfig] = useState(false);
@@ -119,6 +122,11 @@ export function InventoryItem({
     }
   };
 
+  const [generatedOptionsPost, setGeneratedOptionsPost] = useState<any[]>([]);
+  const [generatedOptionsScript, setGeneratedOptionsScript] = useState<any[]>([]);
+  const [activePostIndex, setActivePostIndex] = useState(0);
+  const [activeScriptIndex, setActiveScriptIndex] = useState(0);
+
   const handleGeneratePost = async () => {
     setGeneratingPost(true);
     try {
@@ -139,9 +147,10 @@ export function InventoryItem({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
-      setGeneratedPost(json.postCopy);
+      setGeneratedOptionsPost(json.opciones);
+      setActivePostIndex(0);
     } catch (err: any) {
-      toast.error("Error al generar post: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setGeneratingPost(false);
     }
@@ -165,9 +174,10 @@ export function InventoryItem({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
-      setGeneratedScript(json.script);
+      setGeneratedOptionsScript(json.opciones);
+      setActiveScriptIndex(0);
     } catch (err: any) {
-      toast.error("Error al generar guion: " + err.message);
+      toast.error("Error: " + err.message);
     } finally {
       setGeneratingScript(false);
     }
@@ -335,7 +345,7 @@ export function InventoryItem({
 
         {/* Marketing Action Section */}
         <div className="pt-4 border-t border-white/5 space-y-3">
-          {!generatedPost && !generatedScript ? (
+          {generatedOptionsPost.length === 0 && generatedOptionsScript.length === 0 ? (
             <div className="grid grid-cols-2 gap-2">
               <button onClick={handleGeneratePost} disabled={generatingPost} className="bg-white text-black font-black text-[10px] py-3 rounded-xl flex items-center justify-center gap-2">
                 {generatingPost ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />} POST IA
@@ -349,23 +359,45 @@ export function InventoryItem({
             </div>
           ) : (
             <div className="space-y-4">
-              {generatedPost && (
+              {generatedOptionsPost.length > 0 && (
                 <div className="w-full bg-black/40 border border-purple-500/30 rounded-xl p-4">
-                  <p className="text-[11px] text-white/80 whitespace-pre-wrap leading-relaxed mb-4 font-medium">{generatedPost}</p>
-                  <button onClick={() => { navigator.clipboard.writeText(generatedPost); toast.success("Copiado"); }} className="w-full bg-white text-black font-black text-[10px] py-2 rounded-lg">COPIAR POST</button>
+                  <div className="flex gap-1 mb-3 overflow-x-auto pb-2 scrollbar-hide">
+                    {generatedOptionsPost.map((opt, i) => (
+                      <button key={i} onClick={() => setActivePostIndex(i)} className={`px-2 py-1 rounded text-[8px] font-black uppercase tracking-widest whitespace-nowrap ${activePostIndex === i ? 'bg-purple-500 text-white' : 'bg-white/5 text-white/40'}`}>{opt.label}</button>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-white/80 whitespace-pre-wrap leading-relaxed mb-4 font-medium">{generatedOptionsPost[activePostIndex]?.text}</p>
+                  <button onClick={() => { navigator.clipboard.writeText(generatedOptionsPost[activePostIndex].text); toast.success("Copiado"); }} className="w-full bg-white text-black font-black text-[10px] py-2 rounded-lg italic">COPIAR ESTE POST</button>
                 </div>
               )}
-              {generatedScript && (
+              {generatedOptionsScript.length > 0 && (
                 <div className="w-full bg-black/40 border border-green-500/30 rounded-xl p-4 font-mono">
-                  <p className="text-[10px] text-green-400 whitespace-pre-wrap leading-tight mb-4">{generatedScript}</p>
-                  <button onClick={() => { navigator.clipboard.writeText(generatedScript); toast.success("Copiado"); }} className="w-full bg-green-600/20 text-green-400 font-black text-[10px] py-2 rounded-lg border border-green-500/30">COPIAR GUION</button>
+                  <div className="flex gap-1 mb-3 overflow-x-auto pb-2 scrollbar-hide">
+                    {generatedOptionsScript.map((opt, i) => (
+                      <button key={i} onClick={() => setActiveScriptIndex(i)} className={`px-2 py-1 rounded text-[8px] font-black uppercase tracking-widest whitespace-nowrap ${activeScriptIndex === i ? 'bg-green-500 text-white' : 'bg-white/5 text-white/40'}`}>{opt.label}</button>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-green-400 whitespace-pre-wrap leading-tight mb-4">{generatedOptionsScript[activeScriptIndex]?.text}</p>
+                  <div className="flex gap-2">
+                    <button onClick={() => { navigator.clipboard.writeText(generatedOptionsScript[activeScriptIndex].text); toast.success("Copiado"); }} className="flex-1 bg-green-600/20 text-green-400 font-black text-[10px] py-2 rounded-lg border border-green-500/30 font-sans uppercase">COPIAR</button>
+                    <button onClick={() => setShowTeleprompter(true)} className="flex-1 bg-white text-black font-black text-[10px] py-2 rounded-lg flex items-center justify-center gap-2 font-sans uppercase">
+                      <Video className="w-3 h-3" /> GRABAR
+                    </button>
+                  </div>
                 </div>
               )}
-              <button onClick={() => { setGeneratedPost(null); setGeneratedScript(null); }} className="text-[10px] font-bold text-white/30 hover:text-white transition-colors">GENERAR OTRO ACTIVO</button>
+              <button onClick={() => { setGeneratedOptionsPost([]); setGeneratedOptionsScript([]); }} className="text-[10px] font-bold text-white/30 hover:text-white transition-colors">GENERAR OTRO ACTIVO</button>
             </div>
           )}
         </div>
       </div>
+
+      {showTeleprompter && generatedOptionsScript[activeScriptIndex] && (
+        <Teleprompter 
+          script={generatedOptionsScript[activeScriptIndex].text} 
+          onClose={() => setShowTeleprompter(false)} 
+        />
+      )}
     </div>
   );
 }
