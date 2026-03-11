@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
   Sparkles, LayoutDashboard, Package, BarChart, 
-  Settings as SettingsIcon, LogOut 
+  Settings as SettingsIcon, LogOut, LayoutGrid, Calendar, BarChart3, Video 
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -25,8 +25,10 @@ export function Sidebar({ profile, user }: SidebarProps) {
 
   const navItems = [
     { href: "/dashboard", label: "Nuevo Producto", icon: LayoutDashboard },
-    { href: "/inventory", label: "Inventario", icon: Package },
-    { href: "/metrics", label: "Métricas IA", icon: BarChart },
+    { href: "/inventory", label: "Inventario", icon: LayoutGrid },
+    { href: "/planner", label: "Estrategia IA", icon: Calendar },
+    { href: "/creator/video", label: "Video Ads", icon: Video },
+    { href: "/metrics", label: "Métricas", icon: BarChart3 },
     { href: "/settings", label: "Configuración", icon: SettingsIcon },
   ];
 
