@@ -6,6 +6,9 @@ import { supabase } from "@/lib/supabase";
 import { Loader2, Download, CheckCircle2, Copy, ArrowLeft, Save } from "lucide-react";
 import { toJpeg, toBlob } from "html-to-image";
 import Link from "next/link";
+import { toast } from "sonner";
+import { inventoryService, Product } from "@/lib/services/inventory";
+import { InfoBox } from "@/components/ui/InfoBox";
 
 function ComboInner() {
     const searchParams = useSearchParams();
@@ -27,21 +30,18 @@ function ComboInner() {
                 const idArray = ids.split(',');
                 if (idArray.length < 2) return;
 
-                const { data: prods } = await supabase
-                    .from("inventario_ia")
-                    .select("*")
-                    .in("id", idArray);
-
+                const prods = await inventoryService.getProductsByIds(idArray);
+                
                 if (prods && prods.length >= 2) {
-                    setProducts(prods);
-                    const getPrice = (p: any) => p.metadata_ia?.flash_sale_active ? p.metadata_ia.flash_sale_price : p.precio_original;
+                    setProducts(prods as Product[]);
+                    const getPrice = (p: Product) => p.metadata_ia?.flash_sale_active ? p.metadata_ia.flash_sale_price : p.precio_original;
                     const totalPrice = prods.reduce((sum, p) => sum + Number(getPrice(p)), 0);
                     setCustomPrice(totalPrice.toString());
 
                     const { data: prof } = await supabase
                         .from("perfiles_negocio")
                         .select("*")
-                        .eq("id", prods[0].negocio_id)
+                        .eq("id", (prods as Product[])[0].negocio_id)
                         .single();
                     if (prof) setProfile(prof);
                 }
@@ -67,7 +67,7 @@ function ComboInner() {
             link.download = `Promo_Combo_${Date.now()}.jpg`;
             link.click();
         } catch (e: any) {
-            alert("Error: " + e.message);
+            toast.error("Error: " + e.message);
         } finally {
             setDownloading(false);
         }
@@ -88,12 +88,12 @@ function ComboInner() {
                 await navigator.clipboard.write([
                     new ClipboardItem({ "image/png": blob })
                 ]);
-                alert("¡Imagen del combo copiada al portapapeles! Lista para pegar.");
+                toast.success("¡Imagen del combo copiada al portapapeles! Lista para pegar.");
             } catch (e: any) {
-                alert("Tu navegador no soporta copiado directo de imágenes. Por favor, usa descargar.");
+                toast.error("Tu navegador no soporta copiado directo de imágenes. Por favor, usa descargar.");
             }
         } catch (e: any) {
-            alert("Error: " + e.message);
+            toast.error("Error: " + e.message);
         } finally {
             setDownloading(false);
         }
@@ -141,9 +141,9 @@ function ComboInner() {
 
             if (insertError) throw new Error("Error guardando promo en la base de datos: " + insertError.message);
 
-            alert("¡Promo guardada exitosamente en tu inventario como producto!");
+            toast.success("¡Promo guardada exitosamente en tu inventario como producto!");
         } catch (e: any) {
-            alert("Error al guardar: " + e.message);
+            toast.error("Error al guardar: " + e.message);
         } finally {
             setSaving(false);
         }
@@ -163,19 +163,21 @@ function ComboInner() {
                 <h1 className="text-2xl md:text-3xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
                     Tu Combo Perfecto está Listo
                 </h1>
-                <p className="text-white/60 mb-6">
-                    Modifica el precio si lo deseas dando clic en él. Descarga la imagen o cópiala al portapapeles para publicarlo instantáneamente.
+                <p className="text-white/60 mb-6 font-medium">
+                    Modifica el precio si lo deseas. Descarga la imagen o cópiala al portapapeles para publicarlo instantáneamente.
                 </p>
-                <div className="mb-4 text-left max-w-sm mx-auto">
-                    <label className="text-xs text-white/50 block mb-1">Nombre de la Promo</label>
-                    <input
-                        type="text"
-                        value={promoName}
-                        onChange={e => setPromoName(e.target.value)}
-                        className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
-                        placeholder="Ej. Promo Regreso a Clases"
-                    />
-                </div>
+                <InfoBox className="max-w-sm mx-auto p-4 flex flex-col items-start gap-4">
+                    <div className="w-full">
+                        <label className="text-xs text-secondary-foreground font-bold uppercase tracking-wider block mb-1.5 opacity-70">Nombre de la Promo</label>
+                        <input
+                            type="text"
+                            value={promoName}
+                            onChange={e => setPromoName(e.target.value)}
+                            className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all font-medium"
+                            placeholder="Ej. Promo Regreso a Clases"
+                        />
+                    </div>
+                </InfoBox>
             </div>
 
             {/* Canvas Container 1080x1080 Aspect Ratio Strict */}

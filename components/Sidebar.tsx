@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { 
+  Sparkles, LayoutDashboard, Package, BarChart, 
+  Settings as SettingsIcon, LogOut 
+} from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
+
+interface SidebarProps {
+  profile: any;
+  user: any;
+}
+
+export function Sidebar({ profile, user }: SidebarProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/");
+  };
+
+  const navItems = [
+    { href: "/dashboard", label: "Nuevo Producto", icon: LayoutDashboard },
+    { href: "/inventory", label: "Inventario", icon: Package },
+    { href: "/metrics", label: "Métricas IA", icon: BarChart },
+    { href: "/settings", label: "Configuración", icon: SettingsIcon },
+  ];
+
+  return (
+    <aside className="hidden md:flex w-64 border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex-col sticky top-0 h-screen">
+      <div className="flex items-center gap-3 mb-12">
+        <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center">
+          <Sparkles className="w-4 h-4 text-white" />
+        </div>
+        <span className="font-bold tracking-tight text-xl text-white">AI-Link</span>
+      </div>
+
+      <nav className="flex-1 space-y-2">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href;
+          return (
+            <Link 
+              key={item.href}
+              href={item.href} 
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors ${
+                isActive 
+                  ? "bg-white/10 text-white" 
+                  : "text-white/60 hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-8 pt-8 border-t border-white/10 font-medium">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
+            {profile?.logo_url ? (
+              <img src={profile.logo_url} className="w-full h-full object-cover" alt="Logo" />
+            ) : (
+              <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>
+            )}
+          </div>
+          <div className="overflow-hidden">
+            <p className="text-sm text-white truncate font-bold">{profile?.nombre_negocio}</p>
+            <p className="text-xs text-white/40 truncate">{user?.email}</p>
+          </div>
+        </div>
+        <button 
+          onClick={handleLogout} 
+          className="w-full flex items-center gap-3 px-4 py-3 text-white/50 hover:bg-white/5 rounded-xl transition-colors text-sm font-medium"
+        >
+          <LogOut className="w-4 h-4" />
+          Cerrar Sesión
+        </button>
+      </div>
+    </aside>
+  );
+}

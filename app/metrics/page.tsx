@@ -3,15 +3,22 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { LayoutDashboard, LogOut, Sparkles, MousePointerClick, Loader2, BarChart, BrainCircuit, Package, Calendar, TrendingUp, Clock, Filter, Settings as SettingsIcon } from "lucide-react";
-import { subDays, subWeeks, subMonths, isAfter, format, startOfDay } from "date-fns";
+import { 
+  Sparkles, Loader2, TrendingUp, Clock, BrainCircuit 
+} from "lucide-react";
+import { subWeeks, subMonths, isAfter, format, startOfDay } from "date-fns";
+import { toast } from "sonner";
+
+import { useInventory } from "@/hooks/useInventory";
+import { Sidebar } from "@/components/Sidebar";
+import { MobileHeader } from "@/components/MobileHeader";
+import { MobileNavbar } from "@/components/MobileNavbar";
+import { InfoBox } from "@/components/ui/InfoBox";
 
 export default function Metrics() {
     const router = useRouter();
     const [user, setUser] = useState<any>(null);
     const [profile, setProfile] = useState<any>(null);
-    const [history, setHistory] = useState<any[]>([]);
     const [loadingInitial, setLoadingInitial] = useState(true);
     const [timeRange, setTimeRange] = useState<"day" | "week" | "month">("week");
 
@@ -19,9 +26,20 @@ export default function Metrics() {
     const [smartInsights, setSmartInsights] = useState<string | null>(null);
     const [loadingInsights, setLoadingInsights] = useState(false);
 
+    const { 
+        history, 
+        fetchHistory 
+    } = useInventory(profile?.id);
+
     useEffect(() => {
         checkUser();
     }, []);
+
+    useEffect(() => {
+        if (profile?.id) {
+            fetchHistory();
+        }
+    }, [profile, fetchHistory]);
 
     const checkUser = async () => {
         const { data: { session } } = await supabase.auth.getSession();
@@ -35,7 +53,7 @@ export default function Metrics() {
 
     const loadProfile = async (userId: string) => {
         try {
-            const { data, error } = await supabase
+            const { data } = await supabase
                 .from("perfiles_negocio")
                 .select("*")
                 .eq("owner_id", userId)
@@ -43,31 +61,12 @@ export default function Metrics() {
 
             if (data) {
                 setProfile(data);
-                await loadHistory(data.id);
             }
         } catch (err: any) {
             console.error(err);
         } finally {
             setLoadingInitial(false);
         }
-    };
-
-    const loadHistory = async (negocioId: string) => {
-        const { data } = await supabase
-            .from("inventario_ia")
-            .select(`
-        *,
-        metricas_clicks (*)
-      `)
-            .eq("negocio_id", negocioId)
-            .order("created_at", { ascending: false });
-
-        if (data) setHistory(data);
-    };
-
-    const handleLogout = async () => {
-        await supabase.auth.signOut();
-        router.push("/");
     };
 
     // Filtered data based on timeRange
@@ -81,7 +80,7 @@ export default function Metrics() {
 
         return history.map(item => ({
             ...item,
-            filtered_clicks: item.metricas_clicks?.filter((c: any) => isAfter(new Date(c.created_at), startDate)) || []
+            filtered_clicks: (item as any).metricas_clicks?.filter((c: any) => isAfter(new Date(c.created_at), startDate)) || []
         }));
     }, [history, timeRange]);
 
@@ -119,8 +118,9 @@ export default function Metrics() {
             if (!res.ok) throw new Error(json.error || "Error obteniendo insights de IA");
 
             setSmartInsights(json.insights);
+            toast.success("Insights generados con éxito");
         } catch (error: any) {
-            alert(error.message);
+            toast.error(error.message);
         } finally {
             setLoadingInsights(false);
         }
@@ -132,75 +132,15 @@ export default function Metrics() {
 
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
-            {/* Mobile Header */}
-            <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
-                <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
-                        <Sparkles className="w-3 h-3 text-white" />
-                    </div>
-                    <span className="font-bold tracking-tight text-lg">AI-Link</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden">
-                        {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50 text-xs">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
-                    </div>
-                    <button onClick={handleLogout} className="p-2 text-white/50 hover:text-white">
-                        <LogOut className="w-5 h-5" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Desktop Sidebar */}
-            <aside className="hidden md:flex w-64 border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex-col sticky top-0 h-screen">
-                <div className="flex items-center gap-3 mb-12">
-                    <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center">
-                        <Sparkles className="w-4 h-4 text-white" />
-                    </div>
-                    <span className="font-bold tracking-tight text-xl">AI-Link</span>
-                </div>
-
-                <nav className="flex-1 space-y-2">
-                    <Link href="/dashboard" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <LayoutDashboard className="w-5 h-5" />
-                        Nuevo Producto
-                    </Link>
-                    <Link href="/inventory" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <Package className="w-5 h-5" />
-                        Inventario
-                    </Link>
-                    <Link href="/metrics" className="w-full flex items-center gap-3 px-4 py-3 bg-white/10 rounded-xl text-white font-medium transition-colors">
-                        <BarChart className="w-5 h-5" />
-                        Métricas IA
-                    </Link>
-                    <Link href="/settings" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <SettingsIcon className="w-5 h-5" />
-                        Configuración
-                    </Link>
-                </nav>
-
-                <div className="mt-8 pt-8 border-t border-white/10 font-medium">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
-                            {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-sm text-white truncate">{profile?.nombre_negocio}</p>
-                            <p className="text-xs text-white/40 truncate">{user?.email}</p>
-                        </div>
-                    </div>
-                    <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 text-white/50 hover:bg-white/5 rounded-xl transition-colors text-sm font-medium">
-                        <LogOut className="w-4 h-4" />
-                        Cerrar Sesión
-                    </button>
-                </div>
-            </aside>
+            <MobileHeader profile={profile} />
+            <Sidebar profile={profile} user={user} />
 
             <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
                 <div className="max-w-7xl mx-auto">
                     <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                         <div>
-                            <h1 className="text-4xl font-black tracking-tight mb-2">Machine Intelligence</h1>
-                            <p className="text-white/50">Analizando el comportamiento de tus clientes en tiempo real.</p>
+                            <h1 className="text-4xl font-black tracking-tighter mb-2 italic">MACHINE INTELLIGENCE</h1>
+                            <p className="text-white/40 font-medium">Comportamiento del consumidor analizado en tiempo real.</p>
                         </div>
 
                         {/* Time Filter */}
@@ -209,7 +149,7 @@ export default function Metrics() {
                                 <button
                                     key={r}
                                     onClick={() => setTimeRange(r)}
-                                    className={`px-6 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all ${timeRange === r ? "bg-white text-black shadow-lg" : "text-white/40 hover:text-white"}`}
+                                    className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${timeRange === r ? "bg-white text-black shadow-lg" : "text-white/40 hover:text-white"}`}
                                 >
                                     {r === "day" ? "Hoy" : r === "week" ? "Semana" : "Mes"}
                                 </button>
@@ -219,99 +159,105 @@ export default function Metrics() {
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                        <div className="bg-white/[0.03] border border-white/10 p-8 rounded-[2.5rem] relative overflow-hidden group">
-                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/5 group-hover:bg-purple-500/10 transition-colors rounded-full blur-2xl" />
-                            <p className="text-white/40 text-xs font-black uppercase tracking-tighter mb-4 flex items-center gap-2">
+                        <InfoBox className="relative overflow-hidden group border-purple-500/20">
+                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl" />
+                            <p className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-4 flex items-center gap-2">
                                 <TrendingUp className="w-3 h-3 text-purple-400" /> TRÁFICO TOTAL
                             </p>
-                            <p className="text-5xl font-black text-white mb-2">{stats.totalClicks}</p>
-                            <p className="text-white/30 text-xs">Clicks en el periodo seleccionado</p>
-                        </div>
+                            <p className="text-6xl font-black text-white mb-2 tracking-tighter italic">{stats.totalClicks}</p>
+                            <p className="text-white/20 text-xs font-mono">clicks registrados</p>
+                        </InfoBox>
 
-                        <div className="bg-white/[0.03] border border-white/10 p-8 rounded-[2.5rem] relative overflow-hidden group">
-                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-green-500/5 group-hover:bg-green-500/10 transition-colors rounded-full blur-2xl" />
-                            <p className="text-white/40 text-xs font-black uppercase tracking-tighter mb-4 flex items-center gap-2">
-                                <TrendingUp className="w-3 h-3 text-green-400" /> Best Seller
+                        <InfoBox className="relative overflow-hidden group border-green-500/20">
+                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-green-500/10 rounded-full blur-2xl" />
+                            <p className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-4 flex items-center gap-2">
+                                <TrendingUp className="w-3 h-3 text-green-400" /> BEST SELLER
                             </p>
                             {stats.topProduct && stats.topProduct.filtered_clicks.length > 0 ? (
                                 <div>
-                                    <p className="text-xl font-bold text-white truncate mb-1">
-                                        {stats.topProduct.metadata_ia?.nombre_producto || "ID: " + stats.topProduct.landing_page_slug.toUpperCase()}
+                                    <p className="text-lg font-bold text-white truncate mb-1">
+                                        {(stats.topProduct as any).metadata_ia?.nombre_producto || "PRODUCTO ID: " + stats.topProduct.landing_page_slug.toUpperCase()}
                                     </p>
-                                    <p className="text-green-400 text-3xl font-black">{stats.topProduct.filtered_clicks.length}</p>
-                                    <p className="text-white/30 text-xs">Interacciones directas</p>
+                                    <p className="text-green-400 text-4xl font-black italic">{stats.topProduct.filtered_clicks.length}</p>
+                                    <p className="text-white/20 text-xs font-mono uppercase tracking-widest mt-1">interacciones</p>
                                 </div>
                             ) : (
-                                <div className="py-2 italic text-white/20 text-sm">Sin datos aún</div>
+                                <div className="py-2 italic text-white/20 text-sm">CALCULANDO...</div>
                             )}
-                        </div>
+                        </InfoBox>
 
-                        <div className="bg-white/[0.03] border border-white/10 p-8 rounded-[2.5rem] relative overflow-hidden group">
-                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/5 group-hover:bg-blue-500/10 transition-colors rounded-full blur-2xl" />
-                            <p className="text-white/40 text-xs font-black uppercase tracking-tighter mb-4 flex items-center gap-2">
-                                <Clock className="w-3 h-3 text-blue-400" /> Actividad Temporal
+                        <InfoBox className="relative overflow-hidden group border-blue-500/20">
+                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl" />
+                            <p className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-4 flex items-center gap-2">
+                                <Clock className="w-3 h-3 text-blue-400" /> TENDENCIA TEMPORAL
                             </p>
-                            <div className="flex items-end gap-1 h-12 mt-2">
+                            <div className="flex items-end gap-1.5 h-16 mt-2">
                                 {Object.entries(stats.clickTrend).slice(-7).map(([day, count], idx) => {
                                     const max = Math.max(...Object.values(stats.clickTrend), 1);
                                     const height = (count / max) * 100;
                                     return (
-                                        <div key={idx} className="flex-1 flex flex-col items-center gap-1 group/bar">
+                                        <div key={idx} className="flex-1 flex flex-col items-center gap-2 group/bar">
                                             <div
-                                                className="w-full bg-white/20 rounded-t-md group-hover/bar:bg-purple-500/50 transition-all cursor-help"
-                                                style={{ height: `${Math.max(height, 5)}%` }}
+                                                className="w-full bg-white/10 rounded-full group-hover/bar:bg-purple-500/50 transition-all cursor-help relative"
+                                                style={{ height: `${Math.max(height, 10)}%` }}
                                                 title={`${day}: ${count} clicks`}
-                                            />
-                                            <span className="text-[8px] text-white/20 font-bold">{day}</span>
+                                            >
+                                                {height > 50 && <div className="absolute top-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-white/40 rounded-full" />}
+                                            </div>
+                                            <span className="text-[9px] text-white/20 font-black font-mono">{day}</span>
                                         </div>
                                     )
                                 })}
                                 {Object.keys(stats.clickTrend).length === 0 && (
-                                    <div className="w-full h-full border border-dashed border-white/10 rounded-xl flex items-center justify-center text-[10px] text-white/20 uppercase tracking-widest">Calculando...</div>
+                                    <div className="w-full h-full border border-dashed border-white/10 rounded-[20px] flex items-center justify-center text-[10px] text-white/20 uppercase tracking-widest font-black">ESPERANDO DATOS...</div>
                                 )}
                             </div>
-                        </div>
+                        </InfoBox>
                     </div>
 
                     {/* AI Strategist Button */}
-                    <div className="mb-12 border-2 border-purple-500/30 bg-purple-500/10 rounded-[3rem] p-10 relative overflow-hidden shadow-[0_0_80px_rgba(168,85,247,0.15)]">
-                        <div className="absolute top-0 right-0 p-12 opacity-10 pointer-events-none">
-                            <BrainCircuit className="w-48 h-48" />
+                    <div className="mb-12 border-2 border-purple-500/30 bg-purple-500/10 rounded-[40px] p-8 md:p-12 relative overflow-hidden shadow-[0_0_100px_rgba(168,85,247,0.15)]">
+                        <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+                            <BrainCircuit className="w-64 h-64" />
                         </div>
-                        <div className="relative z-10 text-center md:text-left flex flex-col md:flex-row items-center gap-10">
+                        <div className="relative z-10 text-center md:text-left flex flex-col lg:flex-row items-center gap-12">
                             <div className="flex-1">
-                                <h2 className="text-3xl font-black text-white mb-4">Sugerencias de Venta IA</h2>
-                                <p className="text-lg text-purple-200/60 max-w-xl leading-relaxed">
-                                    Nuestra IA analiza los picos de tráfico en tus productos para sugerirte **ofertas relámpago**, **combos estratégicos** y el **mejor horario** para publicar.
+                                <div className="inline-flex items-center gap-2 px-4 py-2 bg-purple-500/20 border border-purple-500/30 rounded-full text-purple-400 text-xs font-black tracking-widest uppercase mb-6">
+                                    <Sparkles className="w-3 h-3" /> AI STRATEGIST CO-PILOT
+                                </div>
+                                <h2 className="text-4xl font-black text-white mb-4 tracking-tighter">SUGERENCIAS DE VENTA IA</h2>
+                                <p className="text-xl text-purple-200/50 max-w-2xl leading-relaxed font-medium">
+                                    Analizamos picos de tráfico en tiempo real para sugerirte <span className="text-white font-bold underline decoration-purple-500">ofertas relámpago</span>, <span className="text-white font-bold underline decoration-purple-500">configuración de combos</span> y el horario óptimo para lanzamientos.
                                 </p>
                             </div>
 
                             <button
                                 onClick={handleGetInsights}
                                 disabled={loadingInsights || history.length === 0}
-                                className="bg-white text-black hover:scale-105 active:scale-95 transition-all font-black px-10 py-5 rounded-2xl text-lg flex items-center gap-4 shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed group"
+                                className="bg-white text-black hover:scale-105 active:scale-95 transition-all font-black px-12 py-6 rounded-3xl text-lg flex items-center gap-4 shadow-2xl disabled:opacity-40 disabled:grayscale group"
                             >
                                 {loadingInsights ? <Loader2 className="w-6 h-6 animate-spin" /> : (
                                     <>
-                                        ¡Analizar y Sugerir Ofertas!
-                                        <Sparkles className="w-6 h-6 text-purple-600 group-hover:animate-pulse" />
+                                        GENERAR ESTRATEGIA
+                                        <Sparkles className="w-6 h-6 text-purple-600 group-hover:rotate-12 transition-transform" />
                                     </>
                                 )}
                             </button>
                         </div>
 
                         {smartInsights && (
-                            <div className="mt-12 bg-black/60 border border-white/10 rounded-3xl p-8 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-5">
+                            <div className="mt-12 bg-black/60 border border-white/10 rounded-[32px] p-8 md:p-10 backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-8">
                                 <div className="prose prose-invert prose-purple max-w-none 
-                                    [&>h2]:text-purple-400 [&>h2]:text-2xl [&>h2]:font-black [&>h2]:mb-6 [&>h2]:mt-8 first:[&>h2]:mt-0
-                                    [&>ul]:space-y-4 [&>ul>li]:text-white/80 [&>ul>li]:text-lg
-                                    [&>p]:text-white/60 [&>p]:leading-loose">
+                                    text-lg leading-relaxed text-white/70
+                                    [&>h2]:text-purple-400 [&>h2]:text-2xl [&>h2]:font-black [&>h2]:mb-8 [&>h2]:mt-10 first:[&>h2]:mt-0
+                                    [&>ul]:space-y-6 [&>ul>li]:border-l-2 [&>ul>li]:border-purple-500/50 [&>ul>li]:pl-6
+                                    [&>strong]:text-white [&>strong]:font-black">
                                     <div dangerouslySetInnerHTML={{
                                         __html: smartInsights
-                                            .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')
+                                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                                             .replace(/\n\n/g, '<br/><br/>')
-                                            .replace(/## (.*?)\n/g, '<h2 class="font-black text-purple-400 mt-4 mb-2">$1</h2>')
-                                            .replace(/- (.*?)\n/g, '<li class="ml-4 list-disc mb-2">$1</li>')
+                                            .replace(/## (.*?)\n/g, '<h2 class="font-black text-purple-400 mt-4 mb-2 uppercase tracking-tighter">$1</h2>')
+                                            .replace(/- (.*?)\n/g, '<li class="ml-4 mb-2">$1</li>')
                                     }} />
                                 </div>
                             </div>
@@ -319,25 +265,7 @@ export default function Metrics() {
                     </div>
                 </div>
 
-                {/* Mobile Bottom Navigation */}
-                <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-6 z-50">
-                    <Link href="/dashboard" className="flex flex-col items-center gap-1 text-white/50 ">
-                        <LayoutDashboard className="w-5 h-5 text-white/50" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Crear</span>
-                    </Link>
-                    <Link href="/inventory" className="flex flex-col items-center gap-1 text-white/50">
-                        <Package className="w-5 h-5 text-white/50" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Inventario</span>
-                    </Link>
-                    <Link href="/metrics" className="flex flex-col items-center gap-1 text-white">
-                        <BarChart className="w-5 h-5 text-purple-400" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider font-extrabold">Métricas</span>
-                    </Link>
-                    <Link href="/settings" className="flex flex-col items-center gap-1 text-white/50">
-                        <SettingsIcon className="w-5 h-5" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Ajustes</span>
-                    </Link>
-                </nav>
+                <MobileNavbar />
             </main>
         </div>
     );

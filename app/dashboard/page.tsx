@@ -1,11 +1,24 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight, LayoutDashboard, History, LogOut, Link as LinkIcon, ExternalLink, Briefcase, MousePointerClick, Check, Edit3, PackageSearch, BarChart, Package, Settings as SettingsIcon } from "lucide-react";
+import { 
+    Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight, 
+    LayoutDashboard, History as HistoryIcon, LogOut, Link as LinkIcon, 
+    ExternalLink, Briefcase, MousePointerClick, Check, Edit3, 
+    PackageSearch, BarChart, Package, Settings as SettingsIcon 
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
+import { toast } from "sonner";
+import { useInventory } from "@/hooks/useInventory";
+import { ProductCard } from "@/components/ProductCard";
+import { ProductGallerySkeleton } from "@/components/ProductGallerySkeleton";
+import { Product, inventoryService } from "@/lib/services/inventory";
+import { aiService } from "@/lib/services/ai";
+import { InfoBox } from "@/components/ui/InfoBox";
+import { PriceInput } from "@/components/ui/PriceInput";
 
 export default function Dashboard() {
     const router = useRouter();
@@ -21,8 +34,14 @@ export default function Dashboard() {
     const [productDescription, setProductDescription] = useState("");
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [history, setHistory] = useState<any[]>([]);
+
+    const { 
+        history, 
+        loading: loadingHistory, 
+        fetchHistory, 
+        addProduct, 
+        updateProductOptimistic 
+    } = useInventory(profile?.id);
 
     // Onboarding state
     const [businessName, setBusinessName] = useState("");
@@ -52,7 +71,7 @@ export default function Dashboard() {
 
             if (data) {
                 setProfile(data);
-                await loadHistory(data.id);
+                // History is now loaded via the useEffect and fetchHistory in the hook
             }
         } catch (err: any) {
             console.error("No profile yet", err);
@@ -61,20 +80,11 @@ export default function Dashboard() {
         }
     };
 
-    const loadHistory = async (negocioId: string) => {
-        const { data } = await supabase
-            .from("inventario_ia")
-            .select(`
-        *,
-        metricas_clicks (*)
-      `)
-            .eq("negocio_id", negocioId)
-            .order("created_at", { ascending: false });
-
-        if (data) {
-            setHistory(data);
+    useEffect(() => {
+        if (profile?.id) {
+            fetchHistory();
         }
-    };
+    }, [profile?.id, fetchHistory]);
 
     const handleCreateProfile = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -92,8 +102,9 @@ export default function Dashboard() {
 
             if (error) throw error;
             setProfile(data);
+            toast.success("Perfil creado exitosamente");
         } catch (err: any) {
-            alert("Error al crear perfil: " + err.message);
+            toast.error("Error al crear perfil: " + err.message);
         } finally {
             setLoadingInitial(false);
         }
@@ -110,20 +121,18 @@ export default function Dashboard() {
             setFile(selectedFile);
             setPreview(URL.createObjectURL(selectedFile));
             setResult(null);
-            setError(null);
         }
     };
 
     const handleGenerate = async () => {
         if (!file) {
-            setError("Por favor, sube una imagen espectacular de tu producto.");
+            toast.warning("Por favor, sube una imagen espectacular de tu producto.");
             return;
         }
         if (!price) {
-            setError("Por favor, ingresa el precio de venta.");
+            toast.warning("Por favor, ingresa el precio de venta.");
             return;
         }
-        setError(null);
         setLoading(true);
 
         try {
@@ -144,60 +153,45 @@ export default function Dashboard() {
 
             const publicUrl = publicData.publicUrl;
 
-            // 2. Call our API Route processing Gemini
-            const res = await fetch("/api/analyze", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    imageUrl: publicUrl,
-                    price,
-                    productName,
-                    productDescription,
-                    businessContext: {
-                        name: profile.nombre_negocio,
-                        location: profile.ubicacion,
-                        aiContext: profile.contexto_ia
-                    }
-                }),
+            // 2. Call AI Service
+            const analysis = await aiService.analyzeProduct({
+                imageUrl: publicUrl,
+                price,
+                productName,
+                productDescription,
+                businessContext: {
+                    name: profile.nombre_negocio,
+                    location: profile.ubicacion,
+                    aiContext: profile.contexto_ia
+                }
             });
 
-            const json = await res.json();
-            if (!res.ok) throw new Error(json.error || "Ocurrió un error al analizar la imagen con AI.");
-
-            // Use user-provided description if given, otherwise take AI-generated one
-            const finalDescription = productDescription.trim() || json.description;
-            const cloudinaryRender = json.cloudinaryUrl;
-            const finalProductName = productName.trim() || json.inferredName || 'Producto';
+            // Use user-provided info if given, otherwise take AI-generated info
+            const finalDescription = productDescription.trim() || analysis.description;
+            const finalProductName = productName.trim() || analysis.inferredName || 'Producto';
             const randomSlug = Math.random().toString(36).substring(2, 8);
 
-            // 3. Save to the Database!
-            const { data: insertData, error: insertError } = await supabase
-                .from("inventario_ia")
-                .insert([{
-                    negocio_id: profile.id,
-                    imagen_original_url: publicUrl,
-                    precio_original: parseFloat(price.replace(/[^0-9.-]+/g, "")),
-                    copy_generado: finalDescription,
-                    asset_renderizado_url: cloudinaryRender,
-                    landing_page_slug: randomSlug,
-                    metadata_ia: { nombre_producto: finalProductName },
-                    estado: 'completado'
-                }])
-                .select()
-                .single();
-
-            if (insertError) throw new Error("No se pudo guardar en la base de datos: " + insertError.message);
-
+            // 3. Save to the Database via Service
+            const insertData = await inventoryService.createProduct({
+                negocio_id: profile.id,
+                imagen_original_url: publicUrl,
+                precio_original: parseFloat(price.replace(/[^0-9.-]+/g, "")),
+                copy_generado: finalDescription,
+                asset_renderizado_url: analysis.cloudinaryUrl,
+                landing_page_slug: randomSlug,
+                metadata_ia: { nombre_producto: finalProductName },
+                estado: 'completado'
+            });
+            // Add to product history immediately
+            addProduct(insertData);
+            toast.success("¡Producto generado con éxito!");
+            
             // Pre-populate edit fields so description/price are visible immediately
             setEditDescription(finalDescription);
             setEditPrice(price);
             setResult(insertData);
-
-            // Update history
-            setHistory([insertData, ...history]);
-
         } catch (err: any) {
-            setError(err.message);
+            toast.error("Error al generar: " + err.message);
         } finally {
             setLoading(false);
         }
@@ -212,34 +206,18 @@ export default function Dashboard() {
         if (!result) return;
         setIsSaving(true);
         try {
-            const res = await fetch("/api/update-product", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    id: result.id,
-                    newPrice: editPrice,
-                    newDescription: editDescription,
-                    imageUrl: result.imagen_original_url
-                }),
+            // Execute optimistic update
+            const updatedData = await updateProductOptimistic(result.id, {
+                precio_original: parseFloat(editPrice.replace(/[^0-9.-]+/g, "")),
+                copy_generado: editDescription
             });
-
-            const json = await res.json();
-            if (!res.ok) throw new Error(json.error || "Ocurrió un error al actualizar.");
 
             // Update local state visually
-            setResult({
-                ...result,
-                precio_original: editPrice.replace(/[^0-9.-]+/g, ""),
-                copy_generado: editDescription,
-                asset_renderizado_url: json.data.asset_renderizado_url || result.asset_renderizado_url
-            });
-
-            // Update history locally so it renders immediately
-            setHistory(history.map(item => item.id === result.id ? json.data : item));
-
+            setResult(updatedData);
+            toast.success("Cambios guardados");
             setIsEditing(false);
         } catch (err: any) {
-            alert(err.message);
+            toast.error("Error al actualizar: " + err.message);
         } finally {
             setIsSaving(false);
         }
@@ -386,8 +364,8 @@ export default function Dashboard() {
                     {/* Generator Workspace */}
                     <section className="grid md:grid-cols-2 gap-8">
                         {/* Left Column: Form */}
-                        <div className="flex flex-col space-y-6 bg-white/[0.02] border border-white/10 rounded-3xl p-6 backdrop-blur-md">
-                            <div className="relative group">
+                        <InfoBox>
+                            <div className="relative group mb-6">
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -434,34 +412,25 @@ export default function Dashboard() {
                                         className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
                                     />
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-white/60 mb-2">Precio de Venta</label>
-                                    <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-white/40">$</div>
-                                        <input
-                                            type="text"
-                                            value={price}
-                                            onChange={(e) => setPrice(e.target.value)}
-                                            placeholder="299.00"
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl py-4 pl-8 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                        />
-                                    </div>
-                                </div>
+                                <PriceInput
+                                    label="Precio de Venta"
+                                    value={price}
+                                    onChange={(e) => setPrice(e.target.value)}
+                                    placeholder="299.00"
+                                />
                             </div>
-
-                            {error && <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm">{error}</div>}
 
                             <button
                                 onClick={handleGenerate}
                                 disabled={loading || !file}
-                                className={`w-full py-4 rounded-xl flex items-center justify-center gap-2 font-semibold text-lg transition-all duration-300 ${loading || !file
+                                className={`w-full py-4 mt-8 rounded-xl flex items-center justify-center gap-2 font-semibold text-lg transition-all duration-300 ${loading || !file
                                     ? 'bg-white/5 text-white/40 cursor-not-allowed border-white/10 border'
                                     : 'bg-white text-black hover:bg-gray-100 hover:scale-[1.02] shadow-[0_0_40px_rgba(255,255,255,0.2)]'
                                     }`}
                             >
                                 {loading ? <><Loader2 className="w-6 h-6 animate-spin" /> Procesando Edge AI...</> : <><Sparkles className="w-5 h-5" /> Generar Activo Completo</>}
                             </button>
-                        </div>
+                        </InfoBox>
 
                         {/* Right Column: Active Output */}
                         <div className={`flex flex-col border border-white/10 rounded-3xl overflow-hidden transition-all duration-700 bg-white/[0.02] backdrop-blur-md ${result ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
@@ -555,39 +524,22 @@ export default function Dashboard() {
                     </section>
 
                     {/* History Gallery */}
-                    {history.length > 0 && (
+                    { (loadingHistory || history.length > 0) && (
                         <section className="mt-16 pt-16 border-t border-white/10">
                             <div className="flex items-center gap-3 mb-8">
-                                <History className="w-6 h-6 text-purple-400" />
+                                <HistoryIcon className="w-6 h-6 text-purple-400" />
                                 <h2 className="text-2xl font-bold tracking-tight">Galería de Inventario</h2>
                             </div>
 
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                                {history.map((item) => {
-                                    const clicksCount = item.metricas_clicks?.length || 0;
-                                    return (
-                                        <Link href={`/p/${item.landing_page_slug}`} target="_blank" key={item.id} className="group flex flex-col items-start space-y-3 cursor-pointer">
-                                            <div className="relative w-full aspect-square rounded-2xl overflow-hidden border border-white/10 group-hover:border-purple-500/50 transition-colors">
-                                                <img src={item.asset_renderizado_url} alt="Historic render" className="w-full h-full object-cover" />
-
-                                                {/* Metrics Badge */}
-                                                <div className="absolute top-2 right-2 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 flex items-center gap-1.5 shadow-lg">
-                                                    <MousePointerClick className="w-3 h-3 text-green-400" />
-                                                    <span className="text-xs font-bold text-white">{clicksCount}</span>
-                                                </div>
-
-                                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                                                    <ExternalLink className="w-8 h-8 text-white" />
-                                                </div>
-                                            </div>
-                                            <div className="w-full">
-                                                <p className="text-xs font-medium text-white/60 truncate w-full">ID P-{item.landing_page_slug.toUpperCase()}</p>
-                                                <p className="font-bold text-white text-sm">${item.precio_original}</p>
-                                            </div>
-                                        </Link>
-                                    );
-                                })}
-                            </div>
+                            {loadingHistory && history.length === 0 ? (
+                                <ProductGallerySkeleton />
+                            ) : (
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                                    {history.map((item) => (
+                                        <ProductCard key={item.id} product={item} />
+                                    ))}
+                                </div>
+                            )}
                         </section>
                     )}
 
