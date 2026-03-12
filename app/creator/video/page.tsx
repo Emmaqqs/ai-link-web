@@ -142,16 +142,21 @@ export default function VideoCreator() {
             }
 
             // Fetch profile and inventory in parallel for speed
-            const [profRes, invRes] = await Promise.all([
-                supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single(),
-                supabase.from("inventario_ia").select("*").order('created_at', { ascending: false })
-            ]);
+            const { data: profData } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single();
             
-            if (profRes.data) setProfile(profRes.data);
-            if (invRes.data) {
-                setInventory(invRes.data);
-                if (invRes.data.length >= 3 && selectedProducts.length === 0) {
-                    setSelectedProducts(invRes.data.slice(0, 3));
+            if (profData) {
+                setProfile(profData);
+                const invRes = await supabase
+                    .from("inventario_ia")
+                    .select("*")
+                    .eq("negocio_id", profData.id)
+                    .order('created_at', { ascending: false });
+                
+                if (invRes.data) {
+                    setInventory(invRes.data);
+                    if (invRes.data.length >= 3 && selectedProducts.length === 0) {
+                        setSelectedProducts(invRes.data.slice(0, 3));
+                    }
                 }
             }
             

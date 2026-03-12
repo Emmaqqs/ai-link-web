@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
   Edit3, ExternalLink, Loader2, Check, Printer, 
@@ -56,6 +56,18 @@ export function InventoryItem({
   const [isLaunchingFlash, setIsLaunchingFlash] = useState(false);
 
   const clicksCount = (item as any).metricas_clicks?.length || 0;
+  
+  // Real-time Flash Sale status check (Expiration Logic)
+  const [now, setNow] = useState(new Date());
+  
+  // Update 'now' periodically (every minute)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const isActuallyFlashSaleActive = item.metadata_ia?.flash_sale_active && 
+    (!item.metadata_ia?.flash_sale_expires_at || new Date(item.metadata_ia.flash_sale_expires_at) > now);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -130,7 +142,7 @@ export function InventoryItem({
   const handleGeneratePost = async () => {
     setGeneratingPost(true);
     try {
-      const price = item.metadata_ia?.flash_sale_active ? item.metadata_ia.flash_sale_price : item.precio_original;
+      const price = isActuallyFlashSaleActive ? item.metadata_ia.flash_sale_price : item.precio_original;
       const res = await fetch('/api/generate-post', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -159,7 +171,7 @@ export function InventoryItem({
   const handleGenerateScript = async () => {
     setGeneratingScript(true);
     try {
-      const price = item.metadata_ia?.flash_sale_active ? item.metadata_ia.flash_sale_price : item.precio_original;
+      const price = isActuallyFlashSaleActive ? item.metadata_ia.flash_sale_price : item.precio_original;
       const res = await fetch('/api/generate-script', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -327,8 +339,8 @@ export function InventoryItem({
           )}
 
           <div className="flex items-center justify-between">
-            <div className={`p-4 rounded-2xl flex items-baseline gap-2 ${item.metadata_ia?.flash_sale_active ? 'bg-red-500/10 border border-red-500/20' : 'bg-white/5 border border-white/5'}`}>
-                <span className={`text-xs font-bold ${item.metadata_ia?.flash_sale_active ? 'text-red-400' : 'text-white/30'}`}>$</span>
+            <div className={`p-4 rounded-2xl flex items-baseline gap-2 ${isActuallyFlashSaleActive ? 'bg-red-500/10 border border-red-500/20' : 'bg-white/5 border border-white/5'}`}>
+                <span className={`text-xs font-bold ${isActuallyFlashSaleActive ? 'text-red-400' : 'text-white/30'}`}>$</span>
                 {isEditing ? (
                   <input
                     value={editPrice}
@@ -336,16 +348,16 @@ export function InventoryItem({
                     className="w-24 bg-transparent text-white font-black text-2xl focus:outline-none tracking-tighter"
                   />
                 ) : (
-                  <span className={`font-black text-3xl tracking-tighter ${item.metadata_ia?.flash_sale_active ? 'text-red-400' : 'text-white'}`}>
-                    {item.metadata_ia?.flash_sale_active ? item.metadata_ia.flash_sale_price : item.precio_original}
+                  <span className={`font-black text-3xl tracking-tighter ${isActuallyFlashSaleActive ? 'text-red-400' : 'text-white'}`}>
+                    {isActuallyFlashSaleActive ? item.metadata_ia.flash_sale_price : item.precio_original}
                   </span>
                 )}
-                {item.metadata_ia?.flash_sale_active && (
+                {isActuallyFlashSaleActive && (
                     <span className="text-xs text-white/20 line-through font-bold">${item.precio_original}</span>
                 )}
             </div>
             
-            {item.metadata_ia?.flash_sale_active && (
+            {isActuallyFlashSaleActive && (
                 <div className="flex flex-col items-end">
                     <span className="text-[10px] font-black text-red-500 uppercase tracking-[0.2em] animate-pulse">FLASH SALE</span>
                     <span className="text-[10px] font-bold text-white/40">FINALIZA PRONTO</span>
@@ -356,7 +368,7 @@ export function InventoryItem({
 
         {/* Flash Sale Config */}
         <div className="space-y-3">
-          {showFlashConfig && !item.metadata_ia?.flash_sale_active && (
+          {showFlashConfig && !isActuallyFlashSaleActive && (
             <div className="bg-black/40 border border-red-500/30 rounded-[2rem] p-6 space-y-4 animate-slow-fade">
               <div className="flex items-center gap-2 mb-2">
                 <Timer className="w-4 h-4 text-red-500" />
@@ -391,44 +403,70 @@ export function InventoryItem({
             </div>
           )}
 
-          {/* Action Buttons Grid */}
-          <div className="space-y-3">
+          <div className="space-y-4">
+            <div className="flex flex-col gap-1 pb-1">
+                <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Herramientas de Marketing IA
+                </span>
+                <p className="text-[11px] text-white/30 font-medium italic">Selecciona una acción para que la IA genere contenido listo para publicar.</p>
+            </div>
+
             {generatedOptionsPost.length === 0 && generatedOptionsScript.length === 0 ? (
                 <div className="flex flex-col gap-3">
                     <div className="grid grid-cols-2 gap-3">
                         <button 
                             onClick={handleGeneratePost} 
                             disabled={generatingPost} 
-                            className="bg-white text-black font-black text-[10px] py-4 rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 transition-all uppercase tracking-widest"
+                            className="bg-white text-black font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 group"
                         >
-                            {generatingPost ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-purple-600" />} POST IA
+                            <div className="flex items-center gap-2">
+                                {generatingPost ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-purple-600" />} 
+                                <span className="text-[10px] uppercase tracking-widest">Generar Post</span>
+                            </div>
+                            <span className="text-[8px] text-black/40 font-bold uppercase tracking-tighter">Instagram & Facebook</span>
                         </button>
                         <button 
                             onClick={handleGenerateScript} 
                             disabled={generatingScript} 
-                            className="bg-purple-600 text-white font-black text-[10px] py-4 rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 transition-all uppercase tracking-widest shadow-lg shadow-purple-600/20"
+                            className="bg-purple-600 text-white font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 shadow-lg shadow-purple-600/20"
                         >
-                            {generatingScript ? <Loader2 className="w-4 h-4 animate-spin" /> : <BrainCircuit className="w-4 h-4" />} GUION IA
+                            <div className="flex items-center gap-2">
+                                {generatingScript ? <Loader2 className="w-4 h-4 animate-spin" /> : <BrainCircuit className="w-4 h-4" />} 
+                                <span className="text-[10px] uppercase tracking-widest">Crear Guion</span>
+                            </div>
+                            <span className="text-[8px] text-white/40 font-bold uppercase tracking-tighter">TikTok & Reels</span>
                         </button>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <Link 
                             href={`/banner?id=${item.id}`} 
-                            className="bg-white/5 border border-white/10 text-white font-black text-[10px] py-4 rounded-2xl flex items-center justify-center gap-2 hover:bg-white/10 transition-all uppercase tracking-widest"
+                            className="bg-white/5 border border-white/10 text-white font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:bg-white/10 transition-all"
                         >
-                            <Palette className="w-4 h-4 text-purple-400" /> BANNERS
+                            <div className="flex items-center gap-2">
+                                <Palette className="w-4 h-4 text-purple-400" />
+                                <span className="text-[10px] uppercase tracking-widest">Banners</span>
+                            </div>
+                            <span className="text-[8px] text-white/20 font-bold uppercase tracking-tighter">Diseños Publicitarios</span>
                         </Link>
-                        {!item.metadata_ia?.flash_sale_active && !showFlashConfig && (
+                        {!isActuallyFlashSaleActive && !showFlashConfig && (
                             <button
                                 onClick={() => setShowFlashConfig(true)}
-                                className="bg-red-500/10 border border-red-500/20 text-red-400 font-black text-[10px] py-4 rounded-2xl flex items-center justify-center gap-2 hover:bg-red-500/20 transition-all uppercase tracking-widest"
+                                className="bg-red-500/10 border border-red-500/20 text-red-400 font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:bg-red-500/20 transition-all group"
                             >
-                                <Timer className="w-4 h-4" /> OFERTA FLASH
+                                <div className="flex items-center gap-2">
+                                    <Timer className="w-4 h-4 text-red-500 group-hover:animate-pulse" />
+                                    <span className="text-[10px] uppercase tracking-widest">Oferta Flash</span>
+                                </div>
+                                <span className="text-[8px] text-red-400/40 font-bold uppercase tracking-tighter">Venta de 24 horas</span>
                             </button>
                         )}
-                        {item.metadata_ia?.flash_sale_active && (
-                            <div className="bg-red-600 text-white font-black text-[10px] py-4 rounded-2xl flex items-center justify-center gap-2 uppercase tracking-widest shadow-lg shadow-red-600/20">
-                                <Check className="w-4 h-4 stroke-[3]" /> ACTIVA
+                        {isActuallyFlashSaleActive && (
+                            <div className="bg-red-600 text-white font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 uppercase tracking-widest shadow-lg shadow-red-600/20">
+                                <div className="flex items-center gap-2">
+                                    <Check className="w-4 h-4 stroke-[3]" />
+                                    <span className="text-[10px] uppercase tracking-widest">Activa</span>
+                                </div>
+                                <span className="text-[8px] text-white/40 font-bold uppercase tracking-tighter">Promoción en Curso</span>
                             </div>
                         )}
                     </div>
