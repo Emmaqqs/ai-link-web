@@ -19,6 +19,7 @@ import { Product, inventoryService } from "@/lib/services/inventory";
 import { aiService } from "@/lib/services/ai";
 import { InfoBox } from "@/components/ui/InfoBox";
 import { PriceInput } from "@/components/ui/PriceInput";
+import { Sidebar } from "@/components/Sidebar";
 
 export default function Dashboard() {
     const router = useRouter();
@@ -179,7 +180,10 @@ export default function Dashboard() {
                 copy_generado: finalDescription,
                 asset_renderizado_url: analysis.cloudinaryUrl,
                 landing_page_slug: randomSlug,
-                metadata_ia: { nombre_producto: finalProductName },
+                metadata_ia: { 
+                    nombre_producto: finalProductName,
+                    brand_color: analysis.colorHex
+                },
                 estado: 'completado'
             });
             // Add to product history immediately
@@ -243,7 +247,6 @@ export default function Dashboard() {
                         <h2 className="text-3xl font-bold tracking-tight mb-2">Configura tu Negocio</h2>
                         <p className="text-white/50 text-sm">El primer paso para tu ecosistema inteligente.</p>
                     </div>
-
                     <form onSubmit={handleCreateProfile} className="space-y-6">
                         <div>
                             <label className="block text-sm font-medium text-white/60 mb-2">Nombre de la Empresa</label>
@@ -284,69 +287,7 @@ export default function Dashboard() {
     // MAIN DASHBOARD VIEW
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
-
-            {/* Mobile Header - Only visible on small screens */}
-            <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
-                <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
-                        <Sparkles className="w-3 h-3 text-white" />
-                    </div>
-                    <span className="font-bold tracking-tight text-lg">AI-Link</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden">
-                        {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50 text-xs">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
-                    </div>
-                    <button onClick={handleLogout} className="p-2 text-white/50 hover:text-white">
-                        <LogOut className="w-5 h-5" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Desktop Sidebar - Hidden on mobile */}
-            <aside className="hidden md:flex w-64 border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex-col sticky top-0 h-screen">
-                <div className="flex items-center gap-3 mb-12">
-                    <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center">
-                        <Sparkles className="w-4 h-4 text-white" />
-                    </div>
-                    <span className="font-bold tracking-tight text-xl">AI-Link</span>
-                </div>
-
-                <nav className="flex-1 space-y-2">
-                    <Link href="/dashboard" className="w-full flex items-center gap-3 px-4 py-3 bg-white/10 rounded-xl text-white font-medium transition-colors">
-                        <LayoutDashboard className="w-5 h-5" />
-                        Nuevo Producto
-                    </Link>
-                    <Link href="/inventory" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <Package className="w-5 h-5" />
-                        Inventario
-                    </Link>
-                    <Link href="/metrics" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <BarChart className="w-5 h-5" />
-                        Métricas IA
-                    </Link>
-                    <Link href="/settings" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <SettingsIcon className="w-5 h-5" />
-                        Configuración
-                    </Link>
-                </nav>
-
-                <div className="mt-8 pt-8 border-t border-white/10">
-                    <div className="flex items-center gap-3 mb-6 font-medium">
-                        <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
-                            {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-sm text-white truncate">{profile?.nombre_negocio}</p>
-                            <p className="text-xs text-white/40 truncate">{user?.email}</p>
-                        </div>
-                    </div>
-                    <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 text-white/50 hover:bg-white/5 rounded-xl transition-colors text-sm font-medium">
-                        <LogOut className="w-4 h-4" />
-                        Cerrar Sesión
-                    </button>
-                </div>
-            </aside>
+            <Sidebar profile={profile} user={user} />
 
             {/* Main Content Area */}
             <main className="flex-1 overflow-y-auto relative pb-24 md:pb-8">
@@ -354,81 +295,97 @@ export default function Dashboard() {
 
                 <div className="p-6 md:p-12 max-w-6xl mx-auto space-y-8 md:space-y-12 relative z-10">
 
-                    <header className="flex justify-between items-end mb-8">
-                        <div>
-                            <h1 className="text-3xl font-extrabold tracking-tight mb-2">Workspace Central</h1>
-                            <p className="text-white/50">Crea campañas rentables partiendo de una fotografía.</p>
+                    <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 mb-16">
+                        <div className="space-y-2">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-black uppercase tracking-widest text-purple-400 mb-2">
+                                <Sparkles className="w-3 h-3" /> Tu Asistente de Ventas
+                            </div>
+                            <h1 className="text-5xl font-black tracking-tighter italic uppercase">Crear <span className="text-purple-500">Nuevo Producto</span></h1>
+                            <p className="text-white/40 font-medium max-w-lg">Solo necesitas una foto. Nuestra IA se encarga de crear el anuncio, la página web y el guión de venta.</p>
                         </div>
                     </header>
+
+                    {/* Simple Workflow Guide */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+                        {[
+                            { step: "01", title: "Sube una Foto", desc: "Toma una foto de tu producto con buena luz." },
+                            { step: "02", title: "IA Procesa", desc: "Analizamos el producto y creamos el contenido." },
+                            { step: "03", title: "Lanza y Vende", desc: "Descarga tus anuncios y comparte el link." }
+                        ].map((s, i) => (
+                            <div key={i} className="glass p-8 rounded-[2rem] border-white/5 relative overflow-hidden group">
+                                <div className="absolute -right-4 -top-4 text-8xl font-black text-white/[0.02] group-hover:text-purple-500/5 transition-colors">{s.step}</div>
+                                <div className="relative z-10">
+                                    <div className="text-purple-500 font-bold mb-2 tracking-widest text-xs">{s.step}</div>
+                                    <h3 className="text-xl font-black uppercase italic mb-2 tracking-tighter">{s.title}</h3>
+                                    <p className="text-white/40 text-sm font-medium">{s.desc}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
 
                     {/* Generator Workspace */}
                     <section className="grid md:grid-cols-2 gap-8">
                         {/* Left Column: Form */}
                         <InfoBox>
-                            <div className="relative group mb-6">
+                            <div className="relative group mb-8">
                                 <input
                                     type="file"
                                     accept="image/*"
                                     onChange={handleFileChange}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                 />
-                                <div className={`relative z-10 flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-2xl transition-colors duration-300 ${preview ? 'border-purple-500/50 bg-purple-500/5' : 'border-white/20 bg-white/5 group-hover:border-white/40'}`}>
+                                <div className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-purple-500/50 shadow-[0_0_50px_rgba(168,85,247,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
                                     {preview ? (
-                                        <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-2xl">
+                                        <div className="relative w-full aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl">
                                             <img src={preview} alt="Preview" className="w-full h-full object-cover" />
+                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                <p className="text-white font-black uppercase tracking-widest text-xs">Cambiar Foto</p>
+                                            </div>
                                         </div>
                                     ) : (
-                                        <div className="text-center space-y-4 py-12">
-                                            <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto text-white/70 group-hover:bg-purple-500/20 group-hover:text-purple-400 transition-colors">
-                                                <ImageIcon className="w-8 h-8" />
+                                        <div className="text-center space-y-6">
+                                            <div className="w-20 h-20 bg-white/5 rounded-[2rem] flex items-center justify-center mx-auto text-white/30 group-hover:text-purple-400 group-hover:scale-110 transition-all border border-white/5">
+                                                <ImageIcon className="w-10 h-10" />
                                             </div>
                                             <div>
-                                                <p className="text-white/80 font-medium text-lg">Suelta tu foto aquí</p>
-                                                <p className="text-sm text-white/40 mt-1">JPEG, PNG o WebP, max 10MB</p>
+                                                <p className="text-white text-xl font-black italic uppercase tracking-tighter">PASO 1: SUBE TU FOTO</p>
+                                                <p className="text-white/30 text-xs font-medium mt-2">Haz clic o arrastra una imagen de tu producto.</p>
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             </div>
 
-                            <div className="space-y-5">
-                                <div>
-                                    <label className="block text-sm font-medium text-white/60 mb-2">Nombre del Producto <span className="text-white/30">(Opcional — la IA lo inferirá)</span></label>
-                                    <input
-                                        type="text"
-                                        value={productName}
-                                        onChange={(e) => setProductName(e.target.value)}
-                                        placeholder="Ej. Flan de chocolate"
-                                        className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                    />
+                            <div className="space-y-6">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] px-1">PASO 2: DETALLES BÁSICOS</label>
+                                    <div className="space-y-4">
+                                        <input
+                                            type="text"
+                                            value={productName}
+                                            onChange={(e) => setProductName(e.target.value)}
+                                            placeholder="Nombre del Producto (Opcional)"
+                                            className="w-full bg-white/5 border border-white/10 rounded-2xl p-5 text-white focus:outline-none focus:border-purple-500/50 transition-all font-bold"
+                                        />
+                                        <PriceInput
+                                            label="Precio de Venta"
+                                            value={price}
+                                            onChange={(e) => setPrice(e.target.value)}
+                                            placeholder="Ej. 299.00"
+                                        />
+                                    </div>
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-white/60 mb-2">Descripción <span className="text-white/30">(Opcional — la IA la generará)</span></label>
-                                    <textarea
-                                        value={productDescription}
-                                        onChange={(e) => setProductDescription(e.target.value)}
-                                        placeholder="Ej. Delicioso flan hecho con receta artesanal, cremoso y lleno de sabor."
-                                        rows={3}
-                                        className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
-                                    />
-                                </div>
-                                <PriceInput
-                                    label="Precio de Venta"
-                                    value={price}
-                                    onChange={(e) => setPrice(e.target.value)}
-                                    placeholder="299.00"
-                                />
                             </div>
 
                             <button
                                 onClick={handleGenerate}
                                 disabled={loading || !file}
-                                className={`w-full py-4 mt-8 rounded-xl flex items-center justify-center gap-2 font-semibold text-lg transition-all duration-300 ${loading || !file
-                                    ? 'bg-white/5 text-white/40 cursor-not-allowed border-white/10 border'
-                                    : 'bg-white text-black hover:bg-gray-100 hover:scale-[1.02] shadow-[0_0_40px_rgba(255,255,255,0.2)]'
+                                className={`w-full py-6 mt-10 rounded-[2rem] flex items-center justify-center gap-4 font-black text-xl transition-all duration-500 ${loading || !file
+                                    ? 'bg-white/5 text-white/20 cursor-not-allowed border-white/10 border'
+                                    : 'bg-white text-black hover:bg-purple-500 hover:text-white hover:scale-[1.02] shadow-[0_20px_60px_rgba(255,255,255,0.1)] active:scale-95'
                                     }`}
                             >
-                                {loading ? <><Loader2 className="w-6 h-6 animate-spin" /> Procesando Edge AI...</> : <><Sparkles className="w-5 h-5" /> Generar Activo Completo</>}
+                                {loading ? <><Loader2 className="w-6 h-6 animate-spin" /> CREANDO TU ECOSISTEMA...</> : <><Sparkles className="w-6 h-6" /> PASO 3: GENERAR TODO EL CONTENIDO</>}
                             </button>
                         </InfoBox>
 

@@ -134,199 +134,262 @@ function BannerInner() {
     const currentPrice = product.metadata_ia?.flash_sale_active ? product.metadata_ia.flash_sale_price : product.precio_original;
 
     return (
-        <div className="min-h-screen bg-black text-white p-6 md:p-12 flex flex-col items-center">
-
-            <div className="w-full max-w-4xl flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
-                <Link href="/inventory" className="flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm font-medium">
-                    <ArrowLeft className="w-4 h-4" /> Volver al Inventario
-                </Link>
-
-                <div className="flex gap-2 bg-white/5 p-1 rounded-xl border border-white/10">
-                    <button
-                        onClick={() => setStyle('modern')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'modern' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/40' : 'text-white/40 hover:text-white'}`}
-                    >
-                        Moderno
-                    </button>
-                    <button
-                        onClick={() => setStyle('minimal')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'minimal' ? 'bg-white text-black shadow-lg shadow-white/10' : 'text-white/40 hover:text-white'}`}
-                    >
-                        Minimalista
-                    </button>
-                    <button
-                        onClick={() => setStyle('flash')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'flash' ? 'bg-red-600 text-white shadow-lg shadow-red-900/40' : 'text-white/40 hover:text-white'}`}
-                    >
-                        Oferta Flash
-                    </button>
-                </div>
+        <div className="min-h-screen bg-black text-white relative flex flex-col items-center overflow-hidden">
+            {/* Background Mesh */}
+            <div className="fixed inset-0 pointer-events-none z-0">
+                <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/20 blur-[150px] animate-pulse" />
+                <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/20 blur-[150px] animate-pulse" style={{ animationDelay: '2s' }} />
             </div>
 
-            <div className="flex flex-col lg:flex-row gap-12 items-center lg:items-start max-w-6xl w-full">
-
-                {/* Canvas Container 1080x1350 Aspect Ratio (4:5) */}
-                <div className={`w-full max-w-[450px] aspect-[4/5] rounded-3xl overflow-hidden shadow-2xl relative border-4 ${style === 'modern' ? 'border-indigo-500/30' :
-                    style === 'minimal' ? 'border-white/10' : 'border-red-500/30'
-                    }`}>
-                    <div ref={canvasRef} className="w-full h-full relative flex flex-col bg-black overflow-hidden font-sans">
-
-                        {/* STYLE: MODERN (REPLACED CYBERPUNK) */}
-                        {style === 'modern' && (
-                            <>
-                                <img src={product.asset_renderizado_url} crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-cover" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
-
-                                <div className="absolute top-6 left-6">
-                                    <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20">
-                                        <Award className="w-4 h-4 text-indigo-400" />
-                                        <span className="text-[9px] font-bold tracking-widest uppercase">Premium Quality</span>
-                                    </div>
-                                </div>
-
-                                <div className="mt-auto p-10 relative z-10">
-                                    <h2 className="text-4xl md:text-5xl font-extrabold text-white leading-tight mb-4 tracking-tight line-clamp-3">
-                                        {editedName || "PRODUCT X"}
-                                    </h2>
-                                    <div className="flex items-center justify-between mb-8">
-                                        <div className="text-5xl font-black text-indigo-400">${editedPrice}</div>
-                                        <div className="text-right">
-                                            <p className="text-white/50 text-[10px] uppercase font-bold tracking-tighter">Disponible <br /> Ahora</p>
-                                        </div>
-                                    </div>
-                                    <div className="bg-indigo-600 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 shadow-xl hover:bg-indigo-500 transition-colors">
-                                        <span>COMPRAR AHORA</span>
-                                        <ArrowLeft className="w-5 h-5 rotate-180" />
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        {/* STYLE: MINIMAL (FIXED IMAGE DISPLAY) */}
-                        {style === 'minimal' && (
-                            <div className="w-full h-full bg-white flex flex-col text-slate-900 p-4">
-                                <div className="flex-1 w-full relative overflow-hidden bg-slate-50 rounded-2xl flex items-center justify-center">
-                                    <img
-                                        src={product.asset_renderizado_url}
-                                        crossOrigin="anonymous"
-                                        className="w-full h-full object-contain p-12"
-                                        alt="Product"
-                                    />
-                                </div>
-                                <div className="p-8 text-center bg-white">
-                                    <h2 className="text-2xl font-serif italic mb-4 text-slate-900 leading-tight px-4 line-clamp-2">
-                                        {editedName || "Quality Piece"}
-                                    </h2>
-                                    <div className="w-8 h-[1px] bg-slate-900 mx-auto mb-4"></div>
-                                    <div className="text-3xl font-light text-slate-900 mb-6">${editedPrice}</div>
-                                    <div className="inline-block border-b border-slate-900 pb-1 text-[10px] tracking-[0.2em] font-bold">
-                                        VER DETALLES
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* STYLE: FLASH SALE */}
-                        {style === 'flash' && (
-                            <>
-                                <img src={product.asset_renderizado_url} crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-cover" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-red-600 via-transparent to-black/40"></div>
-
-                                <div className="absolute top-8 left-8">
-                                    <div className="bg-yellow-400 text-black font-black text-4xl px-6 py-2 rounded-sm shadow-[8px_8px_0_rgba(0,0,0,1)] uppercase">
-                                        -{product.metadata_ia?.flash_sale_discount || "30"}%
-                                    </div>
-                                </div>
-
-                                <div className="mt-auto p-8 relative z-10">
-                                    <div className="bg-black text-white p-6 rounded-t-3xl border-x-4 border-t-4 border-yellow-400">
-                                        <p className="text-red-500 font-bold tracking-[0.2em] text-xs mb-2 animate-pulse">OFERTA POR TIEMPO LIMITADO</p>
-                                        <h2 className="text-3xl font-black text-white leading-tight uppercase mb-4 line-clamp-2">
-                                            {editedName || "BEST SELLER"}
-                                        </h2>
-                                        <div className="flex items-baseline gap-3">
-                                            <span className="text-5xl font-black text-yellow-400">${editedPrice}</span>
-                                            <span className="text-white/40 line-through text-xl">${product.precio_original}</span>
-                                        </div>
-                                    </div>
-                                    <div className="bg-yellow-400 border-x-4 border-b-4 border-black text-black font-black px-6 py-4 text-2xl flex items-center justify-center gap-4 hover:bg-black hover:text-yellow-400 transition-colors cursor-pointer">
-                                        PIDE POR WHATSAPP <ArrowLeft className="rotate-[180deg] w-8 h-8 stroke-[3]" />
-                                    </div>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </div>
-
-                {/* Sidebar Controls */}
-                <div className="flex-1 space-y-8 w-full">
-                    <div>
-                        <h1 className="text-3xl font-black mb-1">Banner Publicitario IA</h1>
-                        <p className="text-white/50 text-sm">Optimizado para Meta Ads (Facebook & Instagram Stories/Feeds).</p>
-                    </div>
-
+            <main className="relative z-10 w-full max-w-7xl mx-auto p-6 md:p-12 flex flex-col min-h-screen">
+                <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-16 gap-8">
                     <div className="space-y-4">
-                        <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                            <h3 className="font-bold mb-4 flex items-center gap-2"><Sparkles className="w-4 h-4 text-purple-400" /> Detalle del Producto</h3>
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="text-xs text-white/40 block mb-1">Nombre</label>
-                                    <input
-                                        type="text"
-                                        value={editedName}
-                                        onChange={(e) => setEditedName(e.target.value)}
-                                        className="w-full bg-black/40 p-3 rounded-lg border border-white/10 text-sm text-white focus:outline-none focus:border-purple-500 transition-colors"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-xs text-white/40 block mb-1">Precio a Mostrar</label>
-                                    <input
-                                        type="text"
-                                        value={editedPrice}
-                                        onChange={(e) => setEditedPrice(e.target.value)}
-                                        className="w-full bg-black/40 p-3 rounded-lg border border-white/10 text-sm font-bold text-green-400 focus:outline-none focus:border-purple-500 transition-colors"
-                                    />
+                        <Link href="/inventory" className="inline-flex items-center gap-2 text-purple-400/60 hover:text-purple-400 transition-all text-[10px] font-black uppercase tracking-[0.3em] group bg-purple-500/5 px-4 py-2 rounded-full border border-purple-500/10">
+                            <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" /> Volver al Inventario
+                        </Link>
+                        <div>
+                            <h1 className="text-6xl font-black tracking-tighter italic uppercase leading-none">Creative <span className="text-purple-500">Studio</span></h1>
+                            <p className="text-white/30 text-xs font-bold uppercase tracking-widest mt-2 px-1">Diseño de activos de conversión para Social Ads.</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-white/5 backdrop-blur-3xl p-2 rounded-[2.5rem] flex gap-1 border border-white/10 shadow-2xl">
+                        {[
+                            { id: 'modern', label: 'LUXE', color: 'bg-white text-black' },
+                            { id: 'minimal', label: 'ESSENTIAL', color: 'bg-indigo-600 text-white' },
+                            { id: 'flash', label: 'BOLD', color: 'bg-red-600 text-white' }
+                        ].map((s) => (
+                            <button
+                                key={s.id}
+                                onClick={() => setStyle(s.id)}
+                                className={`px-8 py-4 rounded-[2rem] text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-500 ${style === s.id ? `${s.color} shadow-[0_10px_30px_rgba(0,0,0,0.3)] scale-105` : 'text-white/30 hover:text-white hover:bg-white/5'}`}
+                            >
+                                {s.label}
+                            </button>
+                        ))}
+                    </div>
+                </header>
+
+                <div className="flex-1 grid lg:grid-cols-2 gap-16 items-start">
+                    {/* Preview Section */}
+                    <div className="flex flex-col items-center">
+                        <div className="relative p-8 rounded-[4rem] bg-gradient-to-br from-white/10 to-white/5 border border-white/10 shadow-[0_100px_100px_rgba(0,0,0,0.5)] group/canvas">
+                            {/* Decorative Grid Background */}
+                            <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+                            
+                            <div className={`w-full max-w-[420px] aspect-[4/5] rounded-[2.5rem] overflow-hidden relative shadow-2xl transition-all duration-700 bg-black ${
+                                style === 'modern' ? 'shadow-purple-500/20' :
+                                style === 'minimal' ? 'shadow-white/10' : 'shadow-red-500/20'
+                            }`}>
+                                <div ref={canvasRef} className="w-full h-full relative flex flex-col bg-black overflow-hidden font-sans select-none">
+                                    {/* STYLE: LUXE (Advanced Dark) */}
+                                    {style === 'modern' && (
+                                        <>
+                                            <div className="absolute inset-0 bg-[#050505]">
+                                                <img src={product.asset_renderizado_url} crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-cover opacity-80 mix-blend-luminosity scale-110" />
+                                                <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/60 to-transparent"></div>
+                                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(168,85,247,0.15),transparent)]"></div>
+                                            </div>
+
+                                            <div className="relative h-full flex flex-col p-10">
+                                                <div className="flex justify-between items-start mb-auto">
+                                                    <div className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-2xl px-5 py-2.5">
+                                                        <span className="text-[9px] font-black tracking-[0.4em] text-white uppercase italic">Collection 2026</span>
+                                                    </div>
+                                                    <Zap className="w-8 h-8 text-white/20" />
+                                                </div>
+
+                                                <div className="space-y-8">
+                                                    <div className="space-y-2">
+                                                        <div className="h-1 w-12 bg-purple-500 rounded-full"></div>
+                                                        <h2 className="text-5xl font-black text-white leading-none tracking-tighter uppercase italic drop-shadow-2xl">
+                                                            {editedName || "PRODUCT"}
+                                                        </h2>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between gap-6 border-l-2 border-white/10 pl-6">
+                                                        <div className="flex flex-col">
+                                                            <span className="text-[10px] font-black text-white/30 tracking-[0.2em] uppercase mb-1">Price Point</span>
+                                                            <div className="text-5xl font-black text-white tracking-widest leading-none">${editedPrice}</div>
+                                                        </div>
+                                                        <Award className="w-12 h-12 text-white/10" />
+                                                    </div>
+
+                                                    <div className="relative group/btn">
+                                                        <div className="absolute -inset-1 bg-white blur opacity-20 group-hover/btn:opacity-40 transition-opacity"></div>
+                                                        <div className="relative bg-white text-black font-black py-6 rounded-2xl flex items-center justify-center gap-4 transition-transform active:scale-95 shadow-xl">
+                                                            <span className="tracking-[0.3em] uppercase text-[10px]">Ver Detalles</span>
+                                                            <ArrowLeft className="w-4 h-4 rotate-180 stroke-[3]" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {/* STYLE: ESSENTIAL (High-End White) */}
+                                    {style === 'minimal' && (
+                                        <div className="w-full h-full bg-[#fcfcfc] flex flex-col items-center p-10 text-slate-900">
+                                            <div className="w-full text-center space-y-4 mb-8">
+                                                <p className="text-[10px] font-black tracking-[0.5em] text-slate-300 uppercase">Curated Style</p>
+                                                <h2 className="text-4xl font-light text-slate-900 tracking-tight leading-none px-4 lowercase italic">
+                                                    {editedName || "Minimal Object"}
+                                                </h2>
+                                            </div>
+                                            
+                                            <div className="flex-1 w-full relative group">
+                                                <div className="absolute inset-0 bg-slate-100/50 rounded-[3rem] scale-95 opacity-0 group-hover:opacity-100 transition-all duration-700"></div>
+                                                <img
+                                                    src={product.asset_renderizado_url}
+                                                    crossOrigin="anonymous"
+                                                    className="w-full h-full object-contain relative z-10 transition-transform duration-700 hover:scale-105"
+                                                    alt="Product"
+                                                />
+                                            </div>
+
+                                            <div className="w-full pt-10 text-center">
+                                                <div className="text-6xl font-light text-slate-900 mb-10 tracking-tighter">${editedPrice}</div>
+                                                <div className="inline-flex items-center gap-6 group/shop cursor-pointer">
+                                                    <span className="h-[1px] w-8 bg-slate-200 group-hover:w-12 transition-all"></span>
+                                                    <span className="text-[9px] tracking-[0.4em] font-black uppercase">Purchase</span>
+                                                    <span className="h-[1px] w-8 bg-slate-200 group-hover:w-12 transition-all"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* STYLE: BOLD (Action Oriented) */}
+                                    {style === 'flash' && (
+                                        <>
+                                            <div className="absolute inset-0 bg-red-600">
+                                                <img src={product.asset_renderizado_url} crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-cover mix-blend-overlay opacity-40 scale-125" />
+                                                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/60"></div>
+                                                {/* Pattern overlay */}
+                                                <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'linear-gradient(45deg, #000 25%, transparent 25%, transparent 50%, #000 50%, #000 75%, transparent 75%, transparent)', backgroundSize: '40px 40px' }} />
+                                            </div>
+
+                                            <div className="relative h-full flex flex-col p-8 italic">
+                                                <div className="flex justify-between items-start">
+                                                    <div className="bg-yellow-400 text-black font-black text-5xl px-6 py-2 rounded-sm -rotate-3 border-4 border-black shadow-[10px_10px_0_rgba(0,0,0,1)] uppercase leading-none">
+                                                        HOT!
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <div className="text-white font-black text-2xl uppercase leading-none tracking-tighter">LIMITED</div>
+                                                        <div className="text-yellow-400 font-black text-4xl uppercase leading-none tracking-tighter">OFFER</div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="mt-auto space-y-4">
+                                                    <div className="bg-white p-8 rounded-[1rem] border-4 border-black shadow-[12px_12px_0_rgba(0,0,0,0.5)]">
+                                                        <h2 className="text-4xl font-black text-black leading-[0.9] uppercase mb-4 tracking-tighter border-b-4 border-red-600 pb-2">
+                                                            {editedName || "PRODUCT"}
+                                                        </h2>
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex flex-col">
+                                                                <span className="text-[10px] font-black text-red-600 uppercase mb-1">Special Price</span>
+                                                                <div className="text-6xl font-black text-black tracking-tighter leading-none">${editedPrice}</div>
+                                                            </div>
+                                                            <div className="flex flex-col items-center">
+                                                                <span className="text-[10px] font-black text-black/20 uppercase line-through mb-1">${product.precio_original}</span>
+                                                                <div className="bg-red-600 text-white px-3 py-1 text-xs font-black rounded-full shadow-lg">-{product.metadata_ia?.flash_sale_discount || "35"}%</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div className="bg-yellow-400 text-black font-black py-6 rounded-[1rem] text-center border-4 border-black text-xl tracking-widest shadow-[8px_8px_0_rgba(0,0,0,1)] hover:translate-x-1 hover:-translate-y-1 transition-all active:scale-95 cursor-pointer">
+                                                        COMPRAR AHORA
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                         </div>
+                        <p className="mt-8 text-white/20 text-[10px] font-black uppercase tracking-[0.5em]">PREVIEW AD (4:5)</p>
+                    </div>
+
+                    {/* Sidebar Controls */}
+                    <div className="space-y-8 lg:mt-8">
+                        <section className="bg-white/[0.03] border border-white/10 rounded-[3rem] p-10 space-y-8 backdrop-blur-3xl shadow-2xl relative overflow-hidden">
+                            <div className="absolute top-0 right-0 p-8 opacity-10">
+                                <Palette className="w-16 h-16" />
+                            </div>
+                            
+                            <div className="relative space-y-8">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-1.5 h-6 bg-purple-500 rounded-full"></div>
+                                    <h3 className="text-xl font-black tracking-tighter uppercase italic">Configuración</h3>
+                                </div>
+                                
+                                <div className="space-y-6">
+                                    <div className="space-y-3">
+                                        <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] px-1">Título del Anuncio</label>
+                                        <input
+                                            type="text"
+                                            value={editedName}
+                                            onChange={(e) => setEditedName(e.target.value)}
+                                            className="w-full bg-white/5 p-6 rounded-[1.5rem] border border-white/10 text-xl font-black text-white focus:outline-none focus:border-purple-500/50 transition-all placeholder:text-white/10"
+                                            placeholder="Introduce el nombre"
+                                        />
+                                    </div>
+                                    <div className="space-y-3">
+                                        <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] px-1">Precio Principal</label>
+                                        <div className="relative group">
+                                            <span className="absolute left-6 top-1/2 -translate-y-1/2 text-2xl font-black text-white/20 group-focus-within:text-green-400 transition-colors">$</span>
+                                            <input
+                                                type="text"
+                                                value={editedPrice}
+                                                onChange={(e) => setEditedPrice(e.target.value)}
+                                                className="w-full bg-white/5 pl-12 pr-6 py-6 rounded-[1.5rem] border border-white/10 text-4xl font-black text-green-400 focus:outline-none focus:border-green-500/50 transition-all tracking-tighter"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <button
                                 onClick={handleDownload}
                                 disabled={downloading || saving}
-                                className="bg-white text-black font-black py-4 rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform disabled:opacity-50"
+                                className="bg-white text-black font-black py-7 rounded-[2rem] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 text-[10px] uppercase tracking-[0.2em] shadow-2xl"
                             >
-                                {downloading && !saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+                                {downloading && !saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5 stroke-[3]" />}
                                 Descargar JPG
                             </button>
                             <button
                                 onClick={handleCopyImage}
                                 disabled={downloading || saving}
-                                className={`font-black py-4 rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform border ${copySuccess ? 'bg-green-600 border-green-500 text-white' : 'bg-transparent border-white/20 text-white'
-                                    }`}
+                                className={`font-black py-7 rounded-[2rem] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all text-[10px] uppercase tracking-[0.2em] border-2 ${
+                                    copySuccess ? 'bg-green-600 border-green-500 text-white shadow-[0_0_30px_rgba(22,163,74,0.4)]' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                                }`}
                             >
-                                {copySuccess ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
-                                {copySuccess ? '¡Copiado!' : 'Copiar Imagen'}
+                                {copySuccess ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5 stroke-[2]" />}
+                                {copySuccess ? '¡COPIADO!' : 'COPIAR ASSET'}
                             </button>
                             <button
                                 onClick={handleSaveAsProduct}
                                 disabled={downloading || saving}
-                                className="col-span-1 sm:col-span-2 bg-green-600 hover:bg-green-700 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform disabled:opacity-50"
+                                className="col-span-1 sm:col-span-2 bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white font-black py-7 rounded-[2rem] flex items-center justify-center gap-4 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 text-[10px] uppercase tracking-[0.2em] shadow-[0_20px_40px_rgba(124,58,237,0.3)] border border-purple-400/20"
                             >
                                 {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                                Guardar como Producto
+                                Guardar en Inventario IA
                             </button>
                         </div>
-                    </div>
 
-                    <div className="p-6 bg-purple-600/10 border border-purple-500/20 rounded-2xl">
-                        <h4 className="text-sm font-bold text-purple-300 mb-2 flex items-center gap-2"><Palette className="w-4 h-4" /> Tip Experto</h4>
-                        <p className="text-xs text-white/60 leading-relaxed italic">
-                            "El estilo <strong className="text-purple-300">Moderno</strong> es infalible para cualquier negocio. El <strong className="text-purple-300">Minimalista</strong> resalta la estética del producto sobre fondo limpio, y <strong className="text-purple-300">Oferta Flash</strong> detiene el scroll mediante urgencia."
-                        </p>
+                        <div className="p-10 bg-indigo-600/5 border border-indigo-500/20 rounded-[3rem] relative overflow-hidden group">
+                            <div className="absolute -right-4 -top-4 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-1000" />
+                            <div className="relative">
+                                <h4 className="text-[10px] font-black text-indigo-400 mb-6 flex items-center gap-2 uppercase tracking-[0.3em]"><Zap className="w-4 h-4 fill-indigo-400" /> Studio Intelligence</h4>
+                                <p className="text-sm text-indigo-100/40 leading-relaxed italic font-medium">
+                                    "Los formatos de <strong className="text-white font-black">4:5</strong> tienen un 30% más de tasa de clic en Instagram. El estilo <strong className="text-white font-black italic">Luxe</strong> es ideal para destacar la calidad percibida de tus productos premium."
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
 }

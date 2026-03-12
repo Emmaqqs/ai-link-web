@@ -33,15 +33,15 @@ export function Sidebar({ profile, user }: SidebarProps) {
   ];
 
   return (
-    <aside className="hidden md:flex w-64 border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex-col sticky top-0 h-screen">
-      <div className="flex items-center gap-3 mb-12">
-        <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center">
-          <Sparkles className="w-4 h-4 text-white" />
+    <aside className="hidden md:flex w-72 border-r border-white/5 bg-black/40 backdrop-blur-3xl p-8 flex-col sticky top-0 h-screen transition-all duration-300">
+      <div className="flex items-center gap-4 mb-14 px-2">
+        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.4)]">
+          <Sparkles className="w-5 h-5 text-white" />
         </div>
-        <span className="font-bold tracking-tight text-xl text-white">AI-Link</span>
+        <span className="font-black tracking-tighter text-2xl text-white italic">AI-Link</span>
       </div>
 
-      <nav className="flex-1 space-y-2">
+      <nav className="flex-1 space-y-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -49,14 +49,17 @@ export function Sidebar({ profile, user }: SidebarProps) {
             <Link 
               key={item.href}
               href={item.href} 
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors ${
+              className={`group w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl font-bold text-sm transition-all duration-300 relative overflow-hidden ${
                 isActive 
-                  ? "bg-white/10 text-white" 
-                  : "text-white/60 hover:bg-white/5 hover:text-white"
+                  ? "bg-white text-black shadow-[0_0_30px_rgba(255,255,255,0.1)]" 
+                  : "text-white/50 hover:bg-white/5 hover:text-white"
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} />
               {item.label}
+              {isActive && (
+                <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-black animate-pulse" />
+              )}
             </Link>
           );
         })}

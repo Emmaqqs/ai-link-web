@@ -34,8 +34,9 @@ export async function POST(req: Request) {
             : `Genera una descripción persuasiva de máximo 20 palabras para vender este producto en el campo "descripcion".";`;
 
         const prompt = `${businessInfo}${additionalContext}${nameInstruction} ${descriptionInstruction}
+Identifica el color predominante del producto que sea más vibrante o característico para usarlo como color de marca en su landing page.
 Responde ÚNICAMENTE con un objeto JSON válido con este formato exacto (sin markdown, sin texto extra):
-{"nombre":"<nombre del producto>","descripcion":"<descripción del producto>"}`;
+{"nombre":"<nombre del producto>","descripcion":"<descripción del producto>","color_hex":"<código hex, ej: #FF5733>"}`;
 
 
         const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
@@ -70,7 +71,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con este formato exacto (sin mar
         const rawText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
 
         // Parse JSON response from Gemini, stripping any markdown fences if present
-        let parsedAI: { nombre?: string; descripcion?: string } = {};
+        let parsedAI: { nombre?: string; descripcion?: string; color_hex?: string } = {};
         try {
             const cleaned = rawText.replace(/```json|```/g, '').trim();
             parsedAI = JSON.parse(cleaned);
@@ -81,6 +82,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con este formato exacto (sin mar
 
         const description = productDescription?.trim() || parsedAI.descripcion || 'Sin descripción generada en este momento.';
         const inferredName = parsedAI.nombre || productName || 'Producto';
+        const colorHex = parsedAI.color_hex || '#A855F7'; // Fallback purple
 
         // 3. Build Cloudinary Dynamic URL
         const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -97,6 +99,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con este formato exacto (sin mar
             success: true,
             description,
             inferredName,
+            colorHex,
             cloudinaryUrl,
         });
     } catch (error: any) {

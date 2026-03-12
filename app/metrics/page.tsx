@@ -4,10 +4,15 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { 
-  Sparkles, Loader2, TrendingUp, Clock, BrainCircuit 
+  Sparkles, Loader2, TrendingUp, Clock, BrainCircuit, 
+  MapPin, Globe, Share2, MousePointer2, Award, Info
 } from "lucide-react";
-import { subWeeks, subMonths, isAfter, format, startOfDay } from "date-fns";
+import { subWeeks, subMonths, isAfter, format, startOfDay, eachDayOfInterval, startOfISOWeek, endOfISOWeek } from "date-fns";
 import { toast } from "sonner";
+import { 
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
+  AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar
+} from "recharts";
 
 import { useInventory } from "@/hooks/useInventory";
 import { Sidebar } from "@/components/Sidebar";
@@ -28,7 +33,8 @@ export default function Metrics() {
 
     const { 
         history, 
-        fetchHistory 
+        fetchHistory,
+        handleFlashSale 
     } = useInventory(profile?.id);
 
     useEffect(() => {
@@ -39,7 +45,7 @@ export default function Metrics() {
         if (profile?.id) {
             fetchHistory();
         }
-    }, [profile, fetchHistory]);
+    }, [profile?.id, fetchHistory]);
 
     const checkUser = async () => {
         const { data: { session } } = await supabase.auth.getSession();
@@ -59,9 +65,7 @@ export default function Metrics() {
                 .eq("owner_id", userId)
                 .single();
 
-            if (data) {
-                setProfile(data);
-            }
+            if (data) setProfile(data);
         } catch (err: any) {
             console.error(err);
         } finally {
@@ -84,71 +88,79 @@ export default function Metrics() {
         }));
     }, [history, timeRange]);
 
-    const stats = useMemo(() => {
+    const dashboardData = useMemo(() => {
         const totalClicks = filteredHistory.reduce((acc, item) => acc + item.filtered_clicks.length, 0);
-        const sortedByClicks = [...filteredHistory].sort((a, b) => b.filtered_clicks.length - a.filtered_clicks.length);
-        const topProduct = sortedByClicks[0];
+        const sortedProducts = [...filteredHistory].sort((a, b) => b.filtered_clicks.length - a.filtered_clicks.length);
+        const top3 = sortedProducts.slice(0, 3).filter(p => p.filtered_clicks.length > 0);
 
-        // Recommendations
+        // 1. Trend Data for Recharts
+        const now = new Date();
+        let interval: { start: Date; end: Date };
+        
+        if (timeRange === "day") {
+            interval = { start: startOfDay(now), end: now };
+        } else if (timeRange === "week") {
+            interval = { start: subWeeks(now, 1), end: now };
+        } else {
+            interval = { start: subMonths(now, 1), end: now };
+        }
+
+        const days = eachDayOfInterval(interval);
+        const trendMap: Record<string, number> = {};
+        days.forEach(d => trendMap[format(d, "MMM dd")] = 0);
+
+        filteredHistory.forEach(item => {
+            item.filtered_clicks.forEach((c: any) => {
+                const dayKey = format(new Date(c.created_at), "MMM dd");
+                if (trendMap[dayKey] !== undefined) trendMap[dayKey]++;
+            });
+        });
+
+        const trendData = Object.entries(trendMap).map(([name, clicks]) => ({ name, clicks }));
+
+        // 2. Traffic Sources
+        const sources: Record<string, number> = {};
+        filteredHistory.forEach(item => {
+            item.filtered_clicks.forEach((c: any) => {
+                const src = c.canal_origen || 'otros';
+                sources[src] = (sources[src] || 0) + 1;
+            });
+        });
+
+        const COLORS = ['#A855F7', '#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
+        const sourceData = Object.entries(sources)
+            .map(([name, value], i) => ({ 
+                name: name.toUpperCase(), 
+                value,
+                color: COLORS[i % COLORS.length]
+            }))
+            .sort((a, b) => b.value - a.value);
+
+        // 3. Recommendations (Logic from previous version)
         const recommendations = [];
+        const topProduct = sortedProducts[0];
         if (topProduct && topProduct.filtered_clicks.length > 5 && !topProduct.metadata_ia?.flash_sale_active) {
             recommendations.push({
                 type: 'FLASH',
-                title: 'Detectado Tráfico Inusual',
-                desc: `${topProduct.metadata_ia?.nombre_producto} está recibiendo muchos clicks. ¡Lanza una oferta flash para cerrar ventas!`,
-                actionLabel: 'Activar Oferta -20%',
+                title: 'Tráfico de Alta Intención',
+                desc: `${topProduct.metadata_ia?.nombre_producto} despega. ¡Captura esas ventas con una oferta de 24h!`,
+                actionLabel: 'Activar Oferta Flash',
                 productId: topProduct.id
             });
         }
 
-        if (sortedByClicks.length >= 3 && sortedByClicks[0].filtered_clicks.length > 5) {
-            recommendations.push({
-                type: 'VIDEO_ADS',
-                title: 'Crea un Video Reel de tus Top 3',
-                desc: `Tus productos más vistos están listos para un video automatizado. Súbelo a TikTok y aumenta el alcance.`,
-                actionLabel: 'Diseñar Video',
-                link: '/creator/video',
-                ids: sortedByClicks.slice(0, 3).map(p => p.id)
-            });
-        }
+        return { totalClicks, top3, trendData, sourceData, recommendations };
+    }, [filteredHistory, timeRange]);
 
-        if (sortedByClicks.length >= 2 && sortedByClicks[0].filtered_clicks.length > 3 && sortedByClicks[1].filtered_clicks.length > 3) {
-            recommendations.push({
-                type: 'COMBO',
-                title: 'Oportunidad de Combo',
-                desc: `Tus dos productos estrella están calientes. Crea un combo para aumentar el ticket promedio.`,
-                actionLabel: 'Diseñar Combo IA',
-                ids: [sortedByClicks[0].id, sortedByClicks[1].id]
-            });
-        }
-
-        // Simple day-by-day click map for the chart
-        const clickTrend: Record<string, number> = {};
-        filteredHistory.forEach(item => {
-            item.filtered_clicks.forEach((c: any) => {
-                const day = format(new Date(c.created_at), "dd/MM");
-                clickTrend[day] = (clickTrend[day] || 0) + 1;
-            });
-        });
-
-        return { totalClicks, topProduct, clickTrend, recommendations };
-    }, [filteredHistory]);
-
-    const { 
-        handleFlashSale 
-    } = useInventory();
-
-    const applyAction = async (rec: any) => {
+    const handleApplyAction = async (rec: any) => {
         if (rec.type === 'FLASH') {
             try {
                 await handleFlashSale(rec.productId, "20", "24");
-                toast.success("¡Oferta Flash activada con éxito!");
+                toast.success("¡Estrategia activada! Oferta flash en vivo.");
                 fetchHistory();
             } catch (err: any) {
                 toast.error("Error: " + err.message);
             }
-        } else if (rec.type === 'COMBO') {
-            window.open(`/combo?ids=${rec.ids.join(',')}`, '_blank');
         }
     };
 
@@ -168,18 +180,17 @@ export default function Metrics() {
             });
             const json = await res.json();
             if (!res.ok) throw new Error(json.error || "Error obteniendo insights de IA");
-
             setSmartInsights(json.insights);
-            toast.success("Insights generados con éxito");
+            toast.success("Insights estratégicos generados");
         } catch (error: any) {
             toast.error(error.message);
         } finally {
             setLoadingInsights(false);
         }
-    }
+    };
 
     if (loadingInitial) {
-        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+        return <div className="min-h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
     }
 
     return (
@@ -188,159 +199,292 @@ export default function Metrics() {
             <Sidebar profile={profile} user={user} />
 
             <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
-                <div className="max-w-7xl mx-auto">
-                    <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-                        <div>
-                            <h1 className="text-4xl font-black tracking-tighter mb-2 italic">MACHINE INTELLIGENCE</h1>
-                            <p className="text-white/40 font-medium">Comportamiento del consumidor analizado en tiempo real.</p>
+                <div className="absolute top-0 right-0 w-1/3 h-1/3 bg-purple-500/5 blur-[120px] pointer-events-none" />
+                
+                <div className="max-w-7xl mx-auto relative z-10">
+                    <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8 mb-16">
+                        <div className="space-y-2">
+                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-black uppercase tracking-widest text-blue-400 mb-2">
+                                <TrendingUp className="w-3 h-3" /> Dashboard de Analítica Avanzada
+                            </div>
+                            <h1 className="text-5xl font-black tracking-tighter italic uppercase text-white">Centro de <span className="text-blue-500">Mando</span></h1>
+                            <p className="text-white/40 font-medium max-w-lg">Analiza el comportamiento de tus clientes y optimiza tus ventas con inteligencia artificial.</p>
                         </div>
-
-                        {/* Time Filter */}
-                        <div className="flex bg-white/5 border border-white/10 p-1.5 rounded-2xl">
+                        
+                        <div className="flex bg-white/5 border border-white/10 p-1.5 rounded-2xl backdrop-blur-xl">
                             {(["day", "week", "month"] as const).map((r) => (
                                 <button
                                     key={r}
                                     onClick={() => setTimeRange(r)}
-                                    className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${timeRange === r ? "bg-white text-black shadow-lg" : "text-white/40 hover:text-white"}`}
+                                    className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${timeRange === r ? "bg-white text-black shadow-2xl scale-105" : "text-white/40 hover:text-white"}`}
                                 >
-                                    {r === "day" ? "Hoy" : r === "week" ? "Semana" : "Mes"}
+                                    {r === "day" ? "24H" : r === "week" ? "7D" : "30D"}
                                 </button>
                             ))}
                         </div>
                     </header>
 
-                    {/* Stats Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-                        <InfoBox className="relative overflow-hidden group border-purple-500/20">
-                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl" />
-                            <p className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-4 flex items-center gap-2">
-                                <TrendingUp className="w-3 h-3 text-purple-400" /> TRÁFICO TOTAL
-                            </p>
-                            <p className="text-6xl font-black text-white mb-2 tracking-tighter italic">{stats.totalClicks}</p>
-                            <p className="text-white/20 text-xs font-mono">clicks registrados</p>
+                    {/* Quick Stats Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                        <InfoBox className="border-blue-500/10 hover:border-blue-500/30 transition-colors">
+                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Alcance Total</p>
+                            <div className="flex items-end gap-3">
+                                <span className="text-5xl font-black italic tracking-tighter">{dashboardData.totalClicks}</span>
+                                <span className="text-[10px] font-bold text-blue-400 mb-2 uppercase">Clicks</span>
+                            </div>
                         </InfoBox>
-
-                        <InfoBox className="relative overflow-hidden group border-green-500/20">
-                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-green-500/10 rounded-full blur-2xl" />
-                            <p className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-4 flex items-center gap-2">
-                                <TrendingUp className="w-3 h-3 text-green-400" /> BEST SELLER
-                            </p>
-                            {stats.topProduct && stats.topProduct.filtered_clicks.length > 0 ? (
-                                <div>
-                                    <p className="text-lg font-bold text-white truncate mb-1">
-                                        {(stats.topProduct as any).metadata_ia?.nombre_producto || "PRODUCTO ID: " + stats.topProduct.landing_page_slug.toUpperCase()}
-                                    </p>
-                                    <p className="text-green-400 text-4xl font-black italic">{stats.topProduct.filtered_clicks.length}</p>
-                                    <p className="text-white/20 text-xs font-mono uppercase tracking-widest mt-1">interacciones</p>
+                        <InfoBox className="border-purple-500/10 hover:border-purple-500/30 transition-colors">
+                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Producto Estrella</p>
+                            <div className="flex items-center gap-4">
+                                <Award className="w-8 h-8 text-purple-400 shrink-0" />
+                                <div className="min-w-0">
+                                    <p className="text-sm font-black truncate text-white uppercase italic">{dashboardData.top3[0]?.metadata_ia?.nombre_producto || 'Sin datos'}</p>
+                                    <p className="text-[10px] font-bold text-white/30">{dashboardData.top3[0]?.filtered_clicks.length || 0} visitas este periodo</p>
                                 </div>
-                            ) : (
-                                <div className="py-2 italic text-white/20 text-sm">CALCULANDO...</div>
-                            )}
+                            </div>
                         </InfoBox>
-
-                        <InfoBox className="relative overflow-hidden group border-blue-500/20">
-                            <div className="absolute -right-4 -top-4 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl" />
-                            <p className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-4 flex items-center gap-2">
-                                <Clock className="w-3 h-3 text-blue-400" /> TENDENCIA TEMPORAL
-                            </p>
-                            <div className="flex items-end gap-1.5 h-16 mt-2">
-                                {Object.entries(stats.clickTrend).slice(-7).map(([day, count], idx) => {
-                                    const max = Math.max(...Object.values(stats.clickTrend), 1);
-                                    const height = (count / max) * 100;
-                                    return (
-                                        <div key={idx} className="flex-1 flex flex-col items-center gap-2 group/bar">
-                                            <div
-                                                className="w-full bg-white/10 rounded-full group-hover/bar:bg-purple-500/50 transition-all cursor-help relative"
-                                                style={{ height: `${Math.max(height, 10)}%` }}
-                                                title={`${day}: ${count} clicks`}
-                                            >
-                                                {height > 50 && <div className="absolute top-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-white/40 rounded-full" />}
-                                            </div>
-                                            <span className="text-[9px] text-white/20 font-black font-mono">{day}</span>
-                                        </div>
-                                    )
-                                })}
-                                {Object.keys(stats.clickTrend).length === 0 && (
-                                    <div className="w-full h-full border border-dashed border-white/10 rounded-[20px] flex items-center justify-center text-[10px] text-white/20 uppercase tracking-widest font-black">ESPERANDO DATOS...</div>
-                                )}
+                        <InfoBox className="border-green-500/10 hover:border-green-500/30 transition-colors">
+                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Canal Principal</p>
+                            <div className="flex items-center gap-4">
+                                <Share2 className="w-8 h-8 text-green-400 shrink-0" />
+                                <div>
+                                    <p className="text-sm font-black text-white uppercase italic">{dashboardData.sourceData[0]?.name || '---'}</p>
+                                    <p className="text-[10px] font-bold text-white/30">Mayor fuente de tráfico</p>
+                                </div>
+                            </div>
+                        </InfoBox>
+                        <InfoBox className="border-yellow-500/10 hover:border-yellow-500/30 transition-colors">
+                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Conversión Est.</p>
+                            <div className="flex items-end gap-3">
+                                <span className="text-5xl font-black italic tracking-tighter">~{Math.round(dashboardData.totalClicks * 0.05)}</span>
+                                <span className="text-[10px] font-bold text-yellow-400 mb-2 uppercase">Interacciones</span>
                             </div>
                         </InfoBox>
                     </div>
 
-                    {/* Smart Actions Grid */}
-                    {stats.recommendations.length > 0 && (
-                        <div className="mb-12 space-y-4">
-                            <h3 className="text-xs font-black uppercase tracking-[0.3em] text-white/30 ml-2 italic">Oportunidades de Crecimiento Detectadas</h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {stats.recommendations.map((rec, i) => (
-                                    <div key={i} className={`p-6 rounded-[2rem] border-2 bg-black flex flex-col justify-between gap-6 relative overflow-hidden group ${rec.type === 'FLASH' ? 'border-red-500/20' : 'border-purple-500/20'}`}>
-                                        <div className="absolute -right-10 -top-10 w-32 h-32 blur-3xl rounded-full transition-colors group-hover:scale-110 duration-500" style={{ backgroundColor: rec.type === 'FLASH' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(168, 85, 247, 0.1)' }} />
-                                        
-                                        <div className="relative z-10">
-                                            <div className={`p-2 w-fit rounded-lg mb-4 ${rec.type === 'FLASH' ? 'bg-red-500/20' : 'bg-purple-500/20'}`}>
-                                                <Sparkles className={`w-5 h-5 ${rec.type === 'FLASH' ? 'text-red-400' : 'text-purple-400'}`} />
+                    {/* Chart Section */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                        {/* Trend Chart */}
+                        <div className="lg:col-span-2 glass border-white/5 p-8 rounded-[2.5rem] relative overflow-hidden">
+                            <div className="flex items-center justify-between mb-8">
+                                <h3 className="text-lg font-black italic tracking-tighter flex items-center gap-2">
+                                    <Clock className="w-5 h-5 text-blue-500" /> TENDENCIA DE VISITAS
+                                </h3>
+                                <div className="text-[10px] font-bold text-white/20 uppercase tracking-widest bg-white/5 px-4 py-2 rounded-full">Actualizado en tiempo real</div>
+                            </div>
+                            
+                            <div className="h-[300px] w-full">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={dashboardData.trendData}>
+                                        <defs>
+                                            <linearGradient id="colorClicks" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3}/>
+                                                <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
+                                        <XAxis 
+                                            dataKey="name" 
+                                            axisLine={false} 
+                                            tickLine={false} 
+                                            tick={{ fill: '#ffffff30', fontSize: 10, fontWeight: 'bold' }} 
+                                            dy={10}
+                                        />
+                                        <YAxis 
+                                            axisLine={false} 
+                                            tickLine={false} 
+                                            tick={{ fill: '#ffffff30', fontSize: 10, fontWeight: 'bold' }} 
+                                        />
+                                        <Tooltip 
+                                            contentStyle={{ backgroundColor: '#111', border: '1px solid #ffffff10', borderRadius: '16px', fontSize: '12px' }}
+                                            itemStyle={{ color: '#3B82F6', fontWeight: '900' }}
+                                        />
+                                        <Area 
+                                            type="monotone" 
+                                            dataKey="clicks" 
+                                            stroke="#3B82F6" 
+                                            strokeWidth={4}
+                                            fillOpacity={1} 
+                                            fill="url(#colorClicks)" 
+                                            animationDuration={1500}
+                                        />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        {/* Traffic Sources Chart */}
+                        <div className="glass border-white/5 p-8 rounded-[2.5rem] flex flex-col">
+                            <h3 className="text-lg font-black italic tracking-tighter flex items-center gap-2 mb-8">
+                                <Globe className="w-5 h-5 text-green-500" /> FUENTES DE TRÁFICO
+                            </h3>
+                            
+                            <div className="flex-1 flex flex-col justify-center">
+                                {dashboardData.sourceData.length > 0 ? (
+                                    <div className="space-y-6">
+                                        {dashboardData.sourceData.map((src, i) => (
+                                            <div key={i} className="space-y-2">
+                                                <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+                                                    <span className="flex items-center gap-2">
+                                                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: src.color }} />
+                                                        {src.name}
+                                                    </span>
+                                                    <span className="text-white/40">{Math.round((src.value / dashboardData.totalClicks) * 100)}%</span>
+                                                </div>
+                                                <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                                    <div 
+                                                        className="h-full rounded-full transition-all duration-1000"
+                                                        style={{ 
+                                                            width: `${(src.value / dashboardData.totalClicks) * 100}%`,
+                                                            backgroundColor: src.color 
+                                                        }}
+                                                    />
+                                                </div>
                                             </div>
-                                            <h4 className="text-xl font-black mb-2 tracking-tighter">{rec.title}</h4>
-                                            <p className="text-sm text-white/40 leading-relaxed font-bold">{rec.desc}</p>
-                                        </div>
-
-                                        <button 
-                                            onClick={() => applyAction(rec)}
-                                            className={`relative z-10 w-full py-4 text-xs font-black uppercase tracking-widest rounded-xl transition-all hover:scale-[1.02] active:scale-95 ${rec.type === 'FLASH' ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'bg-white text-black shadow-lg shadow-white/5'}`}
-                                        >
-                                            {rec.actionLabel}
-                                        </button>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                    <div className="mb-12 border-2 border-purple-500/30 bg-purple-500/10 rounded-[40px] p-8 md:p-12 relative overflow-hidden shadow-[0_0_100px_rgba(168,85,247,0.15)]">
-                        <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
-                            <BrainCircuit className="w-64 h-64" />
-                        </div>
-                        <div className="relative z-10 text-center md:text-left flex flex-col lg:flex-row items-center gap-12">
-                            <div className="flex-1">
-                                <div className="inline-flex items-center gap-2 px-4 py-2 bg-purple-500/20 border border-purple-500/30 rounded-full text-purple-400 text-xs font-black tracking-widest uppercase mb-6">
-                                    <Sparkles className="w-3 h-3" /> AI STRATEGIST CO-PILOT
-                                </div>
-                                <h2 className="text-4xl font-black text-white mb-4 tracking-tighter">SUGERENCIAS DE VENTA IA</h2>
-                                <p className="text-xl text-purple-200/50 max-w-2xl leading-relaxed font-medium">
-                                    Analizamos picos de tráfico en tiempo real para sugerirte <span className="text-white font-bold underline decoration-purple-500">ofertas relámpago</span>, <span className="text-white font-bold underline decoration-purple-500">configuración de combos</span> y el horario óptimo para lanzamientos.
-                                </p>
-                            </div>
-
-                            <button
-                                onClick={handleGetInsights}
-                                disabled={loadingInsights || history.length === 0}
-                                className="bg-white text-black hover:scale-105 active:scale-95 transition-all font-black px-12 py-6 rounded-3xl text-lg flex items-center gap-4 shadow-2xl disabled:opacity-40 disabled:grayscale group"
-                            >
-                                {loadingInsights ? <Loader2 className="w-6 h-6 animate-spin" /> : (
-                                    <>
-                                        GENERAR ESTRATEGIA
-                                        <Sparkles className="w-6 h-6 text-purple-600 group-hover:rotate-12 transition-transform" />
-                                    </>
+                                ) : (
+                                    <div className="flex-1 flex flex-col items-center justify-center text-center opacity-20">
+                                        <MapPin className="w-12 h-12 mb-4" />
+                                        <p className="text-[10px] font-black uppercase tracking-widest">Esperando primeras visitas...</p>
+                                    </div>
                                 )}
-                            </button>
+                            </div>
                         </div>
+                    </div>
 
-                        {smartInsights && (
-                            <div className="mt-12 bg-black/60 border border-white/10 rounded-[32px] p-8 md:p-10 backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-8">
-                                <div className="prose prose-invert prose-purple max-w-none 
-                                    text-lg leading-relaxed text-white/70
-                                    [&>h2]:text-purple-400 [&>h2]:text-2xl [&>h2]:font-black [&>h2]:mb-8 [&>h2]:mt-10 first:[&>h2]:mt-0
-                                    [&>ul]:space-y-6 [&>ul>li]:border-l-2 [&>ul>li]:border-purple-500/50 [&>ul>li]:pl-6
-                                    [&>strong]:text-white [&>strong]:font-black">
-                                    <div dangerouslySetInnerHTML={{
-                                        __html: smartInsights
-                                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                                            .replace(/\n\n/g, '<br/><br/>')
-                                            .replace(/## (.*?)\n/g, '<h2 class="font-black text-purple-400 mt-4 mb-2 uppercase tracking-tighter">$1</h2>')
-                                            .replace(/- (.*?)\n/g, '<li class="ml-4 mb-2">$1</li>')
-                                    }} />
-                                </div>
+                    {/* Winners Podium */}
+                    <div className="mb-16">
+                        <div className="flex items-center gap-3 mb-8">
+                            <Award className="w-6 h-6 text-yellow-500" />
+                            <h2 className="text-2xl font-black italic tracking-tighter uppercase">Ranking de Ganadores</h2>
+                        </div>
+                        
+                        {dashboardData.top3.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-end">
+                                {/* 2nd Place */}
+                                {dashboardData.top3[1] && (
+                                    <div className="order-2 md:order-1 flex flex-col items-center">
+                                        <div className="relative group transition-all duration-500 mb-6">
+                                            <div className="absolute -inset-2 bg-gradient-to-t from-gray-400/20 to-transparent blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            <img src={dashboardData.top3[1].asset_renderizado_url} className="w-32 h-32 md:w-40 md:h-40 object-cover rounded-[2rem] border-2 border-white/10 shadow-2xl relative z-10" />
+                                            <div className="absolute -bottom-3 -right-3 w-10 h-10 bg-gray-400 text-black font-black flex items-center justify-center rounded-xl shadow-xl z-20 text-lg italic">2</div>
+                                        </div>
+                                        <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[1].metadata_ia?.nombre_producto}</p>
+                                        <p className="text-xs font-bold text-white/30 uppercase tracking-widest">{dashboardData.top3[1].filtered_clicks.length} visitas</p>
+                                    </div>
+                                )}
+
+                                {/* 1st Place */}
+                                {dashboardData.top3[0] && (
+                                    <div className="order-1 md:order-2 flex flex-col items-center">
+                                        <div className="relative group transition-all duration-500 mb-8 scale-110">
+                                            <div className="absolute -inset-4 bg-gradient-to-t from-yellow-500/20 to-transparent blur-2xl opacity-100 transition-opacity" />
+                                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 animate-bounce">
+                                                <Award className="w-8 h-8 text-yellow-500 drop-shadow-[0_0_10px_rgba(234,179,8,0.5)]" />
+                                            </div>
+                                            <img src={dashboardData.top3[0].asset_renderizado_url} className="w-40 h-40 md:w-56 md:h-56 object-cover rounded-[2.5rem] border-4 border-yellow-500/30 shadow-[0_0_50px_rgba(234,179,8,0.2)] relative z-10" />
+                                            <div className="absolute -bottom-4 -right-4 w-12 h-12 bg-yellow-500 text-black font-black flex items-center justify-center rounded-2xl shadow-2xl z-20 text-xl italic">1</div>
+                                        </div>
+                                        <p className="text-lg font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[0].metadata_ia?.nombre_producto}</p>
+                                        <p className="text-xs font-bold text-yellow-500/60 uppercase tracking-widest">{dashboardData.top3[0].filtered_clicks.length} visitas estelares</p>
+                                    </div>
+                                )}
+
+                                {/* 3rd Place */}
+                                {dashboardData.top3[2] && (
+                                    <div className="order-3 flex flex-col items-center">
+                                        <div className="relative group transition-all duration-500 mb-6">
+                                            <img src={dashboardData.top3[2].asset_renderizado_url} className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-[1.5rem] border-2 border-white/10 shadow-xl relative z-10" />
+                                            <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-amber-700 text-white font-black flex items-center justify-center rounded-lg shadow-xl z-20 text-sm italic">3</div>
+                                        </div>
+                                        <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[2].metadata_ia?.nombre_producto}</p>
+                                        <p className="text-xs font-bold text-white/30 uppercase tracking-widest">{dashboardData.top3[2].filtered_clicks.length} visitas</p>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="py-20 glass border-white/5 border-dashed border-2 rounded-[3rem] text-center">
+                                <MousePointer2 className="w-12 h-12 text-white/10 mx-auto mb-4" />
+                                <p className="text-white/20 font-black uppercase tracking-widest text-[10px]">Sin actividad ganadora detectada aún</p>
                             </div>
                         )}
+                    </div>
+
+                    {/* AI Strategist Co-Pilot */}
+                    <div className="mb-12 border-2 border-blue-500/30 bg-blue-500/5 rounded-[3rem] p-8 md:p-16 relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-1000">
+                            <BrainCircuit className="w-64 h-64 text-blue-500" />
+                        </div>
+                        
+                        <div className="relative z-10">
+                            <div className="flex flex-col lg:flex-row items-center gap-12">
+                                <div className="flex-1 text-center lg:text-left">
+                                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500/20 border border-blue-500/30 rounded-full text-blue-400 text-xs font-black tracking-widest uppercase mb-6 shadow-lg shadow-blue-500/10">
+                                        <Sparkles className="w-3 h-3" /> AI STRATEGIST CO-PILOT
+                                    </div>
+                                    <h2 className="text-4xl md:text-5xl font-black text-white mb-6 italic tracking-tighter">TRANSFORMA DATOS EN VENTAS</h2>
+                                    <p className="text-xl text-white/40 max-w-2xl leading-relaxed font-semibold">
+                                        Nuestra IA analiza los picos de tráfico para darte el momento exacto donde un descuento o un video ad duplicaría tu conversión.
+                                    </p>
+                                </div>
+
+                                <button
+                                    onClick={handleGetInsights}
+                                    disabled={loadingInsights || history.length === 0}
+                                    className="bg-white text-black hover:bg-blue-500 hover:text-white hover:scale-105 active:scale-95 transition-all font-black px-12 py-6 rounded-[2rem] text-lg flex items-center gap-4 shadow-[0_20px_50px_rgba(255,255,255,0.1)] disabled:opacity-30 disabled:grayscale group"
+                                >
+                                    {loadingInsights ? <Loader2 className="w-6 h-6 animate-spin" /> : (
+                                        <>
+                                            REVELAR ESTRATEGIA
+                                            <Sparkles className="w-6 h-6 text-blue-600 group-hover:text-white transition-colors" />
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+
+                            {dashboardData.recommendations.length > 0 && !smartInsights && (
+                                <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-6 animate-in slide-in-from-bottom-8 duration-500">
+                                    {dashboardData.recommendations.map((rec, i) => (
+                                        <div key={i} className="glass p-8 rounded-[2rem] border-white/10 flex flex-col justify-between hover:border-blue-500/50 transition-colors">
+                                            <div>
+                                                <div className="p-3 bg-blue-500/10 w-fit rounded-2xl mb-6">
+                                                    <Info className="w-6 h-6 text-blue-400" />
+                                                </div>
+                                                <h4 className="text-xl font-black mb-3 italic tracking-tight">{rec.title}</h4>
+                                                <p className="text-white/40 text-sm font-bold leading-relaxed mb-8">{rec.desc}</p>
+                                            </div>
+                                            <button 
+                                                onClick={() => handleApplyAction(rec)}
+                                                className="w-full py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all"
+                                            >
+                                                {rec.actionLabel}
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {smartInsights && (
+                                <div className="mt-12 bg-black/60 border border-white/10 rounded-[3rem] p-8 md:p-12 backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-12 duration-700">
+                                    <div className="prose prose-invert max-w-none text-white/70">
+                                        <div dangerouslySetInnerHTML={{
+                                            __html: smartInsights
+                                                .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-black">$1</strong>')
+                                                .replace(/\n\n/g, '<br/><br/>')
+                                                .replace(/## (.*?)\n/g, '<h3 class="text-2xl font-black text-blue-400 mt-8 mb-4 uppercase tracking-tighter italic border-b border-blue-500/20 pb-2">$1</h3>')
+                                                .replace(/- (.*?)\n/g, '<li class="ml-4 mb-2 list-none flex gap-3 text-white/50 font-bold"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 mt-1.5" />$1</li>')
+                                        }} />
+                                    </div>
+                                    <button 
+                                        onClick={() => setSmartInsights(null)} 
+                                        className="mt-12 text-[10px] font-black text-white/20 hover:text-white uppercase tracking-[0.3em] transition-all"
+                                    >
+                                        CERRAR ANÁLISIS
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 

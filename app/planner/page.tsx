@@ -29,7 +29,7 @@ export default function AIPlanner() {
             }
 
             const { data: prof } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single();
-            const { data: inv } = await supabase.from("inventario_ia").select("*");
+            const { data: inv } = prof ? await supabase.from("inventario_ia").select("*").eq("negocio_id", prof.id) : { data: [] };
             
             // Load existing strategy from DB - This might fail if table not created yet
             const { data: strat, error: stratError } = await supabase

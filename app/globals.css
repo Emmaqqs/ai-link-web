@@ -124,3 +124,50 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10;
+  }
+  
+  .glass-dark {
+    @apply bg-black/40 backdrop-blur-2xl border border-white/10;
+  }
+
+  .premium-card {
+    @apply bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-md border border-white/10 shadow-2xl transition-all duration-300;
+  }
+
+  .premium-card:hover {
+    @apply border-white/20 bg-white/[0.08] -translate-y-1;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+  }
+
+  .gradient-border {
+    position: relative;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .gradient-border::before {
+    content: '';
+    position: absolute;
+    top: -1px; bottom: -1px;
+    left: -1px; right: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(to bottom right, rgba(255,255,255,0.2), transparent, rgba(255,255,255,0.05));
+  }
+
+  .animate-slow-fade {
+    animation: fade-in 1s ease-out;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
