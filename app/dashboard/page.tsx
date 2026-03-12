@@ -19,6 +19,7 @@ import { Product, inventoryService } from "@/lib/services/inventory";
 import { aiService } from "@/lib/services/ai";
 import { InfoBox } from "@/components/ui/InfoBox";
 import { PriceInput } from "@/components/ui/PriceInput";
+import { Sidebar } from "@/components/Sidebar";
 
 export default function Dashboard() {
     const router = useRouter();
@@ -284,69 +285,7 @@ export default function Dashboard() {
     // MAIN DASHBOARD VIEW
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
-
-            {/* Mobile Header - Only visible on small screens */}
-            <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
-                <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
-                        <Sparkles className="w-3 h-3 text-white" />
-                    </div>
-                    <span className="font-bold tracking-tight text-lg">AI-Link</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden">
-                        {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50 text-xs">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
-                    </div>
-                    <button onClick={handleLogout} className="p-2 text-white/50 hover:text-white">
-                        <LogOut className="w-5 h-5" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Desktop Sidebar - Hidden on mobile */}
-            <aside className="hidden md:flex w-64 border-r border-white/10 bg-black/50 backdrop-blur-xl p-6 flex-col sticky top-0 h-screen">
-                <div className="flex items-center gap-3 mb-12">
-                    <div className="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center">
-                        <Sparkles className="w-4 h-4 text-white" />
-                    </div>
-                    <span className="font-bold tracking-tight text-xl">AI-Link</span>
-                </div>
-
-                <nav className="flex-1 space-y-2">
-                    <Link href="/dashboard" className="w-full flex items-center gap-3 px-4 py-3 bg-white/10 rounded-xl text-white font-medium transition-colors">
-                        <LayoutDashboard className="w-5 h-5" />
-                        Nuevo Producto
-                    </Link>
-                    <Link href="/inventory" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <Package className="w-5 h-5" />
-                        Inventario
-                    </Link>
-                    <Link href="/metrics" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <BarChart className="w-5 h-5" />
-                        Métricas IA
-                    </Link>
-                    <Link href="/settings" className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/5 rounded-xl text-white/60 hover:text-white font-medium transition-colors">
-                        <SettingsIcon className="w-5 h-5" />
-                        Configuración
-                    </Link>
-                </nav>
-
-                <div className="mt-8 pt-8 border-t border-white/10">
-                    <div className="flex items-center gap-3 mb-6 font-medium">
-                        <div className="w-10 h-10 rounded-full bg-white/20 border border-white/10 flex items-center justify-center overflow-hidden flex-shrink-0">
-                            {profile?.logo_url ? <img src={profile.logo_url} className="w-full h-full object-cover" /> : <span className="font-bold text-white/50">{profile?.nombre_negocio?.charAt(0).toUpperCase()}</span>}
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-sm text-white truncate">{profile?.nombre_negocio}</p>
-                            <p className="text-xs text-white/40 truncate">{user?.email}</p>
-                        </div>
-                    </div>
-                    <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 text-white/50 hover:bg-white/5 rounded-xl transition-colors text-sm font-medium">
-                        <LogOut className="w-4 h-4" />
-                        Cerrar Sesión
-                    </button>
-                </div>
-            </aside>
+            <Sidebar profile={profile} user={user} />
 
             {/* Main Content Area */}
             <main className="flex-1 overflow-y-auto relative pb-24 md:pb-8">
@@ -354,10 +293,13 @@ export default function Dashboard() {
 
                 <div className="p-6 md:p-12 max-w-6xl mx-auto space-y-8 md:space-y-12 relative z-10">
 
-                    <header className="flex justify-between items-end mb-8">
-                        <div>
-                            <h1 className="text-3xl font-extrabold tracking-tight mb-2">Workspace Central</h1>
-                            <p className="text-white/50">Crea campañas rentables partiendo de una fotografía.</p>
+                    <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 mb-16">
+                        <div className="space-y-2">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-black uppercase tracking-widest text-purple-400 mb-2">
+                                <Sparkles className="w-3 h-3" /> Motor de Generación Neural
+                            </div>
+                            <h1 className="text-5xl font-black tracking-tighter italic uppercase">Workspace <span className="text-purple-500">Central</span></h1>
+                            <p className="text-white/40 font-medium max-w-lg">Crea campañas rentables y contenido de alto impacto partiendo de una simple fotografía.</p>
                         </div>
                     </header>
 

@@ -21,41 +21,40 @@ export default function Landing() {
         </div>
 
         {/* Hero Title */}
-        <h1 className="text-4xl sm:text-6xl md:text-8xl font-extrabold tracking-tight mb-8 leading-tight">
-          <span className="bg-clip-text text-transparent bg-gradient-to-br from-white via-white to-white/40">
-            Democratizamos el
-          </span>
-          <br />
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-indigo-400">
-            Marketing Profesional.
-          </span>
+        <h1 className="text-5xl sm:text-7xl md:text-[9rem] font-black tracking-tighter mb-12 leading-[0.8] italic uppercase">
+            <span className="text-white">Growth</span>
+            <br />
+            <span className="text-purple-600">Engineering.</span>
         </h1>
 
-        <p className="text-lg md:text-2xl text-white/50 max-w-2xl mb-12 animate-fade-in-up animation-delay-200">
-          Transforma cualquier fotografía analógica de tu producto en un ecosistema digital completo con Análisis con IA, Activos Publicitarios Dinámicos y Analíticas de Conversión.
+        <p className="text-lg md:text-2xl text-white/40 max-w-3xl mb-16 font-medium leading-relaxed">
+          Democratizamos el Marketing de alto rendimiento. Transforma cualquier fotografía en un ecosistema digital completo con <span className="text-white">Inteligencia Artificial Neural</span> y Analíticas de Conversión.
         </p>
 
         {/* Call to Action */}
-        <div className="flex flex-col sm:flex-row items-center gap-6 mb-24 animate-fade-in-up animation-delay-300">
-          <Link href="/login" className="w-full sm:w-auto px-10 py-5 rounded-2xl flex items-center justify-center gap-3 font-bold text-xl bg-white text-black hover:bg-gray-100 hover:scale-[1.02] transition-all duration-300 shadow-[0_0_50px_rgba(255,255,255,0.2)]">
-            Entrar a la Suite
-            <ArrowRight className="w-6 h-6" />
+        <div className="flex flex-col sm:flex-row items-center gap-8 mb-32">
+          <Link href="/login" className="group w-full sm:w-auto px-12 py-6 rounded-[2rem] flex items-center justify-center gap-4 font-black text-xl bg-white text-black hover:bg-purple-500 hover:text-white transition-all duration-500 hover:scale-105 active:scale-95 shadow-[0_20px_50px_rgba(255,255,255,0.1)]">
+            LANZAR MI MARCA
+            <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
           </Link>
-          <div className="text-white/40 text-sm italic">
-            * Cero costos de diseño. <br className="sm:hidden" /> Cero curvas de aprendizaje.
+          <div className="flex flex-col items-start gap-1">
+            <div className="flex -space-x-3">
+                 {[1,2,3,4].map(i => <div key={i} className="w-8 h-8 rounded-full border-2 border-black bg-white/10" />)}
+            </div>
+            <p className="text-[10px] font-black text-white/30 uppercase tracking-widest">+500 NEGOCIOS ESCALANDO</p>
           </div>
         </div>
 
         {/* Platform Pillars */}
-        <div className="grid md:grid-cols-3 gap-6 w-full animate-fade-in-up animation-delay-400">
+        <div className="grid md:grid-cols-3 gap-8 w-full">
 
-          <div className="flex flex-col items-center md:items-start text-center md:text-left p-8 bg-white/[0.02] border border-white/5 rounded-3xl backdrop-blur-sm">
-            <div className="w-14 h-14 bg-purple-500/10 rounded-2xl flex items-center justify-center mb-6">
-              <Zap className="w-7 h-7 text-purple-400" />
+          <div className="premium-card p-10 flex flex-col items-center md:items-start text-center md:text-left">
+            <div className="w-16 h-16 bg-purple-500/10 rounded-3xl flex items-center justify-center mb-8 border border-purple-500/20">
+              <Zap className="w-8 h-8 text-purple-400" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-3">AI Copilot</h3>
-            <p className="text-white/50 leading-relaxed">
-              Google Gemini 2.5 analiza la foto, extrae metadatos y redacta el copy persuasivo mediante arquitectura asíncrona experta.
+            <h3 className="text-2xl font-black text-white mb-4 italic uppercase tracking-tighter">AI Copilot</h3>
+            <p className="text-white/40 leading-relaxed font-medium">
+              Análisis neural profundo que extrae metadatos y redacta copy persuasivo de nivel experto de forma instantánea.
             </p>
           </div>
 

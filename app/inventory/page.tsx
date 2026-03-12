@@ -132,20 +132,26 @@ export default function Inventory() {
             <Sidebar profile={profile} user={user} />
 
             <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
-                <div className="max-w-7xl mx-auto">
-                    <header className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 mb-12">
-                        <div>
-                            <h1 className="text-4xl font-black tracking-tighter mb-2">MI INVENTARIO</h1>
-                            <p className="text-white/40 font-medium">Gestiona tus productos y genera activos de marketing con IA.</p>
+                {/* Background Decor */}
+                <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-purple-500/5 blur-[120px] pointer-events-none" />
+                
+                <div className="max-w-7xl mx-auto relative z-10">
+                    <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8 mb-16">
+                        <div className="space-y-2">
+                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-black uppercase tracking-widest text-purple-400 mb-2">
+                                <PackageSearch className="w-3 h-3" /> Sistema de Gestión de Activos
+                            </div>
+                            <h1 className="text-5xl font-black tracking-tighter italic uppercase text-white">Mi <span className="text-purple-500">Inventario</span></h1>
+                            <p className="text-white/40 font-medium max-w-lg">Gestiona tus productos, analiza el rendimiento y lanza campañas publicitarias con un click.</p>
                         </div>
-                        <div className="flex flex-wrap gap-3">
+                        <div className="flex flex-wrap gap-4 w-full lg:w-auto">
                             {history.length > 0 && (
                                 <button
                                     onClick={handleSelectAll}
-                                    className={`px-6 py-3 rounded-2xl text-xs font-black tracking-widest uppercase transition-all border ${
+                                    className={`flex-1 lg:flex-none px-8 py-4 rounded-2xl text-[10px] font-black tracking-[0.2em] uppercase transition-all border ${
                                         selectedForPrint.length === history.length
-                                            ? 'bg-purple-600 border-purple-500 text-white'
-                                            : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/60'
+                                            ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_30px_rgba(168,85,247,0.3)]'
+                                            : 'glass hover:bg-white/10 border-white/10 text-white/60'
                                     }`}
                                 >
                                     {selectedForPrint.length === history.length ? 'DESELECCIONAR' : 'SELECCIONAR TODO'}
@@ -157,7 +163,7 @@ export default function Inventory() {
                                     navigator.clipboard.writeText(url);
                                     toast.success("¡Link de Catálogo Copiado!");
                                 }}
-                                className="bg-white text-black px-6 py-3 rounded-2xl text-xs font-black tracking-widest uppercase hover:bg-gray-200 transition-all shadow-xl shadow-white/5"
+                                className="flex-1 lg:flex-none bg-white text-black px-8 py-4 rounded-2xl text-[10px] font-black tracking-[0.2em] uppercase hover:bg-gray-100 hover:scale-105 active:scale-95 transition-all shadow-[0_20px_40px_rgba(255,255,255,0.1)]"
                             >
                                 LINK TIENDA BIO
                             </button>
