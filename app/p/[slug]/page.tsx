@@ -45,6 +45,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
     }
 
     const currentPrice = isFlashSaleActive ? product.metadata_ia.flash_sale_price : product.precio_original;
+    const brandColor = product.metadata_ia?.brand_color || '#A855F7'; // Base color
 
     // Build WhatsApp pre-filled message
     const urlBase = process.env.NEXT_PUBLIC_SITE_URL || 'https://tu-sitio.com';
@@ -52,9 +53,24 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
     const whatsappUrl = `https://wa.me/${businessInfo.whatsapp_contacto}?text=${message}`;
 
     return (
-        <div className="min-h-screen bg-black text-white font-sans flex flex-col items-center py-0 md:py-12">
+        <div 
+            className="min-h-screen bg-black text-white font-sans flex flex-col items-center py-0 md:py-12 selection:bg-brand/30"
+            style={{ 
+                '--brand-color': brandColor,
+                '--brand-bg': `${brandColor}10`, // 10% opacity
+                '--brand-border': `${brandColor}30`, // 20% opacity
+            } as any}
+        >
+            {/* Background Decor */}
+            <div className="fixed inset-0 pointer-events-none opacity-30">
+                <div 
+                    className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full blur-[120px]"
+                    style={{ backgroundColor: brandColor }}
+                />
+            </div>
+
             {/* Dynamic Cover / Cloudinary Render */}
-            <div className={`w-full max-w-md bg-white/[0.02] border-x md:border md:rounded-3xl overflow-hidden shadow-2xl relative ${isFlashSaleActive ? 'border-red-500 shadow-red-500/10' : 'border-white/10'}`}>
+            <div className={`w-full max-w-md bg-white/[0.02] backdrop-blur-3xl border-x md:border md:rounded-3xl overflow-hidden shadow-2xl relative ${isFlashSaleActive ? 'border-red-500 shadow-red-500/10' : 'border-white/10'}`}>
                 <div className={`w-full aspect-[4/5] relative bg-black ${isFlashSaleActive ? 'border-b-4 border-red-500' : 'border-b border-white/10'}`}>
                     {isFlashSaleActive && (
                         <div className="absolute top-4 left-4 z-10 bg-red-600 text-white font-black text-3xl px-4 py-2 rounded-xl shadow-2xl transform -rotate-2">
@@ -77,13 +93,20 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                                 ${product.precio_original}
                             </span>
                         )}
-                        <span className="text-3xl font-extrabold tracking-tighter text-white">
+                        <span className="text-3xl font-extrabold tracking-tighter text-white" style={{ borderBottom: `2px solid ${brandColor}` }}>
                             ${currentPrice}
                         </span>
                     </div>
 
                     <div className="flex flex-col gap-3 mb-6">
-                        <div className="flex items-center gap-2 text-purple-400 bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 rounded-full w-fit">
+                        <div 
+                            className="flex items-center gap-2 px-3 py-1.5 rounded-full w-fit border"
+                            style={{ 
+                                backgroundColor: 'var(--brand-bg)',
+                                borderColor: 'var(--brand-border)',
+                                color: brandColor
+                            }}
+                        >
                             <Sparkles className="w-4 h-4" />
                             <span className="text-xs font-bold tracking-widest uppercase">Escáner de IA AI-Link</span>
                         </div>
@@ -103,9 +126,9 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                         "{product.copy_generado}"
                     </h1>
 
-                    <div className="space-y-4 mb-8 text-sm text-white/50 bg-black/40 p-5 rounded-2xl border border-white/5">
+                    <div className="space-y-4 mb-8 text-sm text-white/50 bg-black/40 backdrop-blur-md p-5 rounded-2xl border border-white/5">
                         <div className="flex items-center gap-3">
-                            <CheckCircle className="w-5 h-5 text-green-400" />
+                            <CheckCircle className="w-5 h-5" style={{ color: brandColor }} />
                             <span>Producto oficial de <strong className="text-white">{businessInfo.nombre_negocio}</strong></span>
                         </div>
                         <div className="flex items-center gap-3">
@@ -134,7 +157,12 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                                 href={`https://www.google.com/maps/search/?api=1&query=${businessInfo.latitude},${businessInfo.longitude}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-full bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-purple-500/20 transition-colors"
+                                className="w-full bg-white/5 text-white/70 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 transition-all font-bold"
+                                style={{ 
+                                    backgroundColor: 'var(--brand-bg)',
+                                    borderColor: 'var(--brand-border)',
+                                    color: brandColor
+                                }}
                             >
                                 <Navigation className="w-4 h-4" />
                                 ¿Cómo llegar? Ubicación

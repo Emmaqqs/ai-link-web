@@ -1,6 +1,7 @@
 export interface AnalysisResult {
   description: string;
   inferredName: string;
+  colorHex: string;
   cloudinaryUrl: string;
 }
 
@@ -24,6 +25,7 @@ export const aiService = {
     return {
       description: json.description,
       inferredName: json.inferredName,
+      colorHex: json.colorHex,
       cloudinaryUrl: json.cloudinaryUrl,
     };
   }

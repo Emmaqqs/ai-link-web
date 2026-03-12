@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 
 import { Teleprompter } from "@/components/Teleprompter";
+import { SocialPreview } from "@/components/SocialPreview";
 
 interface InventoryItemProps {
   item: Product;
@@ -48,6 +49,7 @@ export function InventoryItem({
   const [generatingScript, setGeneratingScript] = useState(false);
   const [generatedScript, setGeneratedScript] = useState<string | null>(null);
   const [showTeleprompter, setShowTeleprompter] = useState(false);
+  const [showSocialPreview, setShowSocialPreview] = useState(false);
 
   // Flash Sale
   const [showFlashConfig, setShowFlashConfig] = useState(false);
@@ -304,6 +306,13 @@ export function InventoryItem({
                     <span className="text-[10px] font-black text-white/30 uppercase tracking-widest">#{item.landing_page_slug}</span>
                     <div className="w-1 h-1 rounded-full bg-white/10" />
                     <span className="text-[10px] font-black text-purple-400/60 uppercase tracking-widest">AI RENDERED</span>
+                    {item.metadata_ia?.brand_color && (
+                        <div 
+                          className="w-2.5 h-2.5 rounded-full shadow-sm"
+                          style={{ backgroundColor: item.metadata_ia.brand_color }} 
+                          title={`Color detectado: ${item.metadata_ia.brand_color}`}
+                        />
+                    )}
                 </div>
             </div>
             <div className="flex flex-col gap-1.5">
@@ -481,7 +490,10 @@ export function InventoryItem({
                             ))}
                         </div>
                         <p className="text-xs text-white/70 whitespace-pre-wrap leading-relaxed mb-6 font-medium italic">"{generatedOptionsPost[activePostIndex]?.text}"</p>
-                        <button onClick={() => { navigator.clipboard.writeText(generatedOptionsPost[activePostIndex].text); toast.success("Copiado"); }} className="w-full bg-white text-black font-black text-[10px] py-4 rounded-2xl uppercase tracking-widest hover:bg-gray-200 transition-colors">COPIAR POST</button>
+                        <div className="flex gap-3">
+                            <button onClick={() => { navigator.clipboard.writeText(generatedOptionsPost[activePostIndex].text); toast.success("Copiado"); }} className="flex-1 bg-white/10 text-white font-black text-[10px] py-4 rounded-2xl border border-white/10 uppercase tracking-widest hover:bg-white/20 transition-colors">COPIAR TEXTO</button>
+                            <button onClick={() => setShowSocialPreview(true)} className="flex-1 bg-white text-black font-black text-[10px] py-4 rounded-2xl uppercase tracking-widest hover:bg-gray-200 transition-colors">VISTA PREVIA</button>
+                        </div>
                     </div>
                   )}
                   {generatedOptionsScript.length > 0 && (
@@ -511,6 +523,16 @@ export function InventoryItem({
         <Teleprompter 
           script={generatedOptionsScript[activeScriptIndex].text} 
           onClose={() => setShowTeleprompter(false)} 
+        />
+      )}
+
+      {showSocialPreview && generatedOptionsPost[activePostIndex] && (
+        <SocialPreview
+          businessName={profile?.nombre_negocio || "Mi Negocio"}
+          businessLogo={profile?.logo_url}
+          productImage={item.asset_renderizado_url}
+          postText={generatedOptionsPost[activePostIndex].text}
+          onClose={() => setShowSocialPreview(false)}
         />
       )}
     </div>

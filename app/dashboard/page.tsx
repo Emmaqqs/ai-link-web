@@ -180,7 +180,10 @@ export default function Dashboard() {
                 copy_generado: finalDescription,
                 asset_renderizado_url: analysis.cloudinaryUrl,
                 landing_page_slug: randomSlug,
-                metadata_ia: { nombre_producto: finalProductName },
+                metadata_ia: { 
+                    nombre_producto: finalProductName,
+                    brand_color: analysis.colorHex
+                },
                 estado: 'completado'
             });
             // Add to product history immediately

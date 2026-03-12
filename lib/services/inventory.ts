@@ -14,6 +14,7 @@ export interface Product {
     flash_sale_price?: number;
     flash_sale_discount?: number;
     flash_sale_expires_at?: string;
+    brand_color?: string;
   };
   estado: string;
   created_at: string;
