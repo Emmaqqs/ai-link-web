@@ -19,7 +19,7 @@ export function PriceInput({ label, className, ...props }: PriceInputProps) {
         <input
           {...props}
           className={cn(
-            "w-full bg-black/50 border border-white/10 rounded-xl py-4 pl-8 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500",
+            "w-full bg-black/50 border border-white/10 rounded-xl py-4 pl-8 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-brand font-bold",
             className
           )}
         />

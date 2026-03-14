@@ -83,8 +83,8 @@ export function Teleprompter({ script, onClose }: TeleprompterProps) {
         </div>
         
         {/* Progress Bar (Visual indicator for focus) */}
-        <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-purple-500/50 pointer-events-none" />
-        <div className="absolute top-[48%] left-10 text-[10px] font-black text-purple-400 uppercase tracking-widest italic">Mirar Aquí</div>
+        <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-brand/50 pointer-events-none" />
+        <div className="absolute top-[48%] left-10 text-[10px] font-black text-brand uppercase tracking-widest italic">Mirar Aquí</div>
       </div>
 
       {/* Controls */}
@@ -98,7 +98,7 @@ export function Teleprompter({ script, onClose }: TeleprompterProps) {
               max="90" 
               value={scrollSpeed} 
               onChange={(e) => setScrollSpeed(parseInt(e.target.value))}
-              className="w-32 accent-purple-500"
+              className="w-32 accent-brand"
             />
           </div>
 
@@ -117,7 +117,7 @@ export function Teleprompter({ script, onClose }: TeleprompterProps) {
             </button>
             <button 
               onClick={() => setShowCamera(!showCamera)} 
-              className={`p-4 rounded-full transition-all ${showCamera ? 'bg-purple-600 text-white' : 'bg-white/5 text-white/40'}`}
+              className={`p-4 rounded-full transition-all ${showCamera ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-white/5 text-white/40'}`}
             >
               {showCamera ? <Video className="w-6 h-6" /> : <VideoOff className="w-6 h-6" />}
             </button>

@@ -128,7 +128,7 @@ function BannerInner() {
         }
     };
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     if (!product) return <div className="p-10 text-white bg-black h-screen">Producto no encontrado.</div>;
 
     const currentPrice = product.metadata_ia?.flash_sale_active ? product.metadata_ia.flash_sale_price : product.precio_original;
@@ -137,26 +137,26 @@ function BannerInner() {
         <div className="min-h-screen bg-black text-white relative flex flex-col items-center overflow-hidden">
             {/* Background Mesh */}
             <div className="fixed inset-0 pointer-events-none z-0">
-                <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/20 blur-[150px] animate-pulse" />
-                <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/20 blur-[150px] animate-pulse" style={{ animationDelay: '2s' }} />
+                <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-brand/10 blur-[150px] animate-pulse" />
+                <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-marketing/5 blur-[150px] animate-pulse" style={{ animationDelay: '2s' }} />
             </div>
 
             <main className="relative z-10 w-full max-w-7xl mx-auto p-6 md:p-12 flex flex-col min-h-screen">
                 <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-16 gap-8">
                     <div className="space-y-4">
-                        <Link href="/inventory" className="inline-flex items-center gap-2 text-purple-400/60 hover:text-purple-400 transition-all text-[10px] font-black uppercase tracking-[0.3em] group bg-purple-500/5 px-4 py-2 rounded-full border border-purple-500/10">
+                        <Link href="/inventory" className="inline-flex items-center gap-2 text-brand hover:brightness-125 transition-all text-[10px] font-black uppercase tracking-[0.3em] group bg-brand/5 px-4 py-2 rounded-full border border-brand/10">
                             <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" /> Volver al Inventario
                         </Link>
                         <div>
-                            <h1 className="text-6xl font-black tracking-tighter italic uppercase leading-none">Creative <span className="text-purple-500">Studio</span></h1>
+                            <h1 className="text-6xl font-black tracking-tighter italic uppercase leading-none">Creative <span className="text-brand">Studio</span></h1>
                             <p className="text-white/30 text-xs font-bold uppercase tracking-widest mt-2 px-1">Diseño de activos de conversión para Social Ads.</p>
                         </div>
                     </div>
 
                     <div className="bg-white/5 backdrop-blur-3xl p-2 rounded-[2.5rem] flex gap-1 border border-white/10 shadow-2xl">
                         {[
-                            { id: 'modern', label: 'LUXE', color: 'bg-white text-black' },
-                            { id: 'minimal', label: 'ESSENTIAL', color: 'bg-indigo-600 text-white' },
+                            { id: 'modern', label: 'LUXE', color: 'bg-brand text-white shadow-xl shadow-brand/20' },
+                            { id: 'minimal', label: 'ESSENTIAL', color: 'bg-white text-black' },
                             { id: 'flash', label: 'BOLD', color: 'bg-red-600 text-white' }
                         ].map((s) => (
                             <button
@@ -178,8 +178,8 @@ function BannerInner() {
                             <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
                             
                             <div className={`w-full max-w-[420px] aspect-[4/5] rounded-[2.5rem] overflow-hidden relative shadow-2xl transition-all duration-700 bg-black ${
-                                style === 'modern' ? 'shadow-purple-500/20' :
-                                style === 'minimal' ? 'shadow-white/10' : 'shadow-red-500/20'
+                                style === 'modern' ? 'shadow-brand/30 border-brand/20' :
+                                style === 'minimal' ? 'shadow-white/10' : 'shadow-red-500/30 border-red-500/20'
                             }`}>
                                 <div ref={canvasRef} className="w-full h-full relative flex flex-col bg-black overflow-hidden font-sans select-none">
                                     {/* STYLE: LUXE (Advanced Dark) */}
@@ -188,7 +188,7 @@ function BannerInner() {
                                             <div className="absolute inset-0 bg-[#050505]">
                                                 <img src={product.asset_renderizado_url} crossOrigin="anonymous" className="absolute inset-0 w-full h-full object-cover opacity-80 mix-blend-luminosity scale-110" />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/60 to-transparent"></div>
-                                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(168,85,247,0.15),transparent)]"></div>
+                                                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,77,0,0.15),transparent)]"></div>
                                             </div>
 
                                             <div className="relative h-full flex flex-col p-10">
@@ -201,7 +201,7 @@ function BannerInner() {
 
                                                 <div className="space-y-8">
                                                     <div className="space-y-2">
-                                                        <div className="h-1 w-12 bg-purple-500 rounded-full"></div>
+                                                        <div className="h-1 w-12 bg-brand rounded-full"></div>
                                                         <h2 className="text-5xl font-black text-white leading-none tracking-tighter uppercase italic drop-shadow-2xl">
                                                             {editedName || "PRODUCT"}
                                                         </h2>
@@ -318,7 +318,7 @@ function BannerInner() {
                             
                             <div className="relative space-y-8">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-1.5 h-6 bg-purple-500 rounded-full"></div>
+                                    <div className="w-1.5 h-6 bg-brand rounded-full"></div>
                                     <h3 className="text-xl font-black tracking-tighter uppercase italic">Configuración</h3>
                                 </div>
                                 
@@ -329,7 +329,7 @@ function BannerInner() {
                                             type="text"
                                             value={editedName}
                                             onChange={(e) => setEditedName(e.target.value)}
-                                            className="w-full bg-white/5 p-6 rounded-[1.5rem] border border-white/10 text-xl font-black text-white focus:outline-none focus:border-purple-500/50 transition-all placeholder:text-white/10"
+                                            className="w-full bg-white/5 p-6 rounded-[1.5rem] border border-white/10 text-xl font-black text-white focus:outline-none focus:border-brand/50 transition-all placeholder:text-white/10"
                                             placeholder="Introduce el nombre"
                                         />
                                     </div>
@@ -371,18 +371,18 @@ function BannerInner() {
                             <button
                                 onClick={handleSaveAsProduct}
                                 disabled={downloading || saving}
-                                className="col-span-1 sm:col-span-2 bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white font-black py-7 rounded-[2rem] flex items-center justify-center gap-4 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 text-[10px] uppercase tracking-[0.2em] shadow-[0_20px_40px_rgba(124,58,237,0.3)] border border-purple-400/20"
+                                className="col-span-1 sm:col-span-2 marketing-button-primary py-7 text-xl"
                             >
                                 {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                                Guardar en Inventario IA
+                                GUARDAR EN INVENTARIO IA
                             </button>
                         </div>
 
-                        <div className="p-10 bg-indigo-600/5 border border-indigo-500/20 rounded-[3rem] relative overflow-hidden group">
-                            <div className="absolute -right-4 -top-4 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-1000" />
+                        <div className="p-10 bg-brand/5 border border-brand/20 rounded-[3rem] relative overflow-hidden group">
+                            <div className="absolute -right-4 -top-4 w-32 h-32 bg-brand/10 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-1000" />
                             <div className="relative">
-                                <h4 className="text-[10px] font-black text-indigo-400 mb-6 flex items-center gap-2 uppercase tracking-[0.3em]"><Zap className="w-4 h-4 fill-indigo-400" /> Studio Intelligence</h4>
-                                <p className="text-sm text-indigo-100/40 leading-relaxed italic font-medium">
+                                <h4 className="text-[10px] font-black text-brand mb-6 flex items-center gap-2 uppercase tracking-[0.3em]"><Zap className="w-4 h-4 fill-brand" /> Studio Intelligence</h4>
+                                <p className="text-sm text-brand-100/40 leading-relaxed italic font-medium">
                                     "Los formatos de <strong className="text-white font-black">4:5</strong> tienen un 30% más de tasa de clic en Instagram. El estilo <strong className="text-white font-black italic">Luxe</strong> es ideal para destacar la calidad percibida de tus productos premium."
                                 </p>
                             </div>
@@ -396,7 +396,7 @@ function BannerInner() {
 
 export default function BannerGenerator() {
     return (
-        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>}>
+        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
             <BannerInner />
         </Suspense>
     );

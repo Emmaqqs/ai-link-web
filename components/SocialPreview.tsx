@@ -128,9 +128,9 @@ export function SocialPreview({ businessName, businessLogo, productImage, postTe
         {/* Close Button */}
         <button 
           onClick={onClose}
-          className="w-full py-5 bg-white text-black font-black uppercase tracking-widest rounded-2xl hover:bg-gray-200 transition-colors shadow-2xl"
+          className="marketing-button-secondary w-full py-5 text-sm"
         >
-          Cerrar Vista Previa
+          CERRAR VISTA PREVIA
         </button>
       </div>
     </div>

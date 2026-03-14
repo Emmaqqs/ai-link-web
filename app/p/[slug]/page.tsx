@@ -1,8 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
+import { Metadata } from "next";
 import { MessageCircle, Sparkles, CheckCircle, ShieldCheck, Store, Timer, Navigation } from "lucide-react";
 import BuyButton from "./BuyButton";
 import FlashSaleCountdown from "./FlashSaleCountdown";
+import SocialProof from "./SocialProof";
+import AIChatbot from "./AIChatbot";
 
 // Server-side admin client to bypass RLS for public storefront views
 const supabaseAdmin = createClient(
@@ -10,29 +13,59 @@ const supabaseAdmin = createClient(
     process.env.SUPABASE_SERVICE_ROLE_KEY || ""
 );
 
-export default async function ProductLandingPage({ params }: { params: { slug: string } }) {
-
-    // Wait for params in NextJS 15+ 
-    // params might be a promise depending on nextjs version, let's await it to be safe.
-    const resolvedParams = await Promise.resolve(params);
-    const slug = resolvedParams.slug;
-
-    const { data: product, error } = await supabaseAdmin
+async function getProduct(slug: string) {
+    const { data: product } = await supabaseAdmin
         .from("inventario_ia")
         .select(`
-      *,
-      perfiles_negocio (
-        nombre_negocio,
-        whatsapp_contacto,
-        ubicacion,
-        latitude,
-        longitude
-      )
-    `)
+          *,
+          perfiles_negocio (
+            nombre_negocio,
+            whatsapp_contacto,
+            ubicacion,
+            latitude,
+            longitude
+          )
+        `)
         .eq("landing_page_slug", slug)
         .single();
+    return product;
+}
 
-    if (error || !product) return notFound();
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+    const resolvedParams = await Promise.resolve(params);
+    const product = await getProduct(resolvedParams.slug);
+
+    if (!product) return { title: "Producto No Encontrado" };
+
+    const name = product.metadata_ia?.nombre_producto || "Producto Nuevo";
+    const price = product.precio_original;
+    const business = product.perfiles_negocio?.nombre_negocio || "AI-Link";
+
+    return {
+        title: `${name} | ${business}`,
+        description: product.copy_generado || `Mira este producto increíble en ${business}.`,
+        openGraph: {
+            title: `${name} - $${price}`,
+            description: product.copy_generado,
+            images: [product.asset_renderizado_url],
+            type: 'website',
+        },
+        twitter: {
+            card: 'summary_large_image',
+            title: name,
+            description: product.copy_generado,
+            images: [product.asset_renderizado_url],
+        }
+    };
+}
+
+export default async function ProductLandingPage({ params }: { params: { slug: string } }) {
+
+    const resolvedParams = await Promise.resolve(params);
+    const slug = resolvedParams.slug;
+    const product = await getProduct(slug);
+
+    if (!product) return notFound();
 
     const businessInfo = product.perfiles_negocio;
 
@@ -48,7 +81,6 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
     const brandColor = product.metadata_ia?.brand_color || '#A855F7'; // Base color
 
     // Build WhatsApp pre-filled message
-    const urlBase = process.env.NEXT_PUBLIC_SITE_URL || 'https://tu-sitio.com';
     const message = `Hola de ${businessInfo.nombre_negocio}, estoy interesado en este producto que vi en su catálogo O2O.%0A%0A*Ref:* ${slug.toUpperCase()}%0A*Precio:* $${currentPrice}`;
     const whatsappUrl = `https://wa.me/${businessInfo.whatsapp_contacto}?text=${message}`;
 
@@ -126,13 +158,15 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                         "{product.copy_generado}"
                     </h1>
 
-                    <div className="space-y-4 mb-8 text-sm text-white/50 bg-black/40 backdrop-blur-md p-5 rounded-2xl border border-white/5">
+                    <SocialProof />
+
+                    <div className="space-y-4 my-8 text-sm text-white/50 bg-black/40 backdrop-blur-md p-5 rounded-2xl border border-white/5">
                         <div className="flex items-center gap-3">
                             <CheckCircle className="w-5 h-5" style={{ color: brandColor }} />
                             <span>Producto oficial de <strong className="text-white">{businessInfo.nombre_negocio}</strong></span>
                         </div>
                         <div className="flex items-center gap-3">
-                            <ShieldCheck className="w-5 h-5 text-blue-400" />
+                            <ShieldCheck className="w-5 h-5 text-marketing" />
                             <span>Compra segura y directa al vendedor</span>
                         </div>
                     </div>
@@ -176,6 +210,12 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                     Generado automáticamente por AI-Link Marketing Suite
                 </div>
             </div>
+
+            <AIChatbot 
+                productName={product.metadata_ia?.nombre_producto || "Producto"} 
+                metadata={product.metadata_ia} 
+                brandColor={brandColor}
+            />
         </div>
     );
 }

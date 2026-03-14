@@ -35,14 +35,14 @@ export default async function StorePage({ params }: { params: { id: string } }) 
             <div className="bg-black/80 backdrop-blur-xl border-b border-white/10 sticky top-0 z-50">
                 <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-xl shadow-lg border border-white/20 overflow-hidden">
+                        <div className="w-16 h-16 rounded-full bg-brand flex items-center justify-center text-white font-bold text-2xl shadow-xl border-4 border-white shadow-brand/20 overflow-hidden relative z-10">
                             {business.logo_url ? <img src={business.logo_url} className="w-full h-full object-cover" /> : business.nombre_negocio.charAt(0).toUpperCase()}
                         </div>
                         <div>
                             <h1 className="font-bold text-xl leading-tight">{business.nombre_negocio}</h1>
                             <div className="flex flex-col gap-0.5">
-                                <p className="text-xs text-white/50 flex items-center gap-1">
-                                    <Sparkles className="w-3 h-3 text-purple-400" />
+                                <p className="text-xs text-brand flex items-center gap-1 font-black uppercase tracking-widest italic">
+                                    <Sparkles className="w-3 h-3" />
                                     Catálogo Digital
                                 </p>
                                 {business.ubicacion && (
@@ -59,11 +59,11 @@ export default async function StorePage({ params }: { params: { id: string } }) 
                             href={`https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition-colors group flex items-center gap-2"
+                            className="p-3 bg-brand/10 hover:bg-brand/20 border border-brand/20 rounded-2xl transition-all group flex items-center gap-2 shadow-lg shadow-brand/10"
                             title="Ver ubicación en Google Maps"
                         >
-                            <Navigation className="w-4 h-4 text-purple-400 group-hover:scale-110 transition-transform" />
-                            <span className="text-xs font-bold hidden sm:inline">¿Cómo llegar?</span>
+                            <Navigation className="w-4 h-4 text-brand group-hover:scale-110 transition-transform" />
+                            <span className="text-xs font-black uppercase tracking-widest text-brand hidden sm:inline">¿Cómo llegar?</span>
                         </a>
                     )}
                 </div>
@@ -83,7 +83,7 @@ export default async function StorePage({ params }: { params: { id: string } }) 
                             const currentPrice = isFlashSaleActive ? product.metadata_ia.flash_sale_price : product.precio_original;
 
                             return (
-                                <Link href={`/p/${product.landing_page_slug}`} key={product.id} className={`group bg-white/5 rounded-2xl overflow-hidden shadow-lg border hover:-translate-y-1 transition-all duration-300 flex flex-col ${isFlashSaleActive ? 'border-red-500/50 hover:shadow-red-500/20' : 'border-white/10 hover:border-purple-500/50 hover:shadow-purple-500/20'}`}>
+                                <Link href={`/p/${product.landing_page_slug}`} key={product.id} className={`group bg-white/5 rounded-2xl overflow-hidden shadow-lg border hover:-translate-y-2 transition-all duration-300 flex flex-col ${isFlashSaleActive ? 'border-red-500/50 hover:shadow-red-500/30' : 'border-white/10 hover:border-brand/50 hover:shadow-brand/20'}`}>
                                     <div className={`relative w-full aspect-[4/5] bg-black ${isFlashSaleActive ? 'border-b-2 border-red-500' : ''}`}>
                                         {isFlashSaleActive && (
                                             <div className="absolute top-2 left-2 z-10 bg-red-600/90 backdrop-blur-sm text-white font-black text-xs md:text-sm px-2 py-1 rounded-md shadow-lg transform -rotate-2 border border-red-400">

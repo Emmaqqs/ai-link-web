@@ -123,7 +123,7 @@ export default function Inventory() {
     }
 
     if (loadingInitial) {
-        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     }
 
     return (
@@ -133,16 +133,16 @@ export default function Inventory() {
 
             <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
                 {/* Background Decor */}
-                <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-purple-500/5 blur-[120px] pointer-events-none" />
+                <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-brand/5 blur-[120px] pointer-events-none" />
                 
                 <div className="max-w-7xl mx-auto relative z-10">
                     <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8 mb-16">
-                        <div className="space-y-2">
-                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-black uppercase tracking-widest text-purple-400 mb-2">
-                                <PackageSearch className="w-3 h-3" /> Sistema de Gestión de Activos
+                        <div className="space-y-4">
+                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
+                                <Sparkles className="w-3 h-3" /> Catálogo Inteligente
                             </div>
-                            <h1 className="text-5xl font-black tracking-tighter italic uppercase text-white">Mi <span className="text-purple-500">Inventario</span></h1>
-                            <p className="text-white/40 font-medium max-w-lg">Gestiona tus productos, analiza el rendimiento y lanza campañas publicitarias con un click.</p>
+                            <h1 className="text-5xl md:text-7xl font-black tracking-tighter italic uppercase text-white">Mi <span className="text-brand">Inventario IA</span></h1>
+                            <p className="text-white/40 font-medium max-w-lg">Gestiona tus productos, edita el contenido generado y monitorea el rendimiento de tus landings.</p>
                         </div>
                         <div className="flex flex-wrap gap-4 w-full lg:w-auto">
                             {history.length > 0 && (
@@ -150,8 +150,8 @@ export default function Inventory() {
                                     onClick={handleSelectAll}
                                     className={`flex-1 lg:flex-none px-8 py-4 rounded-2xl text-[10px] font-black tracking-[0.2em] uppercase transition-all border ${
                                         selectedForPrint.length === history.length
-                                            ? 'bg-purple-600 border-purple-500 text-white shadow-[0_0_30px_rgba(168,85,247,0.3)]'
-                                            : 'glass hover:bg-white/10 border-white/10 text-white/60'
+                                            ? 'bg-brand border-brand text-white shadow-xl shadow-brand/30'
+                                            : 'bg-white/5 border-white/10 text-white/40 hover:bg-white/10'
                                     }`}
                                 >
                                     {selectedForPrint.length === history.length ? 'DESELECCIONAR' : 'SELECCIONAR TODO'}
@@ -193,7 +193,7 @@ export default function Inventory() {
                             <p className="text-white/40 font-bold tracking-tight">PÁRAMO DE PRODUCTOS</p>
                             <button 
                                 onClick={() => router.push("/dashboard")}
-                                className="text-purple-400 font-black text-xs uppercase tracking-widest mt-4 hover:text-purple-300 transition-colors"
+                                className="text-brand font-black text-xs uppercase tracking-widest mt-4 hover:brightness-125 transition-all"
                             >
                                 INICIAR PRIMERA CREACIÓN →
                             </button>
@@ -218,7 +218,7 @@ export default function Inventory() {
                         {selectedForPrint.length >= 2 && (
                             <button 
                                 onClick={() => window.open(`/combo?ids=${selectedForPrint.join(',')}`, "_blank")}
-                                className="bg-pink-600 hover:bg-pink-500 text-white font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2"
+                                className="bg-marketing text-black font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 shadow-lg shadow-marketing/20"
                             >
                                 <ImagePlus className="w-4 h-4" /> COMBO IA
                             </button>
@@ -226,7 +226,7 @@ export default function Inventory() {
                         <button 
                             onClick={handleExportZip} 
                             disabled={isExportingZip}
-                            className="bg-blue-600 hover:bg-blue-500 text-white font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 disabled:opacity-50"
+                            className="bg-brand hover:brightness-110 text-white font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 disabled:opacity-50 shadow-lg shadow-brand/20"
                         >
                             {isExportingZip ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PACK SOCIAL
                         </button>

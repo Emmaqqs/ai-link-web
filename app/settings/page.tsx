@@ -147,7 +147,7 @@ export default function Settings() {
     };
 
     if (loadingInitial) {
-        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     }
 
     return (
@@ -163,8 +163,8 @@ export default function Settings() {
                     </header>
 
                     <form onSubmit={handleSave} className="space-y-8">
-                        <InfoBox className="space-y-8 border-purple-500/20">
-                            <h2 className="text-2xl font-black italic tracking-widest text-purple-400 flex items-center gap-3">
+                        <InfoBox className="space-y-8 border-brand/20">
+                            <h2 className="text-2xl font-black italic tracking-widest text-brand flex items-center gap-3">
                                 <Sparkles className="w-6 h-6" /> IDENTIDAD VISUAL
                             </h2>
 
@@ -193,7 +193,7 @@ export default function Settings() {
                                     )}
                                     {isUploading && (
                                         <div className="absolute inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-10 rounded-[32px]">
-                                            <Loader2 className="w-10 h-10 animate-spin text-purple-500" />
+                                            <Loader2 className="w-10 h-10 animate-spin text-brand" />
                                         </div>
                                     )}
                                 </div>
@@ -201,17 +201,17 @@ export default function Settings() {
                                 <div className="space-y-6">
                                     <div>
                                         <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Nombre Negocio</label>
-                                        <input value={businessName} onChange={e => setBusinessName(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-purple-500 font-bold" />
+                                        <input value={businessName} onChange={e => setBusinessName(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none" />
                                     </div>
                                     <div>
                                         <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">WhatsApp Contacto</label>
-                                        <input value={whatsapp} onChange={e => setWhatsapp(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-purple-500 font-bold" />
+                                        <input value={whatsapp} onChange={e => setWhatsapp(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none" />
                                     </div>
                                     <div>
                                         <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Ubicación</label>
                                         <div className="relative">
                                             <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-                                            <input value={location} onChange={e => setLocation(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-white focus:ring-2 focus:ring-purple-500 font-bold" />
+                                            <input value={location} onChange={e => setLocation(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none" />
                                         </div>
                                     </div>
                                     <div className="flex gap-4">
@@ -223,8 +223,8 @@ export default function Settings() {
                             </div>
                         </InfoBox>
 
-                        <InfoBox className="space-y-6 border-blue-500/20">
-                            <h2 className="text-2xl font-black italic tracking-widest text-blue-400 flex items-center gap-3">
+                        <InfoBox className="space-y-6 border-brand/20">
+                            <h2 className="text-2xl font-black italic tracking-widest text-brand flex items-center gap-3">
                                 <BrainCircuit className="w-6 h-6" /> CEREBRO ESTRATÉGICO
                             </h2>
                             <p className="text-sm text-white/40 leading-relaxed font-medium">
@@ -233,14 +233,14 @@ export default function Settings() {
                             
                             <div className="space-y-4">
                                 <div>
-                                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block italic underline text-blue-300">Target Persona (Cliente Ideal)</label>
+                                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block italic underline text-brand/60">Target Persona (Cliente Ideal)</label>
                                     <input 
                                         value={iaContext.split(' | ')[1] || ""}
                                         onChange={e => {
                                             const parts = iaContext.split(' | ');
                                             setIaContext(`${parts[0] || ""} | ${e.target.value}`);
                                         }}
-                                        className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-blue-500 font-bold"
+                                        className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none"
                                         placeholder="Ej: Madres jóvenes interesadas en yoga..."
                                     />
                                 </div>
@@ -253,7 +253,7 @@ export default function Settings() {
                                             const parts = iaContext.split(' | ');
                                             setIaContext(`${e.target.value} | ${parts[1] || ""}`);
                                         }}
-                                        className="w-full bg-black/60 border border-white/10 rounded-3xl p-8 text-white h-48 focus:ring-2 focus:ring-blue-500 resize-none font-medium leading-loose"
+                                        className="w-full bg-black/60 border border-white/10 rounded-3xl p-8 text-white h-48 focus:ring-2 focus:ring-brand resize-none font-medium leading-loose outline-none"
                                         placeholder="Describe qué hace único a tu negocio..."
                                     />
                                 </div>
@@ -264,7 +264,7 @@ export default function Settings() {
                             <button
                                 type="submit"
                                 disabled={isSaving}
-                                className="bg-white text-black font-black px-12 py-6 rounded-3xl text-xl hover:scale-105 active:scale-95 transition-all shadow-[0_0_50px_rgba(255,255,255,0.15)] flex items-center gap-4 disabled:opacity-50"
+                                className="marketing-button-primary px-12 py-6 text-xl"
                             >
                                 {isSaving ? <Loader2 className="w-6 h-6 animate-spin" /> : <><Save className="w-6 h-6" /> GUARDAR TODO</>}
                             </button>

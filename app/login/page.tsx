@@ -51,14 +51,14 @@ export default function Login() {
 
             {/* Background Gradients */}
             <div className="absolute inset-0 pointer-events-none z-0">
-                <div className="absolute top-[20%] left-[10%] w-[50%] h-[50%] rounded-full bg-purple-900/20 blur-[120px]" />
-                <div className="absolute bottom-[20%] right-[10%] w-[50%] h-[50%] rounded-full bg-indigo-900/20 blur-[120px]" />
+                <div className="absolute top-[20%] left-[10%] w-[50%] h-[50%] rounded-full bg-brand/20 blur-[120px]" />
+                <div className="absolute bottom-[20%] right-[10%] w-[50%] h-[50%] rounded-full bg-marketing/10 blur-[120px]" />
             </div>
 
             <div className="relative z-10 w-full max-w-md p-8 bg-white/[0.02] border border-white/10 rounded-3xl backdrop-blur-md shadow-2xl">
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-purple-500/10 border border-purple-500/20 mb-4">
-                        <Sparkles className="w-6 h-6 text-purple-400" />
+                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-brand/10 border border-brand/20 mb-6 shadow-2xl shadow-brand/20 rotate-3">
+                        <Sparkles className="w-8 h-8 text-brand" />
                     </div>
                     <h2 className="text-3xl font-bold tracking-tight text-white mb-2">Bienvenido</h2>
                     <p className="text-white/50 text-sm">
@@ -74,7 +74,7 @@ export default function Login() {
                             required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all placeholder:text-white/20"
+                            className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all placeholder:text-white/20 font-bold"
                             placeholder="tu@negocio.com"
                         />
                     </div>
@@ -85,7 +85,7 @@ export default function Login() {
                             required
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all placeholder:text-white/20"
+                            className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all placeholder:text-white/20 font-bold"
                             placeholder="••••••••"
                         />
                     </div>
@@ -99,14 +99,14 @@ export default function Login() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-3.5 rounded-xl flex items-center justify-center gap-2 font-semibold text-lg bg-white text-black hover:bg-gray-100 hover:scale-[1.02] transition-all duration-300 shadow-[0_0_40px_rgba(255,255,255,0.15)] disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="marketing-button-primary w-full py-4 text-xl"
                     >
                         {loading ? (
                             <Loader2 className="w-6 h-6 animate-spin" />
                         ) : (
                             <>
-                                {isSignUp ? "Crear Cuenta" : "Acceder al Sistema"}
-                                <ArrowRight className="w-5 h-5" />
+                                {isSignUp ? "CREAR CUENTA" : "ACCEDER AL SISTEMA"}
+                                <ArrowRight className="w-6 h-6" />
                             </>
                         )}
                     </button>
