@@ -13,6 +13,120 @@ import { MobileHeader } from "@/components/MobileHeader";
 import { MobileNavbar } from "@/components/MobileNavbar";
 import { InfoBox } from "@/components/ui/InfoBox";
 
+const DAY_LABELS: Record<string, string> = {
+    mon: "Lunes",
+    tue: "Martes",
+    wed: "Miércoles",
+    thu: "Jueves",
+    fri: "Viernes",
+    sat: "Sábado",
+    sun: "Domingo",
+};
+const DAY_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+function ScheduleEditor({
+    schedule,
+    onChange,
+}: {
+    schedule: Record<string, { open: string; close: string } | null>;
+    onChange: (s: Record<string, { open: string; close: string } | null>) => void;
+}) {
+    const copyMonToWeekdays = () => {
+        const mon = schedule.mon;
+        if (!mon) { return; }
+        const next = { ...schedule };
+        ["tue", "wed", "thu", "fri"].forEach(d => { next[d] = { ...mon }; });
+        onChange(next);
+        toast.success("Horario del Lunes copiado a Martes–Viernes");
+    };
+
+    const setTime = (day: string, field: "open" | "close", value: string) => {
+        onChange({ ...schedule, [day]: { ...(schedule[day] ?? { open: "09:00", close: "18:00" }), [field]: value } });
+    };
+
+    const toggleDay = (day: string) => {
+        onChange({ ...schedule, [day]: schedule[day] ? null : { open: "09:00", close: "18:00" } });
+    };
+
+    return (
+        <div className="space-y-3">
+            <div className="flex items-center justify-between">
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest">Horarios de Atención</label>
+                <button
+                    type="button"
+                    onClick={copyMonToWeekdays}
+                    className="text-[9px] font-black text-brand uppercase tracking-tighter border border-brand/20 px-3 py-1.5 rounded-lg hover:bg-brand/10 transition-colors"
+                >
+                    Copiar Lunes a Semana
+                </button>
+            </div>
+
+            <div className="space-y-2">
+                {DAY_ORDER.map(day => {
+                    const slot = schedule[day];
+                    const isOpen = !!slot;
+                    return (
+                        <div
+                            key={day}
+                            className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border transition-all ${
+                                isOpen ? "bg-white/5 border-white/10" : "bg-transparent border-white/5"
+                            }`}
+                        >
+                            {/* Day label */}
+                            <span className={`text-xs font-black uppercase tracking-wider w-20 shrink-0 ${isOpen ? "text-white" : "text-white/30"}`}>
+                                {DAY_LABELS[day]}
+                            </span>
+
+                            {isOpen ? (
+                                <>
+                                    {/* Time pickers */}
+                                    <div className="flex items-center gap-2 flex-1">
+                                        <input
+                                            type="time"
+                                            value={slot.open}
+                                            onChange={e => setTime(day, "open", e.target.value)}
+                                            style={{ colorScheme: "dark" }}
+                                            className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand transition-colors flex-1"
+                                        />
+                                        <span className="text-white/20 text-xs font-bold shrink-0">–</span>
+                                        <input
+                                            type="time"
+                                            value={slot.close}
+                                            onChange={e => setTime(day, "close", e.target.value)}
+                                            style={{ colorScheme: "dark" }}
+                                            className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand transition-colors flex-1"
+                                        />
+                                    </div>
+                                    {/* Close button */}
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleDay(day)}
+                                        className="shrink-0 text-[10px] font-black text-red-400 uppercase tracking-widest hover:text-red-300 transition-colors px-2 outline-none"
+                                    >
+                                        Cerrar
+                                    </button>
+                                </>
+                            ) : (
+                                <>
+                                    <span className="text-[10px] font-black text-white/20 uppercase tracking-widest flex-1">Cerrado</span>
+                                    {/* Open button */}
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleDay(day)}
+                                        className="shrink-0 text-[10px] font-black text-brand uppercase tracking-widest hover:text-brand/70 transition-colors px-2"
+                                    >
+                                        + Agregar horario
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
 export default function Settings() {
     const router = useRouter();
     const [user, setUser] = useState<any>(null);
@@ -29,6 +143,16 @@ export default function Settings() {
     const [longitude, setLongitude] = useState<string>("");
     const [iaContext, setIaContext] = useState("");
     const [logoUrl, setLogoUrl] = useState("");
+    const [slogan, setSlogan] = useState("");
+    const [schedule, setSchedule] = useState<any>({
+        mon: { open: "09:00", close: "18:00" },
+        tue: { open: "09:00", close: "18:00" },
+        wed: { open: "09:00", close: "18:00" },
+        thu: { open: "09:00", close: "18:00" },
+        fri: { open: "09:00", close: "18:00" },
+        sat: { open: "10:00", close: "14:00" },
+        sun: null
+    });
     const [isUploading, setIsUploading] = useState(false);
     const [isGettingLocation, setIsGettingLocation] = useState(false);
 
@@ -64,6 +188,8 @@ export default function Settings() {
                 if (data.latitude && data.longitude) setMapCoords(`${data.latitude}, ${data.longitude}`);
                 setIaContext(data.contexto_ia || "");
                 setLogoUrl(data.logo_url || "");
+                setSlogan(data.eslogan || "");
+                if (data.horarios_atencion) setSchedule(data.horarios_atencion);
             }
         } catch (err: any) {
             console.error(err);
@@ -109,7 +235,9 @@ export default function Settings() {
                     latitude: parseFloat(latitude) || null,
                     longitude: parseFloat(longitude) || null,
                     contexto_ia: iaContext,
-                    logo_url: logoUrl
+                    logo_url: logoUrl,
+                    eslogan: slogan,
+                    horarios_atencion: schedule
                 })
                 .eq("owner_id", user.id);
 
@@ -214,11 +342,39 @@ export default function Settings() {
                                             <input value={location} onChange={e => setLocation(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none" />
                                         </div>
                                     </div>
-                                    <div className="flex gap-4">
-                                        <button type="button" onClick={getCurrentLocation} className="flex-1 py-4 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all">
-                                            {isGettingLocation ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />} GPS ACTUAL
-                                        </button>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Latitud</label>
+                                            <input value={latitude} onChange={e => setLatitude(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white text-xs font-bold outline-none" placeholder="0.000" />
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Longitud</label>
+                                            <input value={longitude} onChange={e => setLongitude(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white text-xs font-bold outline-none" placeholder="0.000" />
+                                        </div>
                                     </div>
+                                    <div className="flex gap-4">
+                                        <button type="button" onClick={getCurrentLocation} className="flex-1 py-4 bg-brand/10 border border-brand/20 text-brand rounded-2xl flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-widest hover:bg-brand/20 transition-all">
+                                            {isGettingLocation ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />} OBTENER GPS EN VIVO
+                                        </button>
+                                     </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-6 pt-8 border-t border-white/5">
+                                <h3 className="text-xl font-black italic uppercase tracking-tighter text-white">Marketing & Horarios</h3>
+                                
+                                <div className="grid md:grid-cols-2 gap-8">
+                                    <div>
+                                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Eslogan / Frase de Marca</label>
+                                        <input 
+                                            value={slogan} 
+                                            onChange={e => setSlogan(e.target.value)} 
+                                            placeholder="Ej: Calidad que se nota"
+                                            className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none" 
+                                        />
+                                    </div>
+
+                                    <ScheduleEditor schedule={schedule} onChange={setSchedule} />
                                 </div>
                             </div>
                         </InfoBox>
@@ -233,7 +389,7 @@ export default function Settings() {
                             
                             <div className="space-y-4">
                                 <div>
-                                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block italic underline text-brand/60">Target Persona (Cliente Ideal)</label>
+                                    <label className="text-[10px] font-black text-brand/60 uppercase tracking-widest mb-2 block italic underline">Target Persona (Cliente Ideal)</label>
                                     <input 
                                         value={iaContext.split(' | ')[1] || ""}
                                         onChange={e => {

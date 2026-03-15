@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { MobileHeader } from "@/components/MobileHeader";
 import { MobileNavbar } from "@/components/MobileNavbar";
 import { Video, Play, Pause, RefreshCcw, Loader2, CheckCircle2, ArrowLeft, Plus, Download } from "lucide-react";
+import Image from "next/image";
 import { toast } from "sonner";
 import Link from "next/link";
 import { toCanvas } from "html-to-image";
@@ -13,6 +14,7 @@ import { toCanvas } from "html-to-image";
 export default function VideoCreator() {
     const videoRef = useRef<HTMLDivElement>(null);
     const [profile, setProfile] = useState<any>(null);
+    const [user, setUser] = useState<any>(null);
     const [inventory, setInventory] = useState<any[]>([]);
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [isPlaying, setIsPlaying] = useState(false);
@@ -142,6 +144,7 @@ export default function VideoCreator() {
             }
 
             // Fetch profile and inventory in parallel for speed
+            setUser(session.user);
             const { data: profData } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single();
             
             if (profData) {
@@ -184,7 +187,7 @@ export default function VideoCreator() {
 
     return (
         <div className={`min-h-screen bg-black text-white flex flex-col md:flex-row font-sans transition-all ${isStudioMode ? 'cursor-none' : ''}`}>
-            {!isStudioMode && <Sidebar profile={profile} user={null} />}
+            {!isStudioMode && <Sidebar profile={profile} user={user} />}
             
             <main className={`flex-1 p-4 md:p-12 overflow-y-auto mb-20 md:mb-0 transition-all ${isStudioMode ? 'flex items-center justify-center p-0' : ''}`}>
                 <div className={`max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 ${isStudioMode ? 'lg:grid-cols-1 max-w-none w-full' : ''}`}>
@@ -210,7 +213,7 @@ export default function VideoCreator() {
                                         onClick={() => toggleProduct(prod)}
                                         className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${isSelected ? 'border-brand scale-95 shadow-xl shadow-brand/40' : 'border-white/5 opacity-40 hover:opacity-100'}`}
                                     >
-                                        <img src={prod.imagen_original_url} className="w-full h-full object-cover" />
+                                        <Image src={prod.imagen_original_url} alt={prod.metadata_ia?.nombre_producto || "Producto"} fill className="object-cover" sizes="120px" />
                                         {isSelected && (
                                             <div className="absolute top-2 right-2 bg-brand rounded-full p-1 shadow-lg">
                                                 <CheckCircle2 className="w-3 h-3 text-white" />
@@ -249,10 +252,13 @@ export default function VideoCreator() {
                             {selectedProducts.length > 0 ? (
                                 <>
                                     <div className="absolute inset-0 transition-all duration-700 ease-in-out">
-                                        <img 
+                                        <Image
                                             key={selectedProducts[currentSlide]?.id}
-                                            src={selectedProducts[currentSlide]?.imagen_original_url} 
-                                            className="w-full h-full object-cover animate-in fade-in zoom-in duration-1000" 
+                                            src={selectedProducts[currentSlide]?.imagen_original_url}
+                                            alt={selectedProducts[currentSlide]?.metadata_ia?.nombre_producto || "Producto"}
+                                            fill
+                                            className="object-cover animate-in fade-in zoom-in duration-1000"
+                                            sizes="340px"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80" />
                                     </div>
@@ -275,7 +281,7 @@ export default function VideoCreator() {
                                     {/* Brand Logo Overlay */}
                                     {profile?.logo_url && (
                                         <div className="absolute top-6 left-6 w-12 h-12 rounded-full overflow-hidden border-2 border-white/20 shadow-2xl z-20 shadow-black">
-                                            <img src={profile.logo_url} className="w-full h-full object-cover" />
+                                            <Image src={profile.logo_url} alt="Logo" fill className="object-cover" sizes="48px" />
                                         </div>
                                     )}
 

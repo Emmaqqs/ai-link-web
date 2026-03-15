@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { MessageCircle, Sparkles, CheckCircle, ShieldCheck, Store, Timer, Navigation } from "lucide-react";
+import Image from "next/image";
 import BuyButton from "./BuyButton";
 import FlashSaleCountdown from "./FlashSaleCountdown";
 import SocialProof from "./SocialProof";
@@ -109,10 +110,13 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                             HOY -{product.metadata_ia.flash_sale_discount}%
                         </div>
                     )}
-                    <img
+                    <Image
                         src={product.asset_renderizado_url}
                         alt="Product Render"
-                        className="w-full h-full object-cover"
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 448px"
+                        priority
                     />
                 </div>
 

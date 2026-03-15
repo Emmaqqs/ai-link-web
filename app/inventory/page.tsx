@@ -24,6 +24,8 @@ export default function Inventory() {
     const [loadingInitial, setLoadingInitial] = useState(true);
     const [selectedForPrint, setSelectedForPrint] = useState<string[]>([]);
     const [isExportingZip, setIsExportingZip] = useState(false);
+    const [page, setPage] = useState(1);
+    const PAGE_SIZE = 12;
 
     const { 
         history, 
@@ -173,9 +175,10 @@ export default function Inventory() {
                     {loadingHistory ? (
                         <ProductGallerySkeleton />
                     ) : history.length > 0 ? (
+                        <>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {history.map((item) => (
-                                <InventoryItem 
+                            {history.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
+                                <InventoryItem
                                     key={item.id}
                                     item={item}
                                     profile={profile}
@@ -187,6 +190,28 @@ export default function Inventory() {
                                 />
                             ))}
                         </div>
+                        {history.length > PAGE_SIZE && (
+                            <div className="flex items-center justify-center gap-3 mt-12">
+                                <button
+                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                    disabled={page === 1}
+                                    className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
+                                >
+                                    ← Anterior
+                                </button>
+                                <span className="text-xs font-black text-white/30 uppercase tracking-widest">
+                                    {page} / {Math.ceil(history.length / PAGE_SIZE)}
+                                </span>
+                                <button
+                                    onClick={() => setPage(p => Math.min(Math.ceil(history.length / PAGE_SIZE), p + 1))}
+                                    disabled={page === Math.ceil(history.length / PAGE_SIZE)}
+                                    className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
+                                >
+                                    Siguiente →
+                                </button>
+                            </div>
+                        )}
+                        </>
                     ) : (
                         <div className="text-center py-32 bg-white/[0.02] rounded-[40px] border border-white/5 border-dashed">
                             <PackageSearch className="w-20 h-20 text-white/10 mx-auto mb-6" />

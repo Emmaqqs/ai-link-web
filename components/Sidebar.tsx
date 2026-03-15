@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  Sparkles, LayoutDashboard, Package, BarChart, 
-  Settings as SettingsIcon, LogOut, LayoutGrid, Calendar, BarChart3, Video 
+import {
+  Sparkles, LayoutDashboard, Package, BarChart,
+  Settings as SettingsIcon, LogOut, LayoutGrid, Calendar, BarChart3, Video, MessageCircle
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -30,6 +30,7 @@ export function Sidebar({ profile, user }: SidebarProps) {
     { href: "/planner", label: "Estrategia IA", icon: Calendar },
     { href: "/creator/video", label: "Video Ads", icon: Video },
     { href: "/metrics", label: "Métricas", icon: BarChart3 },
+    { href: "/leads", label: "Leads", icon: MessageCircle },
     { href: "/settings", label: "Configuración", icon: SettingsIcon },
   ];
 

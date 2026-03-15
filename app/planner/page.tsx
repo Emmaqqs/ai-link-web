@@ -11,6 +11,7 @@ import Link from "next/link";
 
 export default function AIPlanner() {
     const [profile, setProfile] = useState<any>(null);
+    const [user, setUser] = useState<any>(null);
     const [inventory, setInventory] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
@@ -28,6 +29,7 @@ export default function AIPlanner() {
                 return;
             }
 
+            setUser(session.user);
             const { data: prof } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single();
             const { data: inv } = prof ? await supabase.from("inventario_ia").select("*").eq("negocio_id", prof.id) : { data: [] };
             
@@ -54,6 +56,10 @@ export default function AIPlanner() {
         setGenerating(true);
         try {
             const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                toast.error("Debes iniciar sesión para generar un plan.");
+                return;
+            }
             const res = await fetch("/api/generate-plan", {
                 method: "POST",
                 body: JSON.stringify({
@@ -67,7 +73,7 @@ export default function AIPlanner() {
                 setPlan(data.plan);
                 // Save to DB
                 await supabase.from("estrategias_marketing").insert({
-                    owner_id: session?.user.id,
+                    owner_id: session.user.id,
                     plan_json: data.plan
                 });
                 toast.success("Estrategia guardada en la base de datos");
@@ -85,7 +91,7 @@ export default function AIPlanner() {
     return (
         <div className="min-h-screen bg-black text-white flex flex-col md:flex-row">
             <MobileHeader profile={profile} />
-            <Sidebar profile={profile} user={null} />
+            <Sidebar profile={profile} user={user} />
 
             <main className="flex-1 p-6 md:p-12 mb-20 md:mb-0 overflow-y-auto">
                 <div className="max-w-5xl mx-auto">

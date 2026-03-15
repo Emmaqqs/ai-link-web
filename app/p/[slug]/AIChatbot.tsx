@@ -1,18 +1,36 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Sparkles, Loader2, User, Bot } from "lucide-react";
+import { MessageCircle, X, Send, Sparkles, Loader2, Bot } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+interface ProductMetadata {
+    nombre_producto?: string;
+    flash_sale_active?: boolean;
+    flash_sale_price?: number;
+    flash_sale_discount?: number;
+    flash_sale_expires_at?: string;
+    brand_color?: string;
+    categoria?: string;
+    colors?: string[];
+    detected_colors?: string[];
+    descripcion?: string;
+}
+
+interface Message {
+    role: "user" | "bot";
+    content: string;
+}
 
 interface AIChatbotProps {
     productName: string;
-    metadata: any;
+    metadata: ProductMetadata;
     brandColor: string;
 }
 
 export default function AIChatbot({ productName, metadata, brandColor }: AIChatbotProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const [messages, setMessages] = useState<{ role: "user" | "bot"; content: string }[]>([]);
+    const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
     const [isTyping, setIsTyping] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -24,39 +42,38 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
     }, [messages, isTyping]);
 
     const handleSend = async () => {
-        if (!input.trim()) return;
-
         const userMsg = input.trim();
-        setMessages(prev => [...prev, { role: "user", content: userMsg }]);
+        if (!userMsg || isTyping) return;
+
+        const updatedMessages: Message[] = [...messages, { role: "user", content: userMsg }];
+        setMessages(updatedMessages);
         setInput("");
         setIsTyping(true);
 
-        // Simulate AI response based on metadata
-        setTimeout(() => {
-            let response = "";
-            const query = userMsg.toLowerCase();
+        try {
+            const res = await fetch("/api/chatbot", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    message: userMsg,
+                    productName,
+                    metadata,
+                    conversationHistory: messages,
+                }),
+            });
 
-            if (query.includes("hola") || query.includes("buen")) {
-                response = `¡Hola! Soy el asistente inteligente de este producto. ¿En qué puedo ayudarte con el ${productName}?`;
-            } else if (query.includes("color")) {
-                const colors = metadata?.colors || metadata?.detected_colors || ["el color que ves en la foto"];
-                response = `Este producto fue detectado por nuestra IA con los siguientes tonos predominantes: ${Array.isArray(colors) ? colors.join(", ") : colors}. Se ve increíble.`;
-            } else if (query.includes("precio")) {
-                response = `El precio actual es el que aparece en pantalla. ¡Es una excelente oportunidad!`;
-            } else if (query.includes("material") || query.includes("que es")) {
-                response = `Según mi análisis visual, este producto parece tener una calidad excepcional. Es ideal para lo que buscas.`;
-            } else {
-                response = `Esa es una buena pregunta sobre el ${productName}. Por ahora puedo confirmarte que es un producto verificado por nuestra plataforma de Growth Engineering.`;
-            }
-
-            setMessages(prev => [...prev, { role: "bot", content: response }]);
+            const data = await res.json();
+            const reply = data.reply || "Lo siento, no pude procesar tu consulta. Intenta contactar al vendedor por WhatsApp.";
+            setMessages([...updatedMessages, { role: "bot", content: reply }]);
+        } catch {
+            setMessages([...updatedMessages, { role: "bot", content: "Error de conexión. Por favor, contacta al vendedor directamente por WhatsApp." }]);
+        } finally {
             setIsTyping(false);
-        }, 1500);
+        }
     };
 
     return (
         <>
-            {/* Floating Toggle */}
             <motion.button
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -66,7 +83,7 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                 className="fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-2xl flex items-center justify-center z-50 transition-all border border-white/20 overflow-hidden"
                 style={{ backgroundColor: brandColor }}
             >
-                <div className="absolute inset-0 bg-gradient-to-tr from-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-tr from-black/20 to-transparent" />
                 <MessageCircle className="w-6 h-6 text-white relative z-10" />
             </motion.button>
 
@@ -79,7 +96,7 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                         className="fixed bottom-24 right-6 w-[350px] max-w-[calc(100vw-3rem)] h-[500px] max-h-[70vh] bg-[#0A0A0A] border border-white/10 rounded-[32px] shadow-2xl flex flex-col z-50 overflow-hidden backdrop-blur-xl"
                     >
                         {/* Header */}
-                        <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]" style={{ borderTop: `4px solid ${brandColor}` }}>
+                        <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/2" style={{ borderTop: `4px solid ${brandColor}` }}>
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-2xl flex items-center justify-center" style={{ backgroundColor: `${brandColor}20`, color: brandColor }}>
                                     <Sparkles className="w-5 h-5" />
@@ -106,9 +123,9 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                                     <p className="text-sm text-white/30">¡Hola! Estoy aquí para ayudarte con cualquier duda sobre este producto.</p>
                                     <div className="flex flex-wrap justify-center gap-2">
                                         {["¿Cuál es el precio?", "¿Qué colores tiene?", "¿Es seguro comprar?"].map(hint => (
-                                            <button 
+                                            <button
                                                 key={hint}
-                                                onClick={() => { setInput(hint); }}
+                                                onClick={() => setInput(hint)}
                                                 className="text-[10px] bg-white/5 hover:bg-white/10 text-white/60 px-3 py-2 rounded-full border border-white/5 transition-colors"
                                             >
                                                 {hint}
@@ -121,8 +138,8 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                             {messages.map((m, i) => (
                                 <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                                     <div className={`max-w-[80%] p-3 rounded-2xl text-sm ${
-                                        m.role === "user" 
-                                            ? "bg-white text-black font-medium" 
+                                        m.role === "user"
+                                            ? "bg-white text-black font-medium"
                                             : "bg-[#1A1A1A] text-white/90 border border-white/5"
                                     }`}>
                                         {m.content}
@@ -142,8 +159,8 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                         </div>
 
                         {/* Input */}
-                        <div className="p-4 bg-white/[0.02] border-t border-white/5">
-                            <form 
+                        <div className="p-4 bg-white/2 border-t border-white/5">
+                            <form
                                 onSubmit={(e) => { e.preventDefault(); handleSend(); }}
                                 className="relative flex items-center"
                             >
@@ -156,12 +173,13 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                                 />
                                 <button
                                     type="submit"
-                                    className="absolute right-2 p-2 bg-white text-black rounded-xl hover:scale-105 transition-transform"
+                                    disabled={isTyping || !input.trim()}
+                                    className="absolute right-2 p-2 bg-white text-black rounded-xl hover:scale-105 transition-transform disabled:opacity-40"
                                 >
-                                    <Send className="w-4 h-4" />
+                                    {isTyping ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                                 </button>
                             </form>
-                            <p className="text-[8px] text-center text-white/20 mt-3 uppercase tracking-widest font-bold">Powered by AI-Link Engine</p>
+                            <p className="text-[8px] text-center text-white/20 mt-3 uppercase tracking-widest font-bold">Powered by Gemini AI · AI-Link</p>
                         </div>
                     </motion.div>
                 )}

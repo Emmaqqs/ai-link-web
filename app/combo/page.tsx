@@ -34,7 +34,7 @@ function ComboInner() {
                 
                 if (prods && prods.length >= 2) {
                     setProducts(prods as Product[]);
-                    const getPrice = (p: Product) => p.metadata_ia?.flash_sale_active ? p.metadata_ia.flash_sale_price : p.precio_original;
+                    const getPrice = (p: Product) => p.metadata_ia?.flash_sale_active ? p.metadata_ia?.flash_sale_price ?? p.precio_original : p.precio_original;
                     const totalPrice = prods.reduce((sum, p) => sum + Number(getPrice(p)), 0);
                     setCustomPrice(totalPrice.toString());
 

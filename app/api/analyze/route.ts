@@ -5,6 +5,9 @@ const apiKey = process.env.GEMINI_API_KEY || '';
 const ai = new GoogleGenAI({ apiKey });
 
 export async function POST(req: Request) {
+    if (!process.env.GEMINI_API_KEY) {
+        return NextResponse.json({ error: 'GEMINI_API_KEY no está configurada en el servidor.' }, { status: 500 });
+    }
     try {
         const { imageUrl, price, productName, productDescription, businessContext } = await req.json();
 

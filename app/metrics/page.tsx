@@ -14,6 +14,7 @@ import {
   AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar
 } from "recharts";
 
+import Image from "next/image";
 import { useInventory } from "@/hooks/useInventory";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileHeader } from "@/components/MobileHeader";
@@ -30,6 +31,7 @@ export default function Metrics() {
     // Smart Insights (AI Insights)
     const [smartInsights, setSmartInsights] = useState<string | null>(null);
     const [loadingInsights, setLoadingInsights] = useState(false);
+    const [leadsCount, setLeadsCount] = useState(0);
 
     const { 
         history, 
@@ -65,7 +67,15 @@ export default function Metrics() {
                 .eq("owner_id", userId)
                 .single();
 
-            if (data) setProfile(data);
+            if (data) {
+                setProfile(data);
+                // Contar leads reales para la métrica de conversión
+                const { count } = await supabase
+                    .from("leads")
+                    .select("*", { count: "exact", head: true })
+                    .eq("negocio_id", data.id);
+                setLeadsCount(count ?? 0);
+            }
         } catch (err: any) {
             console.error(err);
         } finally {
@@ -254,10 +264,10 @@ export default function Metrics() {
                             </div>
                         </InfoBox>
                         <InfoBox className="border-marketing/10 hover:border-marketing/30 transition-colors">
-                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Conversión Est.</p>
+                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Leads Recibidos</p>
                             <div className="flex items-end gap-3">
-                                <span className="text-5xl font-black italic tracking-tighter text-white">~{Math.round(dashboardData.totalClicks * 0.05)}</span>
-                                <span className="text-[10px] font-black text-marketing mb-2 uppercase tracking-widest">Interacciones</span>
+                                <span className="text-5xl font-black italic tracking-tighter text-white">{leadsCount}</span>
+                                <span className="text-[10px] font-black text-marketing mb-2 uppercase tracking-widest">Contactos</span>
                             </div>
                         </InfoBox>
                     </div>
@@ -367,7 +377,7 @@ export default function Metrics() {
                                     <div className="order-2 md:order-1 flex flex-col items-center">
                                         <div className="relative group transition-all duration-500 mb-6">
                                             <div className="absolute -inset-2 bg-gradient-to-t from-gray-400/20 to-transparent blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                                            <img src={dashboardData.top3[1].asset_renderizado_url} className="w-32 h-32 md:w-40 md:h-40 object-cover rounded-[2rem] border-2 border-white/10 shadow-2xl relative z-10" />
+                                            <Image src={dashboardData.top3[1].asset_renderizado_url} alt={dashboardData.top3[1].metadata_ia?.nombre_producto || "Producto"} width={160} height={160} className="w-32 h-32 md:w-40 md:h-40 object-cover rounded-[2rem] border-2 border-white/10 shadow-2xl relative z-10" />
                                             <div className="absolute -bottom-3 -right-3 w-10 h-10 bg-gray-400 text-black font-black flex items-center justify-center rounded-xl shadow-xl z-20 text-lg italic">2</div>
                                         </div>
                                         <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[1].metadata_ia?.nombre_producto}</p>
@@ -383,7 +393,7 @@ export default function Metrics() {
                                             <div className="absolute -top-6 left-1/2 -translate-x-1/2 animate-bounce">
                                                 <Award className="w-8 h-8 text-yellow-500 drop-shadow-[0_0_10px_rgba(234,179,8,0.5)]" />
                                             </div>
-                                            <img src={dashboardData.top3[0].asset_renderizado_url} className="w-40 h-40 md:w-56 md:h-56 object-cover rounded-[2.5rem] border-4 border-yellow-500/30 shadow-[0_0_50px_rgba(234,179,8,0.2)] relative z-10" />
+                                            <Image src={dashboardData.top3[0].asset_renderizado_url} alt={dashboardData.top3[0].metadata_ia?.nombre_producto || "Producto"} width={224} height={224} className="w-40 h-40 md:w-56 md:h-56 object-cover rounded-[2.5rem] border-4 border-yellow-500/30 shadow-[0_0_50px_rgba(234,179,8,0.2)] relative z-10" />
                                             <div className="absolute -bottom-4 -right-4 w-12 h-12 bg-yellow-500 text-black font-black flex items-center justify-center rounded-2xl shadow-2xl z-20 text-xl italic">1</div>
                                         </div>
                                         <p className="text-lg font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[0].metadata_ia?.nombre_producto}</p>
@@ -395,7 +405,7 @@ export default function Metrics() {
                                 {dashboardData.top3[2] && (
                                     <div className="order-3 flex flex-col items-center">
                                         <div className="relative group transition-all duration-500 mb-6">
-                                            <img src={dashboardData.top3[2].asset_renderizado_url} className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-[1.5rem] border-2 border-white/10 shadow-xl relative z-10" />
+                                            <Image src={dashboardData.top3[2].asset_renderizado_url} alt={dashboardData.top3[2].metadata_ia?.nombre_producto || "Producto"} width={128} height={128} className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-[1.5rem] border-2 border-white/10 shadow-xl relative z-10" />
                                             <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-amber-700 text-white font-black flex items-center justify-center rounded-lg shadow-xl z-20 text-sm italic">3</div>
                                         </div>
                                         <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[2].metadata_ia?.nombre_producto}</p>

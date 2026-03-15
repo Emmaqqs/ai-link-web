@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
 import { inventoryService, Product } from "@/lib/services/inventory";
 
 export function useInventory(negocioId?: string) {
@@ -18,6 +19,27 @@ export function useInventory(negocioId?: string) {
       setLoading(false);
     }
   }, [negocioId]);
+
+  // Realtime: re-fetch when inventory changes for this negocio
+  useEffect(() => {
+    if (!negocioId) return;
+
+    const channel = supabase
+      .channel(`inventory-${negocioId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "inventario_ia", filter: `negocio_id=eq.${negocioId}` },
+        () => { fetchHistory(); }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "metricas_clicks" },
+        () => { fetchHistory(); }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [negocioId, fetchHistory]);
 
   const addProduct = useCallback((product: Product) => {
     setHistory((prev) => [product, ...prev]);
@@ -57,14 +79,17 @@ export function useInventory(negocioId?: string) {
   }, [history]);
 
   const handleFlashSale = useCallback(async (id: string, discount: string, duration: string) => {
+    setLoading(true);
     try {
       const updatedData = await inventoryService.handleFlashSale(id, discount, duration);
-      setHistory((prev) => 
+      setHistory((prev) =>
         prev.map((item) => (item.id === id ? { ...item, metadata_ia: updatedData.metadata_ia } : item))
       );
       return updatedData;
     } catch (err: any) {
       throw err;
+    } finally {
+      setLoading(false);
     }
   }, []);
 
