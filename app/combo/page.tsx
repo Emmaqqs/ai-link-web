@@ -34,7 +34,7 @@ function ComboInner() {
                 
                 if (prods && prods.length >= 2) {
                     setProducts(prods as Product[]);
-                    const getPrice = (p: Product) => p.metadata_ia?.flash_sale_active ? p.metadata_ia.flash_sale_price : p.precio_original;
+                    const getPrice = (p: Product) => p.metadata_ia?.flash_sale_active ? p.metadata_ia?.flash_sale_price ?? p.precio_original : p.precio_original;
                     const totalPrice = prods.reduce((sum, p) => sum + Number(getPrice(p)), 0);
                     setCustomPrice(totalPrice.toString());
 
@@ -151,7 +151,7 @@ function ComboInner() {
 
     const [style, setStyle] = useState('modern');
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     if (products.length < 2) return <div className="p-10 text-white bg-black h-screen">Selecciona al menos 2 productos para el combo.</div>;
 
     return (
@@ -165,7 +165,7 @@ function ComboInner() {
                 <div className="flex gap-2 bg-white/5 p-1 rounded-xl border border-white/10">
                     <button
                         onClick={() => setStyle('modern')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'modern' ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/40' : 'text-white/40 hover:text-white'}`}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'modern' ? 'bg-brand text-white shadow-lg shadow-brand/40' : 'text-white/40 hover:text-white'}`}
                     >
                         Moderno
                     </button>
@@ -177,7 +177,7 @@ function ComboInner() {
                     </button>
                     <button
                         onClick={() => setStyle('luxury')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'luxury' ? 'bg-amber-500 text-black' : 'text-white/40 hover:text-white'}`}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'luxury' ? 'bg-marketing text-black shadow-lg shadow-marketing/20' : 'text-white/40 hover:text-white'}`}
                     >
                         Luxury
                     </button>
@@ -185,7 +185,7 @@ function ComboInner() {
             </div>
 
             <div className="mb-8 text-center max-w-xl w-full">
-                <h1 className="text-2xl md:text-3xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">
+                <h1 className="text-2xl md:text-3xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-brand to-marketing">
                     Diseñador de Combos IA
                 </h1>
                 <InfoBox className="max-w-sm mx-auto p-4 flex flex-col items-start gap-4">
@@ -195,7 +195,7 @@ function ComboInner() {
                             type="text"
                             value={promoName}
                             onChange={e => setPromoName(e.target.value)}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all font-medium"
+                            className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:ring-2 focus:ring-brand transition-all font-medium"
                             placeholder="Ej. Promo Regreso a Clases"
                         />
                     </div>
@@ -204,8 +204,8 @@ function ComboInner() {
 
             {/* Canvas Container */}
             <div className={`w-full max-w-[500px] aspect-square rounded-[2.5rem] overflow-hidden shadow-2xl border-4 mb-8 relative ${
-                style === 'modern' ? 'border-purple-500/30' : 
-                style === 'grid' ? 'border-white/10' : 'border-amber-500/30'
+                style === 'modern' ? 'border-brand/30' : 
+                style === 'grid' ? 'border-white/10' : 'border-marketing/30'
             }`}>
 
                 <div
@@ -222,7 +222,7 @@ function ComboInner() {
                                 </div>
                             ))}
                             <div className="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none">
-                                <div className="bg-purple-600 text-white font-black text-4xl px-8 py-3 rounded-2xl shadow-2xl rotate-[-3deg] border-4 border-white mb-2">COMBO</div>
+                                <div className="bg-brand text-white font-black text-4xl px-8 py-3 rounded-2xl shadow-2xl rotate-[-3deg] border-4 border-white mb-2">COMBO</div>
                                 <div className="bg-black text-white font-bold text-lg px-4 py-1 rounded-full border border-white/20 tracking-tighter italic">"{promoName}"</div>
                             </div>
                         </>
@@ -248,19 +248,19 @@ function ComboInner() {
                             <div className="absolute inset-0 grid grid-cols-1 opacity-40">
                                 <img src={products[0].asset_renderizado_url} crossOrigin="anonymous" className="w-full h-full object-cover blur-sm" />
                             </div>
-                            <div className="absolute inset-4 border border-amber-500/50 rounded-3xl" />
+                            <div className="absolute inset-4 border border-marketing/50 rounded-3xl" />
                             <div className="absolute inset-0 flex flex-col items-center justify-center p-12 gap-6">
                                 <div className="flex gap-4">
                                     {products.slice(0, 2).map(p => (
-                                        <div key={p.id} className="w-32 h-44 rounded-2xl overflow-hidden border-2 border-amber-500/30 shadow-2xl transform rotate-[-5deg] first:rotate-[5deg]">
+                                        <div key={p.id} className="w-32 h-44 rounded-2xl overflow-hidden border-2 border-marketing/30 shadow-2xl transform rotate-[-5deg] first:rotate-[5deg]">
                                             <img src={p.asset_renderizado_url} crossOrigin="anonymous" className="w-full h-full object-cover" />
                                         </div>
                                     ))}
                                 </div>
                                 <div className="text-center">
-                                    <h2 className="text-amber-500 font-serif italic text-3xl mb-1">Exclusive Combo</h2>
-                                    <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-amber-500 to-transparent mb-4" />
-                                    <p className="text-[10px] text-amber-500/60 uppercase tracking-[0.4em] font-bold">{promoName}</p>
+                                    <h2 className="text-marketing font-serif italic text-3xl mb-1">Exclusive Combo</h2>
+                                    <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-marketing to-transparent mb-4" />
+                                    <p className="text-[10px] text-marketing/60 uppercase tracking-[0.4em] font-bold">{promoName}</p>
                                 </div>
                             </div>
                         </>
@@ -269,10 +269,10 @@ function ComboInner() {
                     {/* Pricing Overlay (Unified) */}
                     <div className="absolute bottom-8 w-full flex justify-center z-20 pointer-events-auto">
                         <div className={`px-8 py-4 rounded-[2rem] border-2 backdrop-blur-xl flex flex-col items-center shadow-2xl ${
-                            style === 'luxury' ? 'bg-black/80 border-amber-500/50' : 'bg-black/80 border-white/20'
+                            style === 'luxury' ? 'bg-black/80 border-marketing/50' : 'bg-black/80 border-white/20'
                         }`}>
-                            <span className={`text-[10px] font-black tracking-widest ${style === 'luxury' ? 'text-amber-500' : 'text-white/40'}`}>INVERSIÓN ESPECIAL</span>
-                            <div className={`flex items-center text-5xl font-black ${style === 'luxury' ? 'text-amber-500' : 'text-white'}`}>
+                            <span className={`text-[10px] font-black tracking-widest ${style === 'luxury' ? 'text-marketing' : 'text-white/40'}`}>INVERSIÓN ESPECIAL</span>
+                            <div className={`flex items-center text-5xl font-black ${style === 'luxury' ? 'text-marketing' : 'text-white'}`}>
                                 <span>$</span>
                                 <input
                                     type="number"
@@ -298,10 +298,10 @@ function ComboInner() {
                 <button
                     onClick={handleDownload}
                     disabled={downloading || saving}
-                    className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-8 rounded-full text-lg shadow-xl shadow-purple-500/20 transition-all hover:-translate-y-1 active:scale-95 flex items-center gap-3 disabled:opacity-50"
+                    className="marketing-button-primary py-4 px-8 text-lg"
                 >
                     {downloading && !saving ? <Loader2 className="w-6 h-6 animate-spin" /> : <Download className="w-6 h-6" />}
-                    Descargar JPG
+                    DESCARGAR JPG
                 </button>
                 <button
                     onClick={handleSaveAsProduct}
@@ -319,7 +319,7 @@ function ComboInner() {
 
 export default function ComboGenerator() {
     return (
-        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>}>
+        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
             <ComboInner />
         </Suspense>
     );

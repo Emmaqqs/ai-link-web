@@ -55,8 +55,8 @@ export default function PrintDisplay() {
                     <h1 className="text-xl font-bold text-slate-900">Modo de Impresión "Print-O2O"</h1>
                     <p className="text-slate-500 text-sm">Asegúrate de configurar tamaño Carta (Letter) y desactivar cabeceras/pies de página.</p>
                 </div>
-                <button onClick={() => window.print()} className="mt-4 md:mt-0 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-transform active:scale-95">
-                    Imprimir Código QR de Mesa
+                <button onClick={() => window.print()} className="mt-4 md:mt-0 marketing-button-primary py-3 px-8 text-sm">
+                    IMPRIMIR CÓDIGO QR
                 </button>
             </div>
 

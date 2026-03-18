@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 import { useInventory } from "@/hooks/useInventory";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductGallerySkeleton } from "@/components/ProductGallerySkeleton";
@@ -228,7 +229,7 @@ export default function Dashboard() {
     };
 
     if (loadingInitial) {
-        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     }
 
     // ONBOARDING VIEW
@@ -236,7 +237,7 @@ export default function Dashboard() {
         return (
             <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center relative overflow-hidden px-4">
                 <div className="absolute inset-0 pointer-events-none z-0">
-                    <div className="absolute top-[30%] left-[20%] w-[30%] h-[30%] rounded-full bg-purple-900/30 blur-[120px]" />
+                    <div className="absolute top-[30%] left-[20%] w-[30%] h-[30%] rounded-full bg-brand/10 blur-[120px]" />
                 </div>
 
                 <div className="relative z-10 w-full max-w-md p-8 bg-white/[0.02] border border-white/10 rounded-3xl backdrop-blur-md shadow-2xl">
@@ -255,7 +256,7 @@ export default function Dashboard() {
                                 required
                                 value={businessName}
                                 onChange={(e) => setBusinessName(e.target.value)}
-                                className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                                className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all font-bold"
                                 placeholder="Ej. Tienda Nexus"
                             />
                         </div>
@@ -266,17 +267,17 @@ export default function Dashboard() {
                                 required
                                 value={whatsapp}
                                 onChange={(e) => setWhatsapp(e.target.value)}
-                                className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                                className="w-full bg-black/50 border border-white/10 rounded-xl py-4 px-4 text-white focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all font-bold"
                                 placeholder="5500000000"
                             />
                         </div>
 
                         <button
                             type="submit"
-                            className="w-full py-4 rounded-xl flex items-center justify-center gap-2 font-semibold text-lg bg-white text-black hover:bg-gray-100 hover:scale-[1.02] transition-all shadow-[0_0_40px_rgba(255,255,255,0.15)]"
+                            className="marketing-button-primary w-full py-4 text-xl"
                         >
-                            Comenzar a Crear
-                            <ArrowRight className="w-5 h-5" />
+                            COMENZAR A CREAR
+                            <ArrowRight className="w-6 h-6" />
                         </button>
                     </form>
                 </div>
@@ -291,16 +292,16 @@ export default function Dashboard() {
 
             {/* Main Content Area */}
             <main className="flex-1 overflow-y-auto relative pb-24 md:pb-8">
-                <div className="absolute top-[-20%] left-[10%] w-[60%] h-[60%] rounded-full bg-purple-900/10 blur-[150px] pointer-events-none" />
+                <div className="absolute top-[-20%] left-[10%] w-[60%] h-[60%] rounded-full bg-brand/5 blur-[150px] pointer-events-none" />
 
                 <div className="p-6 md:p-12 max-w-6xl mx-auto space-y-8 md:space-y-12 relative z-10">
 
                     <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 mb-16">
                         <div className="space-y-2">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-black uppercase tracking-widest text-purple-400 mb-2">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
                                 <Sparkles className="w-3 h-3" /> Tu Asistente de Ventas
                             </div>
-                            <h1 className="text-5xl font-black tracking-tighter italic uppercase">Crear <span className="text-purple-500">Nuevo Producto</span></h1>
+                            <h1 className="text-5xl font-black tracking-tighter italic uppercase">Crear <span className="text-brand">Nuevo Producto</span></h1>
                             <p className="text-white/40 font-medium max-w-lg">Solo necesitas una foto. Nuestra IA se encarga de crear el anuncio, la página web y el guión de venta.</p>
                         </div>
                     </header>
@@ -312,10 +313,10 @@ export default function Dashboard() {
                             { step: "02", title: "IA Procesa", desc: "Analizamos el producto y creamos el contenido." },
                             { step: "03", title: "Lanza y Vende", desc: "Descarga tus anuncios y comparte el link." }
                         ].map((s, i) => (
-                            <div key={i} className="glass p-8 rounded-[2rem] border-white/5 relative overflow-hidden group">
-                                <div className="absolute -right-4 -top-4 text-8xl font-black text-white/[0.02] group-hover:text-purple-500/5 transition-colors">{s.step}</div>
+                            <div key={i} className="premium-card p-8 rounded-[2rem] border-white/5 relative overflow-hidden group">
+                                <div className="absolute -right-4 -top-4 text-8xl font-black text-white/[0.02] group-hover:text-brand/5 transition-colors">{s.step}</div>
                                 <div className="relative z-10">
-                                    <div className="text-purple-500 font-bold mb-2 tracking-widest text-xs">{s.step}</div>
+                                    <div className="text-brand font-bold mb-2 tracking-widest text-xs">{s.step}</div>
                                     <h3 className="text-xl font-black uppercase italic mb-2 tracking-tighter">{s.title}</h3>
                                     <p className="text-white/40 text-sm font-medium">{s.desc}</p>
                                 </div>
@@ -334,7 +335,7 @@ export default function Dashboard() {
                                     onChange={handleFileChange}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                 />
-                                <div className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-purple-500/50 shadow-[0_0_50px_rgba(168,85,247,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
+                                <div className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-brand/50 shadow-[0_0_50px_rgba(255,77,0,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
                                     {preview ? (
                                         <div className="relative w-full aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl">
                                             <img src={preview} alt="Preview" className="w-full h-full object-cover" />
@@ -344,7 +345,7 @@ export default function Dashboard() {
                                         </div>
                                     ) : (
                                         <div className="text-center space-y-6">
-                                            <div className="w-20 h-20 bg-white/5 rounded-[2rem] flex items-center justify-center mx-auto text-white/30 group-hover:text-purple-400 group-hover:scale-110 transition-all border border-white/5">
+                                            <div className="w-20 h-20 bg-white/5 rounded-[2rem] flex items-center justify-center mx-auto text-white/30 group-hover:text-brand group-hover:scale-110 transition-all border border-white/5">
                                                 <ImageIcon className="w-10 h-10" />
                                             </div>
                                             <div>
@@ -365,7 +366,7 @@ export default function Dashboard() {
                                             value={productName}
                                             onChange={(e) => setProductName(e.target.value)}
                                             placeholder="Nombre del Producto (Opcional)"
-                                            className="w-full bg-white/5 border border-white/10 rounded-2xl p-5 text-white focus:outline-none focus:border-purple-500/50 transition-all font-bold"
+                                            className="w-full bg-white/5 border border-white/10 rounded-2xl p-5 text-white focus:outline-none focus:border-brand/50 transition-all font-bold"
                                         />
                                         <PriceInput
                                             label="Precio de Venta"
@@ -382,7 +383,7 @@ export default function Dashboard() {
                                 disabled={loading || !file}
                                 className={`w-full py-6 mt-10 rounded-[2rem] flex items-center justify-center gap-4 font-black text-xl transition-all duration-500 ${loading || !file
                                     ? 'bg-white/5 text-white/20 cursor-not-allowed border-white/10 border'
-                                    : 'bg-white text-black hover:bg-purple-500 hover:text-white hover:scale-[1.02] shadow-[0_20px_60px_rgba(255,255,255,0.1)] active:scale-95'
+                                    : 'marketing-button-primary py-6 mt-10 text-xl'
                                     }`}
                             >
                                 {loading ? <><Loader2 className="w-6 h-6 animate-spin" /> CREANDO TU ECOSISTEMA...</> : <><Sparkles className="w-6 h-6" /> PASO 3: GENERAR TODO EL CONTENIDO</>}
@@ -405,7 +406,7 @@ export default function Dashboard() {
                                     <div className="flex-1 bg-black/40 rounded-2xl p-5 border border-white/10 shadow-inner">
                                         {/* Product name */}
                                         {result.metadata_ia?.nombre_producto && (
-                                            <p className="text-xs font-semibold text-purple-400 uppercase tracking-wider mb-2">
+                                            <p className="text-xs font-black text-brand uppercase tracking-widest mb-2 italic">
                                                 {result.metadata_ia.nombre_producto}
                                             </p>
                                         )}
@@ -415,7 +416,7 @@ export default function Dashboard() {
                                                     disabled={!isEditing}
                                                     value={editDescription}
                                                     onChange={(e) => setEditDescription(e.target.value)}
-                                                    className={`w-full bg-transparent text-lg text-white font-serif italic leading-relaxed focus:outline-none focus:ring-1 focus:ring-purple-500 rounded-lg p-1 transition-all ${isEditing ? 'border border-white/20 bg-white/5' : 'border border-transparent'}`}
+                                                    className={`w-full bg-transparent text-lg text-white font-serif italic leading-relaxed focus:outline-none focus:ring-1 focus:ring-brand rounded-lg p-1 transition-all ${isEditing ? 'border border-white/20 bg-white/5' : 'border border-transparent'}`}
                                                 />
                                                 <div className="flex items-center gap-2 mt-2">
                                                     <span className="text-sm text-white/50">$</span>
@@ -423,7 +424,7 @@ export default function Dashboard() {
                                                         disabled={!isEditing}
                                                         value={editPrice}
                                                         onChange={(e) => setEditPrice(e.target.value)}
-                                                        className={`w-24 bg-transparent text-sm text-white font-bold focus:outline-none focus:ring-1 focus:ring-purple-500 rounded-lg p-1 transition-all ${isEditing ? 'border border-white/20 bg-white/5' : 'border border-transparent'}`}
+                                                        className={`w-24 bg-transparent text-sm text-white font-bold focus:outline-none focus:ring-1 focus:ring-brand rounded-lg p-1 transition-all ${isEditing ? 'border border-white/20 bg-white/5' : 'border border-transparent'}`}
                                                     />
                                                 </div>
                                             </div>
@@ -445,13 +446,17 @@ export default function Dashboard() {
 
                                         <div className="pt-4 border-t border-white/10 flex flex-col items-center justify-center space-y-4">
                                             <div className="flex items-center gap-2 w-full">
-                                                <LinkIcon className="w-4 h-4 text-purple-400" />
+                                                <LinkIcon className="w-4 h-4 text-brand" />
                                                 <span className="text-xs font-mono text-white/50 truncate w-full">
                                                     {typeof window !== 'undefined' ? window.location.origin : ''}/p/{result.landing_page_slug}
                                                 </span>
                                             </div>
 
-                                            <div className="flex w-full items-start gap-4 bg-white/5 p-4 rounded-xl border border-white/10">
+                                            <motion.div 
+                                                initial={{ scale: 0.8, opacity: 0 }}
+                                                animate={{ scale: 1, opacity: 1 }}
+                                                className="flex w-full items-start gap-4 bg-white/5 p-4 rounded-xl border border-white/10"
+                                            >
                                                 <div className="bg-white p-2 rounded-lg shrink-0">
                                                     <QRCodeSVG value={`${typeof window !== 'undefined' ? window.location.origin : ''}/p/${result.landing_page_slug}`} size={64} />
                                                 </div>
@@ -466,7 +471,7 @@ export default function Dashboard() {
                                                         Visitar Landing O2O
                                                     </Link>
                                                 </div>
-                                            </div>
+                                            </motion.div>
                                         </div>
                                     </div>
                                 </div>
@@ -484,7 +489,7 @@ export default function Dashboard() {
                     { (loadingHistory || history.length > 0) && (
                         <section className="mt-16 pt-16 border-t border-white/10">
                             <div className="flex items-center gap-3 mb-8">
-                                <HistoryIcon className="w-6 h-6 text-purple-400" />
+                                <HistoryIcon className="w-6 h-6 text-brand" />
                                 <h2 className="text-2xl font-bold tracking-tight">Galería de Inventario</h2>
                             </div>
 
@@ -505,7 +510,7 @@ export default function Dashboard() {
                 {/* Mobile Bottom Navigation */}
                 <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-6 z-50">
                     <Link href="/dashboard" className="flex flex-col items-center gap-1 text-white">
-                        <LayoutDashboard className="w-5 h-5 text-purple-400" />
+                        <LayoutDashboard className="w-5 h-5 text-brand" />
                         <span className="text-[10px] font-bold uppercase tracking-wider">Nuevo</span>
                     </Link>
                     <Link href="/inventory" className="flex flex-col items-center gap-1 text-white/50">

@@ -52,8 +52,8 @@ function CatalogPrintInner() {
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Modo Impresión "Menú QR Completo"</h1>
                 </div>
-                <button onClick={() => window.print()} className="mt-4 md:mt-0 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-transform active:scale-95">
-                    Imprimir Catálogo Físico
+                <button onClick={() => window.print()} className="mt-4 md:mt-0 marketing-button-primary py-3 px-8 text-sm">
+                    IMPRIMIR CATÁLOGO FÍSICO
                 </button>
             </div>
 

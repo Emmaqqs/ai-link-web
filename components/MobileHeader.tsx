@@ -19,7 +19,7 @@ export function MobileHeader({ profile }: MobileHeaderProps) {
   return (
     <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
       <div className="flex items-center gap-2">
-        <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
+        <div className="w-6 h-6 rounded-full bg-brand flex items-center justify-center">
           <Sparkles className="w-3 h-3 text-white" />
         </div>
         <span className="font-bold tracking-tight text-lg text-white">AI-Link</span>

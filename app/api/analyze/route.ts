@@ -5,6 +5,9 @@ const apiKey = process.env.GEMINI_API_KEY || '';
 const ai = new GoogleGenAI({ apiKey });
 
 export async function POST(req: Request) {
+    if (!process.env.GEMINI_API_KEY) {
+        return NextResponse.json({ error: 'GEMINI_API_KEY no está configurada en el servidor.' }, { status: 500 });
+    }
     try {
         const { imageUrl, price, productName, productDescription, businessContext } = await req.json();
 
@@ -82,7 +85,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con este formato exacto (sin mar
 
         const description = productDescription?.trim() || parsedAI.descripcion || 'Sin descripción generada en este momento.';
         const inferredName = parsedAI.nombre || productName || 'Producto';
-        const colorHex = parsedAI.color_hex || '#A855F7'; // Fallback purple
+        const colorHex = parsedAI.color_hex || '#FF4D00'; // Fallback brand orange
 
         // 3. Build Cloudinary Dynamic URL
         const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;

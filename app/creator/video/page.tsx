@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { MobileHeader } from "@/components/MobileHeader";
 import { MobileNavbar } from "@/components/MobileNavbar";
 import { Video, Play, Pause, RefreshCcw, Loader2, CheckCircle2, ArrowLeft, Plus, Download } from "lucide-react";
+import Image from "next/image";
 import { toast } from "sonner";
 import Link from "next/link";
 import { toCanvas } from "html-to-image";
@@ -13,6 +14,7 @@ import { toCanvas } from "html-to-image";
 export default function VideoCreator() {
     const videoRef = useRef<HTMLDivElement>(null);
     const [profile, setProfile] = useState<any>(null);
+    const [user, setUser] = useState<any>(null);
     const [inventory, setInventory] = useState<any[]>([]);
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [isPlaying, setIsPlaying] = useState(false);
@@ -142,6 +144,7 @@ export default function VideoCreator() {
             }
 
             // Fetch profile and inventory in parallel for speed
+            setUser(session.user);
             const { data: profData } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single();
             
             if (profData) {
@@ -180,11 +183,11 @@ export default function VideoCreator() {
         }
     };
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
 
     return (
         <div className={`min-h-screen bg-black text-white flex flex-col md:flex-row font-sans transition-all ${isStudioMode ? 'cursor-none' : ''}`}>
-            {!isStudioMode && <Sidebar profile={profile} user={null} />}
+            {!isStudioMode && <Sidebar profile={profile} user={user} />}
             
             <main className={`flex-1 p-4 md:p-12 overflow-y-auto mb-20 md:mb-0 transition-all ${isStudioMode ? 'flex items-center justify-center p-0' : ''}`}>
                 <div className={`max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 ${isStudioMode ? 'lg:grid-cols-1 max-w-none w-full' : ''}`}>
@@ -208,11 +211,11 @@ export default function VideoCreator() {
                                     <button 
                                         key={prod.id} 
                                         onClick={() => toggleProduct(prod)}
-                                        className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${isSelected ? 'border-purple-500 scale-95 shadow-[0_0_20px_rgba(168,85,247,0.4)]' : 'border-white/5 opacity-40 hover:opacity-100'}`}
+                                        className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${isSelected ? 'border-brand scale-95 shadow-xl shadow-brand/40' : 'border-white/5 opacity-40 hover:opacity-100'}`}
                                     >
-                                        <img src={prod.imagen_original_url} className="w-full h-full object-cover" />
+                                        <Image src={prod.imagen_original_url} alt={prod.metadata_ia?.nombre_producto || "Producto"} fill className="object-cover" sizes="120px" />
                                         {isSelected && (
-                                            <div className="absolute top-2 right-2 bg-purple-500 rounded-full p-1">
+                                            <div className="absolute top-2 right-2 bg-brand rounded-full p-1 shadow-lg">
                                                 <CheckCircle2 className="w-3 h-3 text-white" />
                                             </div>
                                         )}
@@ -222,18 +225,18 @@ export default function VideoCreator() {
                         </div>
 
                         {!isStudioMode && (
-                            <div className="bg-white/5 border border-white/10 rounded-[32px] p-6 space-y-4">
-                                <h3 className="font-bold flex items-center gap-2"><Plus className="w-4 h-4 text-purple-400" /> Configuración</h3>
+                            <div className="premium-card p-6 space-y-4">
+                                <h3 className="font-black uppercase italic text-xs tracking-widest flex items-center gap-2"><Plus className="w-4 h-4 text-brand" /> Configuración</h3>
                                 <div className="flex gap-4">
                                     <button 
                                         onClick={() => setConfig({...config, music: config.music === "Energetic" ? "Chill" : "Energetic"})}
-                                        className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.music === "Energetic" ? "bg-purple-600 border-purple-500" : "bg-white/5 border-white/10"}`}
+                                        className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.music === "Energetic" ? "bg-brand border-brand text-white shadow-lg shadow-brand/20" : "bg-white/5 border-white/10 text-white/40"}`}
                                     >
                                         Música: {config.music}
                                     </button>
                                     <button 
                                         onClick={() => setConfig({...config, style: config.style === "Flash" ? "Smooth" : "Flash"})}
-                                        className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.style === "Flash" ? "bg-purple-600 border-purple-500" : "bg-white/5 border-white/10"}`}
+                                        className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.style === "Flash" ? "bg-brand border-brand text-white shadow-lg shadow-brand/20" : "bg-white/5 border-white/10 text-white/40"}`}
                                     >
                                         Estilo: {config.style}
                                     </button>
@@ -249,10 +252,13 @@ export default function VideoCreator() {
                             {selectedProducts.length > 0 ? (
                                 <>
                                     <div className="absolute inset-0 transition-all duration-700 ease-in-out">
-                                        <img 
+                                        <Image
                                             key={selectedProducts[currentSlide]?.id}
-                                            src={selectedProducts[currentSlide]?.imagen_original_url} 
-                                            className="w-full h-full object-cover animate-in fade-in zoom-in duration-1000" 
+                                            src={selectedProducts[currentSlide]?.imagen_original_url}
+                                            alt={selectedProducts[currentSlide]?.metadata_ia?.nombre_producto || "Producto"}
+                                            fill
+                                            className="object-cover animate-in fade-in zoom-in duration-1000"
+                                            sizes="340px"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80" />
                                     </div>
@@ -260,13 +266,13 @@ export default function VideoCreator() {
                                     {/* Text Overlays */}
                                     <div className="absolute inset-0 p-8 flex flex-col justify-end pointer-events-none">
                                         <div key={`text-${currentSlide}`} className="space-y-4 animate-in slide-in-from-bottom-8 duration-500">
-                                            <div className="bg-purple-600 text-white font-black text-2xl px-4 py-2 inline-block rounded-xl shadow-2xl skew-x-[-12deg]">
+                                            <div className="bg-brand text-white font-black text-2xl px-4 py-2 inline-block rounded-xl shadow-2xl skew-x-[-12deg]">
                                                 {selectedProducts[currentSlide]?.metadata_ia?.nombre_producto?.toUpperCase()}
                                             </div>
                                             <div className="bg-white text-black font-black text-5xl px-4 py-2 inline-block rounded-xl shadow-2xl skew-x-[-12deg]">
                                                 ${selectedProducts[currentSlide]?.precio_original}
                                             </div>
-                                            <p className="text-white text-sm font-bold drop-shadow-lg leading-tight line-clamp-2">
+                                            <p className="text-white text-sm font-bold drop-shadow-lg leading-tight line-clamp-2 uppercase italic tracking-tighter">
                                                 {selectedProducts[currentSlide]?.copy_generado || "Consíguelo ahora en nuestra tienda."}
                                             </p>
                                         </div>
@@ -275,14 +281,14 @@ export default function VideoCreator() {
                                     {/* Brand Logo Overlay */}
                                     {profile?.logo_url && (
                                         <div className="absolute top-6 left-6 w-12 h-12 rounded-full overflow-hidden border-2 border-white/20 shadow-2xl z-20 shadow-black">
-                                            <img src={profile.logo_url} className="w-full h-full object-cover" />
+                                            <Image src={profile.logo_url} alt="Logo" fill className="object-cover" sizes="48px" />
                                         </div>
                                     )}
 
                                     {/* Bottom Progress */}
                                     <div className="absolute bottom-4 left-6 right-6 h-1 bg-white/20 rounded-full overflow-hidden">
                                         <div 
-                                            className="h-full bg-purple-500 transition-all duration-3000 ease-linear"
+                                            className="h-full bg-brand shadow-[0_0_10px_rgba(255,77,0,1)] transition-all duration-3000 ease-linear"
                                             style={{ width: isPlaying ? '100%' : '0%' }}
                                         />
                                     </div>
@@ -309,15 +315,15 @@ export default function VideoCreator() {
                             <button 
                                 onClick={isRecording ? stopRecordingManually : startRecording}
                                 disabled={selectedProducts.length === 0}
-                                className={`relative w-full font-black py-4 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl overflow-hidden ${
+                                className={`relative w-full font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl overflow-hidden active:scale-95 ${
                                     isRecording 
-                                    ? "bg-purple-900/40 text-white" 
-                                    : "bg-white text-black hover:bg-white/90"
+                                    ? "bg-brand/10 text-brand border border-brand/20" 
+                                    : "bg-brand text-white hover:brightness-110 shadow-brand/20"
                                 }`}
                             >
                                 {isRecording && (
                                     <div 
-                                        className="absolute inset-y-0 left-0 bg-purple-600 transition-all duration-300 ease-linear opacity-50"
+                                        className="absolute inset-y-0 left-0 bg-brand/20 transition-all duration-300 ease-linear"
                                         style={{ width: `${exportProgress}%` }}
                                     />
                                 )}

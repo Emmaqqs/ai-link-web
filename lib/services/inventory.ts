@@ -1,5 +1,16 @@
 import { supabase } from "@/lib/supabase";
 
+export interface MetricaClick {
+  id: string;
+  inventario_id: string;
+  ip_address?: string;
+  pais?: string;
+  ciudad?: string;
+  navegador?: string;
+  canal_origen: string;
+  created_at: string;
+}
+
 export interface Product {
   id: string;
   negocio_id: string;
@@ -15,9 +26,13 @@ export interface Product {
     flash_sale_discount?: number;
     flash_sale_expires_at?: string;
     brand_color?: string;
+    categoria?: string;
+    colors?: string[];
+    detected_colors?: string[];
   };
   estado: string;
   created_at: string;
+  metricas_clicks?: MetricaClick[];
 }
 
 export const inventoryService = {

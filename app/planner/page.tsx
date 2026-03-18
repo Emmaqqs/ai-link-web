@@ -11,6 +11,7 @@ import Link from "next/link";
 
 export default function AIPlanner() {
     const [profile, setProfile] = useState<any>(null);
+    const [user, setUser] = useState<any>(null);
     const [inventory, setInventory] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
@@ -28,6 +29,7 @@ export default function AIPlanner() {
                 return;
             }
 
+            setUser(session.user);
             const { data: prof } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single();
             const { data: inv } = prof ? await supabase.from("inventario_ia").select("*").eq("negocio_id", prof.id) : { data: [] };
             
@@ -54,6 +56,10 @@ export default function AIPlanner() {
         setGenerating(true);
         try {
             const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                toast.error("Debes iniciar sesión para generar un plan.");
+                return;
+            }
             const res = await fetch("/api/generate-plan", {
                 method: "POST",
                 body: JSON.stringify({
@@ -67,7 +73,7 @@ export default function AIPlanner() {
                 setPlan(data.plan);
                 // Save to DB
                 await supabase.from("estrategias_marketing").insert({
-                    owner_id: session?.user.id,
+                    owner_id: session.user.id,
                     plan_json: data.plan
                 });
                 toast.success("Estrategia guardada en la base de datos");
@@ -80,26 +86,27 @@ export default function AIPlanner() {
         }
     };
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
 
     return (
         <div className="min-h-screen bg-black text-white flex flex-col md:flex-row">
             <MobileHeader profile={profile} />
-            <Sidebar profile={profile} user={null} />
+            <Sidebar profile={profile} user={user} />
 
             <main className="flex-1 p-6 md:p-12 mb-20 md:mb-0 overflow-y-auto">
                 <div className="max-w-5xl mx-auto">
-                    <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
-                        <div>
-                            <h1 className="text-4xl font-black tracking-tighter flex items-center gap-3">
-                                <Calendar className="w-8 h-8 text-purple-500" /> PLANIFICADOR IA
-                            </h1>
-                            <p className="text-white/40 font-mono text-xs uppercase tracking-[0.2em] mt-2">Tu estrategia de contenidos para la semana.</p>
+                    <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-16">
+                        <div className="space-y-2">
+                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
+                                <Sparkles className="w-3 h-3" /> Growth Co-Pilot
+                            </div>
+                            <h1 className="text-5xl font-black tracking-tighter italic uppercase">Estrategia <span className="text-brand">IA Semanal</span></h1>
+                            <p className="text-white/40 font-medium max-w-lg">Tu hoja de ruta para dominar el mercado esta semana.</p>
                         </div>
                         <button 
                             onClick={generatePlan}
                             disabled={generating}
-                            className="bg-white text-black font-black px-8 py-4 rounded-2xl flex items-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-[0_10px_30px_rgba(255,255,255,0.1)] disabled:opacity-50"
+                            className="marketing-button-primary"
                         >
                             {generating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />} 
                             {plan.length > 0 ? 'RE-GENERAR ESTRATEGIA' : 'GENERAR MI SEMANA'}
@@ -108,20 +115,20 @@ export default function AIPlanner() {
 
                     {plan.length === 0 ? (
                         <div className="flex flex-col gap-6">
-                            <div className="border-2 border-dashed border-white/10 rounded-[40px] p-20 text-center space-y-4">
-                                <div className="bg-white/5 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-                                    <Calendar className="w-10 h-10 text-white/20" />
+                            <div className="premium-card p-20 text-center space-y-4">
+                                <div className="bg-brand/5 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 border border-brand/10">
+                                    <Calendar className="w-10 h-10 text-brand" />
                                 </div>
-                                <h2 className="text-2xl font-bold">Calendario Vacío</h2>
-                                <p className="text-white/40 max-w-sm mx-auto">Haz clic en generar para que nuestra IA analice tu inventario y cree una estrategia de 7 días.</p>
+                                <h2 className="text-2xl font-black uppercase italic tracking-tighter">Calendario Vacío</h2>
+                                <p className="text-white/40 max-w-sm mx-auto font-medium">Haz clic en generar para que nuestra IA analice tu inventario y cree una estrategia de 7 días.</p>
                             </div>
                             
-                            <Link href="/creator/video" className="bg-purple-600/10 border border-purple-500/20 rounded-[32px] p-8 flex items-center justify-between group hover:border-purple-500 transition-all">
+                            <Link href="/creator/video" className="premium-card p-8 flex items-center justify-between group hover:border-brand/50 transition-all">
                                 <div>
-                                    <h3 className="text-lg font-bold text-purple-400">¿Quieres un video hoy?</h3>
-                                    <p className="text-xs text-white/40">Usa nuestro generador de TikTok Ads automático.</p>
+                                    <h3 className="text-lg font-black uppercase italic tracking-tighter text-brand">¿Quieres un video hoy?</h3>
+                                    <p className="text-xs text-white/40 font-medium tracking-tight">Usa nuestro generador de TikTok Ads automático.</p>
                                 </div>
-                                <div className="bg-purple-600 p-4 rounded-2xl group-hover:scale-110 transition-transform">
+                                <div className="bg-brand p-4 rounded-2xl group-hover:scale-110 transition-transform shadow-xl shadow-brand/20">
                                     <Video className="w-6 h-6 text-white" />
                                 </div>
                             </Link>
@@ -129,30 +136,30 @@ export default function AIPlanner() {
                     ) : (
                         <div className="grid gap-4">
                             {plan.map((item, i) => (
-                                <div key={i} className="group bg-white/5 border border-white/10 rounded-[32px] p-8 hover:border-purple-500/50 transition-all flex flex-col md:flex-row gap-8 items-start md:items-center">
-                                    <div className="bg-white text-black font-black text-xs px-4 py-2 rounded-full rotate-[-2deg] group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                                <div key={i} className="group premium-card p-8 hover:border-brand/50 transition-all flex flex-col md:flex-row gap-8 items-start md:items-center">
+                                    <div className="bg-white text-black font-black text-xs px-4 py-2 rounded-full rotate-[-2deg] group-hover:bg-brand group-hover:text-white transition-all shadow-lg group-hover:shadow-brand/20">
                                         {item.dia.toUpperCase()}
                                     </div>
                                     <div className="flex-1 space-y-2">
                                         <div className="flex items-center gap-3">
-                                            <span className="text-[10px] font-black text-purple-400 bg-purple-400/10 px-2 py-0.5 rounded uppercase tracking-tighter">{item.formato}</span>
-                                            <span className="text-[10px] font-black text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded uppercase tracking-tighter">{item.objetivo}</span>
+                                            <span className="text-[10px] font-black text-brand bg-brand/10 px-2.5 py-1 rounded-lg uppercase tracking-widest">{item.formato}</span>
+                                            <span className="text-[10px] font-black text-white/40 bg-white/5 px-2.5 py-1 rounded-lg uppercase tracking-widest border border-white/5">{item.objetivo}</span>
                                         </div>
-                                        <h3 className="text-xl font-bold leading-tight">{item.titulo}</h3>
-                                        <p className="text-sm text-white/40">{item.preparar}</p>
+                                        <h3 className="text-2xl font-black uppercase italic tracking-tighter text-white">{item.titulo}</h3>
+                                        <p className="text-sm text-white/40 font-medium">{item.preparar}</p>
                                     </div>
                                     <div className="flex gap-2 w-full md:w-auto">
                                         <button 
                                             onClick={() => toast.success("Día marcado como completado!")}
-                                            className="flex-1 md:flex-none p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                                            className="flex-1 md:flex-none p-5 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
                                         >
-                                            <CheckCircle2 className="w-5 h-5 text-green-500/50" />
+                                            <CheckCircle2 className="w-6 h-6 text-success" />
                                         </button>
                                         <Link 
                                             href={item.formato.includes("REEL") ? "/creator/video" : "/dashboard"}
-                                            className="flex-1 md:flex-none p-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white transition-all hover:translate-x-1 flex items-center justify-center"
+                                            className="flex-1 md:flex-none p-5 rounded-2xl bg-brand text-white transition-all shadow-xl shadow-brand/20 hover:scale-110 active:scale-90 flex items-center justify-center"
                                         >
-                                            <ArrowRight className="w-5 h-5" />
+                                            <ArrowRight className="w-6 h-6" />
                                         </Link>
                                     </div>
                                 </div>

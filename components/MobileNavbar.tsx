@@ -30,7 +30,7 @@ export function MobileNavbar() {
               isActive ? "text-white" : "text-white/50"
             }`}
           >
-            <Icon className={`w-5 h-5 ${isActive ? "text-purple-400" : ""}`} />
+            <Icon className={`w-5 h-5 ${isActive ? "text-brand" : ""}`} />
             <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
           </Link>
         );

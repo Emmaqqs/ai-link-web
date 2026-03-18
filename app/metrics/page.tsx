@@ -14,6 +14,7 @@ import {
   AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar
 } from "recharts";
 
+import Image from "next/image";
 import { useInventory } from "@/hooks/useInventory";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileHeader } from "@/components/MobileHeader";
@@ -30,6 +31,7 @@ export default function Metrics() {
     // Smart Insights (AI Insights)
     const [smartInsights, setSmartInsights] = useState<string | null>(null);
     const [loadingInsights, setLoadingInsights] = useState(false);
+    const [leadsCount, setLeadsCount] = useState(0);
 
     const { 
         history, 
@@ -65,7 +67,15 @@ export default function Metrics() {
                 .eq("owner_id", userId)
                 .single();
 
-            if (data) setProfile(data);
+            if (data) {
+                setProfile(data);
+                // Contar leads reales para la métrica de conversión
+                const { count } = await supabase
+                    .from("leads")
+                    .select("*", { count: "exact", head: true })
+                    .eq("negocio_id", data.id);
+                setLeadsCount(count ?? 0);
+            }
         } catch (err: any) {
             console.error(err);
         } finally {
@@ -127,7 +137,7 @@ export default function Metrics() {
             });
         });
 
-        const COLORS = ['#A855F7', '#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
+        const COLORS = ['#FF4D00', '#FFC400', '#00FF94', '#FF0033', '#FFFFFF'];
         const sourceData = Object.entries(sources)
             .map(([name, value], i) => ({ 
                 name: name.toUpperCase(), 
@@ -190,7 +200,7 @@ export default function Metrics() {
     };
 
     if (loadingInitial) {
-        return <div className="min-h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-purple-500" /></div>;
+        return <div className="min-h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     }
 
     return (
@@ -199,15 +209,15 @@ export default function Metrics() {
             <Sidebar profile={profile} user={user} />
 
             <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
-                <div className="absolute top-0 right-0 w-1/3 h-1/3 bg-purple-500/5 blur-[120px] pointer-events-none" />
+                <div className="absolute top-0 right-0 w-1/3 h-1/3 bg-brand/5 blur-[120px] pointer-events-none" />
                 
                 <div className="max-w-7xl mx-auto relative z-10">
                     <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8 mb-16">
                         <div className="space-y-2">
-                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-black uppercase tracking-widest text-blue-400 mb-2">
-                                <TrendingUp className="w-3 h-3" /> Dashboard de Analítica Avanzada
+                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
+                                <Sparkles className="w-3 h-3" /> Dashboard de Analítica Avanzada
                             </div>
-                            <h1 className="text-5xl font-black tracking-tighter italic uppercase text-white">Centro de <span className="text-blue-500">Mando</span></h1>
+                            <h1 className="text-5xl font-black tracking-tighter italic uppercase text-white">Centro de <span className="text-brand">Mando IA</span></h1>
                             <p className="text-white/40 font-medium max-w-lg">Analiza el comportamiento de tus clientes y optimiza tus ventas con inteligencia artificial.</p>
                         </div>
                         
@@ -226,38 +236,38 @@ export default function Metrics() {
 
                     {/* Quick Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-                        <InfoBox className="border-blue-500/10 hover:border-blue-500/30 transition-colors">
+                        <InfoBox className="border-brand/10 hover:border-brand/30 transition-colors">
                             <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Alcance Total</p>
                             <div className="flex items-end gap-3">
-                                <span className="text-5xl font-black italic tracking-tighter">{dashboardData.totalClicks}</span>
-                                <span className="text-[10px] font-bold text-blue-400 mb-2 uppercase">Clicks</span>
+                                <span className="text-5xl font-black italic tracking-tighter text-white">{dashboardData.totalClicks}</span>
+                                <span className="text-[10px] font-black text-brand mb-2 uppercase tracking-widest">Clicks</span>
                             </div>
                         </InfoBox>
-                        <InfoBox className="border-purple-500/10 hover:border-purple-500/30 transition-colors">
+                        <InfoBox className="border-brand/10 hover:border-brand/30 transition-colors">
                             <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Producto Estrella</p>
                             <div className="flex items-center gap-4">
-                                <Award className="w-8 h-8 text-purple-400 shrink-0" />
+                                <Award className="w-8 h-8 text-brand shrink-0" />
                                 <div className="min-w-0">
                                     <p className="text-sm font-black truncate text-white uppercase italic">{dashboardData.top3[0]?.metadata_ia?.nombre_producto || 'Sin datos'}</p>
-                                    <p className="text-[10px] font-bold text-white/30">{dashboardData.top3[0]?.filtered_clicks.length || 0} visitas este periodo</p>
+                                    <p className="text-[10px] font-bold text-white/30 tracking-tight">{dashboardData.top3[0]?.filtered_clicks.length || 0} visitas este periodo</p>
                                 </div>
                             </div>
                         </InfoBox>
-                        <InfoBox className="border-green-500/10 hover:border-green-500/30 transition-colors">
+                        <InfoBox className="border-success/10 hover:border-success/30 transition-colors">
                             <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Canal Principal</p>
                             <div className="flex items-center gap-4">
-                                <Share2 className="w-8 h-8 text-green-400 shrink-0" />
+                                <Share2 className="w-8 h-8 text-success shrink-0" />
                                 <div>
                                     <p className="text-sm font-black text-white uppercase italic">{dashboardData.sourceData[0]?.name || '---'}</p>
-                                    <p className="text-[10px] font-bold text-white/30">Mayor fuente de tráfico</p>
+                                    <p className="text-[10px] font-bold text-white/30 tracking-tight">Mayor fuente de tráfico</p>
                                 </div>
                             </div>
                         </InfoBox>
-                        <InfoBox className="border-yellow-500/10 hover:border-yellow-500/30 transition-colors">
-                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Conversión Est.</p>
+                        <InfoBox className="border-marketing/10 hover:border-marketing/30 transition-colors">
+                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-4">Leads Recibidos</p>
                             <div className="flex items-end gap-3">
-                                <span className="text-5xl font-black italic tracking-tighter">~{Math.round(dashboardData.totalClicks * 0.05)}</span>
-                                <span className="text-[10px] font-bold text-yellow-400 mb-2 uppercase">Interacciones</span>
+                                <span className="text-5xl font-black italic tracking-tighter text-white">{leadsCount}</span>
+                                <span className="text-[10px] font-black text-marketing mb-2 uppercase tracking-widest">Contactos</span>
                             </div>
                         </InfoBox>
                     </div>
@@ -265,12 +275,12 @@ export default function Metrics() {
                     {/* Chart Section */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
                         {/* Trend Chart */}
-                        <div className="lg:col-span-2 glass border-white/5 p-8 rounded-[2.5rem] relative overflow-hidden">
+                        <div className="lg:col-span-2 premium-card p-8 relative overflow-hidden">
                             <div className="flex items-center justify-between mb-8">
-                                <h3 className="text-lg font-black italic tracking-tighter flex items-center gap-2">
-                                    <Clock className="w-5 h-5 text-blue-500" /> TENDENCIA DE VISITAS
+                                <h3 className="text-lg font-black italic tracking-tighter flex items-center gap-3">
+                                    <Clock className="w-5 h-5 text-brand" /> TENDENCIA DE VISITAS
                                 </h3>
-                                <div className="text-[10px] font-bold text-white/20 uppercase tracking-widest bg-white/5 px-4 py-2 rounded-full">Actualizado en tiempo real</div>
+                                <div className="text-[10px] font-black text-white/20 uppercase tracking-[0.2em] bg-white/5 px-4 py-2 rounded-full border border-white/5">Actualizado en tiempo real</div>
                             </div>
                             
                             <div className="h-[300px] w-full">
@@ -278,8 +288,8 @@ export default function Metrics() {
                                     <AreaChart data={dashboardData.trendData}>
                                         <defs>
                                             <linearGradient id="colorClicks" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3}/>
-                                                <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
+                                                <stop offset="5%" stopColor="#FF4D00" stopOpacity={0.3}/>
+                                                <stop offset="95%" stopColor="#FF4D00" stopOpacity={0}/>
                                             </linearGradient>
                                         </defs>
                                         <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
@@ -296,13 +306,13 @@ export default function Metrics() {
                                             tick={{ fill: '#ffffff30', fontSize: 10, fontWeight: 'bold' }} 
                                         />
                                         <Tooltip 
-                                            contentStyle={{ backgroundColor: '#111', border: '1px solid #ffffff10', borderRadius: '16px', fontSize: '12px' }}
-                                            itemStyle={{ color: '#3B82F6', fontWeight: '900' }}
+                                            contentStyle={{ backgroundColor: '#000', border: '1px solid #ffffff10', borderRadius: '16px', fontSize: '12px', fontWeight: '900' }}
+                                            itemStyle={{ color: '#FF4D00' }}
                                         />
                                         <Area 
                                             type="monotone" 
                                             dataKey="clicks" 
-                                            stroke="#3B82F6" 
+                                            stroke="#FF4D00" 
                                             strokeWidth={4}
                                             fillOpacity={1} 
                                             fill="url(#colorClicks)" 
@@ -367,7 +377,7 @@ export default function Metrics() {
                                     <div className="order-2 md:order-1 flex flex-col items-center">
                                         <div className="relative group transition-all duration-500 mb-6">
                                             <div className="absolute -inset-2 bg-gradient-to-t from-gray-400/20 to-transparent blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                                            <img src={dashboardData.top3[1].asset_renderizado_url} className="w-32 h-32 md:w-40 md:h-40 object-cover rounded-[2rem] border-2 border-white/10 shadow-2xl relative z-10" />
+                                            <Image src={dashboardData.top3[1].asset_renderizado_url} alt={dashboardData.top3[1].metadata_ia?.nombre_producto || "Producto"} width={160} height={160} className="w-32 h-32 md:w-40 md:h-40 object-cover rounded-[2rem] border-2 border-white/10 shadow-2xl relative z-10" />
                                             <div className="absolute -bottom-3 -right-3 w-10 h-10 bg-gray-400 text-black font-black flex items-center justify-center rounded-xl shadow-xl z-20 text-lg italic">2</div>
                                         </div>
                                         <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[1].metadata_ia?.nombre_producto}</p>
@@ -383,7 +393,7 @@ export default function Metrics() {
                                             <div className="absolute -top-6 left-1/2 -translate-x-1/2 animate-bounce">
                                                 <Award className="w-8 h-8 text-yellow-500 drop-shadow-[0_0_10px_rgba(234,179,8,0.5)]" />
                                             </div>
-                                            <img src={dashboardData.top3[0].asset_renderizado_url} className="w-40 h-40 md:w-56 md:h-56 object-cover rounded-[2.5rem] border-4 border-yellow-500/30 shadow-[0_0_50px_rgba(234,179,8,0.2)] relative z-10" />
+                                            <Image src={dashboardData.top3[0].asset_renderizado_url} alt={dashboardData.top3[0].metadata_ia?.nombre_producto || "Producto"} width={224} height={224} className="w-40 h-40 md:w-56 md:h-56 object-cover rounded-[2.5rem] border-4 border-yellow-500/30 shadow-[0_0_50px_rgba(234,179,8,0.2)] relative z-10" />
                                             <div className="absolute -bottom-4 -right-4 w-12 h-12 bg-yellow-500 text-black font-black flex items-center justify-center rounded-2xl shadow-2xl z-20 text-xl italic">1</div>
                                         </div>
                                         <p className="text-lg font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[0].metadata_ia?.nombre_producto}</p>
@@ -395,7 +405,7 @@ export default function Metrics() {
                                 {dashboardData.top3[2] && (
                                     <div className="order-3 flex flex-col items-center">
                                         <div className="relative group transition-all duration-500 mb-6">
-                                            <img src={dashboardData.top3[2].asset_renderizado_url} className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-[1.5rem] border-2 border-white/10 shadow-xl relative z-10" />
+                                            <Image src={dashboardData.top3[2].asset_renderizado_url} alt={dashboardData.top3[2].metadata_ia?.nombre_producto || "Producto"} width={128} height={128} className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-[1.5rem] border-2 border-white/10 shadow-xl relative z-10" />
                                             <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-amber-700 text-white font-black flex items-center justify-center rounded-lg shadow-xl z-20 text-sm italic">3</div>
                                         </div>
                                         <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[2].metadata_ia?.nombre_producto}</p>
@@ -412,15 +422,15 @@ export default function Metrics() {
                     </div>
 
                     {/* AI Strategist Co-Pilot */}
-                    <div className="mb-12 border-2 border-blue-500/30 bg-blue-500/5 rounded-[3rem] p-8 md:p-16 relative overflow-hidden group">
+                    <div className="mb-12 border-2 border-brand/30 bg-brand/5 rounded-[3rem] p-8 md:p-16 relative overflow-hidden group">
                         <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-1000">
-                            <BrainCircuit className="w-64 h-64 text-blue-500" />
+                            <BrainCircuit className="w-64 h-64 text-brand" />
                         </div>
                         
                         <div className="relative z-10">
                             <div className="flex flex-col lg:flex-row items-center gap-12">
                                 <div className="flex-1 text-center lg:text-left">
-                                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-500/20 border border-blue-500/30 rounded-full text-blue-400 text-xs font-black tracking-widest uppercase mb-6 shadow-lg shadow-blue-500/10">
+                                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-brand/10 border border-brand/20 rounded-full text-brand text-xs font-black tracking-widest uppercase mb-6 shadow-xl shadow-brand/10">
                                         <Sparkles className="w-3 h-3" /> AI STRATEGIST CO-PILOT
                                     </div>
                                     <h2 className="text-4xl md:text-5xl font-black text-white mb-6 italic tracking-tighter">TRANSFORMA DATOS EN VENTAS</h2>
@@ -432,12 +442,12 @@ export default function Metrics() {
                                 <button
                                     onClick={handleGetInsights}
                                     disabled={loadingInsights || history.length === 0}
-                                    className="bg-white text-black hover:bg-blue-500 hover:text-white hover:scale-105 active:scale-95 transition-all font-black px-12 py-6 rounded-[2rem] text-lg flex items-center gap-4 shadow-[0_20px_50px_rgba(255,255,255,0.1)] disabled:opacity-30 disabled:grayscale group"
+                                    className="bg-white text-black hover:bg-brand hover:text-white hover:scale-105 active:scale-95 transition-all font-black px-12 py-6 rounded-[2rem] text-lg flex items-center gap-4 shadow-[0_20px_50px_rgba(255,255,255,0.1)] shadow-brand/10 disabled:opacity-30 disabled:grayscale group"
                                 >
                                     {loadingInsights ? <Loader2 className="w-6 h-6 animate-spin" /> : (
                                         <>
                                             REVELAR ESTRATEGIA
-                                            <Sparkles className="w-6 h-6 text-blue-600 group-hover:text-white transition-colors" />
+                                            <Sparkles className="w-6 h-6 text-brand group-hover:text-white transition-colors" />
                                         </>
                                     )}
                                 </button>
@@ -446,17 +456,17 @@ export default function Metrics() {
                             {dashboardData.recommendations.length > 0 && !smartInsights && (
                                 <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-6 animate-in slide-in-from-bottom-8 duration-500">
                                     {dashboardData.recommendations.map((rec, i) => (
-                                        <div key={i} className="glass p-8 rounded-[2rem] border-white/10 flex flex-col justify-between hover:border-blue-500/50 transition-colors">
+                                        <div key={i} className="premium-card p-8 flex flex-col justify-between hover:border-brand/50 transition-colors">
                                             <div>
-                                                <div className="p-3 bg-blue-500/10 w-fit rounded-2xl mb-6">
-                                                    <Info className="w-6 h-6 text-blue-400" />
+                                                <div className="p-3 bg-brand/10 w-fit rounded-2xl mb-6 border border-brand/20">
+                                                    <Info className="w-6 h-6 text-brand" />
                                                 </div>
                                                 <h4 className="text-xl font-black mb-3 italic tracking-tight">{rec.title}</h4>
                                                 <p className="text-white/40 text-sm font-bold leading-relaxed mb-8">{rec.desc}</p>
                                             </div>
                                             <button 
                                                 onClick={() => handleApplyAction(rec)}
-                                                className="w-full py-4 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all"
+                                                className="marketing-button-secondary w-full py-4 text-xs font-black"
                                             >
                                                 {rec.actionLabel}
                                             </button>
@@ -466,19 +476,19 @@ export default function Metrics() {
                             )}
 
                             {smartInsights && (
-                                <div className="mt-12 bg-black/60 border border-white/10 rounded-[3rem] p-8 md:p-12 backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-12 duration-700">
+                                <div className="mt-12 bg-black/80 border border-brand/20 rounded-[3rem] p-8 md:p-12 backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-12 duration-700 shadow-2xl shadow-brand/10">
                                     <div className="prose prose-invert max-w-none text-white/70">
                                         <div dangerouslySetInnerHTML={{
                                             __html: smartInsights
                                                 .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-black">$1</strong>')
                                                 .replace(/\n\n/g, '<br/><br/>')
-                                                .replace(/## (.*?)\n/g, '<h3 class="text-2xl font-black text-blue-400 mt-8 mb-4 uppercase tracking-tighter italic border-b border-blue-500/20 pb-2">$1</h3>')
-                                                .replace(/- (.*?)\n/g, '<li class="ml-4 mb-2 list-none flex gap-3 text-white/50 font-bold"><div class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0 mt-1.5" />$1</li>')
+                                                .replace(/## (.*?)\n/g, '<h3 class="text-2xl font-black text-brand mt-8 mb-4 uppercase tracking-tighter italic border-b border-brand/20 pb-2">$1</h3>')
+                                                .replace(/- (.*?)\n/g, '<li class="ml-4 mb-2 list-none flex gap-3 text-white/50 font-bold"><div class="w-2 h-2 rounded-full bg-brand shrink-0 mt-1.5 shadow-[0_0_10px_rgba(255,77,0,0.5)]" />$1</li>')
                                         }} />
                                     </div>
                                     <button 
                                         onClick={() => setSmartInsights(null)} 
-                                        className="mt-12 text-[10px] font-black text-white/20 hover:text-white uppercase tracking-[0.3em] transition-all"
+                                        className="mt-12 text-[10px] font-black text-white/20 hover:text-brand uppercase tracking-[0.3em] transition-all"
                                     >
                                         CERRAR ANÁLISIS
                                     </button>

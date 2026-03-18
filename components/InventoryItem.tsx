@@ -24,6 +24,8 @@ interface InventoryItemProps {
   profile: any;
 }
 
+import { motion } from "framer-motion";
+
 export function InventoryItem({ 
   item, 
   onUpdate, 
@@ -33,6 +35,7 @@ export function InventoryItem({
   onTogglePrint,
   profile
 }: InventoryItemProps) {
+  // ... (keeping existing state ...)
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -198,7 +201,13 @@ export function InventoryItem({
   };
 
   return (
-    <div className="premium-card group flex flex-col items-start rounded-[2.5rem] overflow-hidden">
+    <motion.div 
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.5 }}
+      className="premium-card group flex flex-col items-start rounded-[2.5rem] overflow-hidden"
+    >
       {/* Image Thumbnail */}
       <div className="relative w-full aspect-[4/3] overflow-hidden group/img">
         <div className="absolute top-6 left-6 z-20">
@@ -206,7 +215,7 @@ export function InventoryItem({
             type="checkbox"
             checked={isSelected}
             onChange={() => onTogglePrint(item.id)}
-            className="w-6 h-6 rounded-lg cursor-pointer accent-purple-500 shadow-2xl border-white/20 bg-black/40 backdrop-blur-md"
+            className="w-6 h-6 rounded-lg cursor-pointer accent-brand shadow-2xl border-white/20 bg-black/40 backdrop-blur-md"
           />
         </div>
         <img 
@@ -220,7 +229,7 @@ export function InventoryItem({
         {/* Clicks Badge */}
         <div className="absolute top-6 right-6 z-10">
           <div className="bg-white/10 backdrop-blur-xl px-4 py-2 rounded-2xl border border-white/20 flex items-center gap-2 shadow-2xl">
-            <TrendingUp className="w-3.5 h-3.5 text-purple-400" />
+            <TrendingUp className="w-3.5 h-3.5 text-brand" />
             <span className="text-xs font-black text-white">{clicksCount} clicks</span>
           </div>
         </div>
@@ -240,7 +249,7 @@ export function InventoryItem({
               }}
             />
             <label htmlFor={`file-${item.id}`} className="cursor-pointer flex flex-col items-center gap-3 text-white bg-white/5 hover:bg-white/10 p-8 rounded-[2rem] border border-white/10 transition-all duration-300">
-              <Camera className="w-10 h-10 text-purple-400" />
+              <Camera className="w-10 h-10 text-brand" />
               <span className="text-[10px] font-black tracking-widest uppercase">CAMBIAR FOTO</span>
             </label>
           </div>
@@ -252,7 +261,7 @@ export function InventoryItem({
             <Link href={`/p/${item.landing_page_slug}`} target="_blank" className="w-14 h-14 bg-white text-black rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-transform" title="Ver Landing">
               <ExternalLink className="w-6 h-6" />
             </Link>
-            <Link href={`/print/${item.landing_page_slug}`} target="_blank" className="w-14 h-14 bg-purple-600 text-white rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(168,85,247,0.4)] hover:scale-110 transition-transform" title="Imprimir QR">
+            <Link href={`/print/${item.landing_page_slug}`} target="_blank" className="w-14 h-14 bg-brand text-white rounded-full flex items-center justify-center shadow-xl shadow-brand/40 hover:scale-110 transition-transform" title="Imprimir QR">
               <Printer className="w-6 h-6" />
             </Link>
           </div>
@@ -284,7 +293,7 @@ export function InventoryItem({
                       });
                     } catch (e) {}
                   }}
-                  className="absolute inset-0 bg-purple-600/80 opacity-0 group-hover/mini:opacity-100 transition-opacity flex items-center justify-center"
+                  className="absolute inset-0 bg-brand/80 opacity-0 group-hover/mini:opacity-100 transition-opacity flex items-center justify-center"
                 >
                   <Sparkles className="w-6 h-6 text-white" />
                 </button>
@@ -294,7 +303,7 @@ export function InventoryItem({
                   <input
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full bg-white/5 border border-purple-500/50 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none mb-1"
+                    className="w-full bg-white/5 border border-brand/50 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none mb-1"
                     placeholder="Nombre del Producto"
                   />
                 ) : (
@@ -305,7 +314,7 @@ export function InventoryItem({
                 <div className="flex items-center gap-2 mt-1">
                     <span className="text-[10px] font-black text-white/30 uppercase tracking-widest">#{item.landing_page_slug}</span>
                     <div className="w-1 h-1 rounded-full bg-white/10" />
-                    <span className="text-[10px] font-black text-purple-400/60 uppercase tracking-widest">AI RENDERED</span>
+                    <span className="text-[10px] font-black text-brand/60 uppercase tracking-widest">AI RENDERED</span>
                     {item.metadata_ia?.brand_color && (
                         <div 
                           className="w-2.5 h-2.5 rounded-full shadow-sm"
@@ -338,7 +347,7 @@ export function InventoryItem({
             <textarea
               value={editDesc}
               onChange={(e) => setEditDesc(e.target.value)}
-              className="w-full bg-white/5 border border-purple-500/50 rounded-[1.5rem] p-4 text-sm text-white/80 focus:outline-none resize-none h-28 leading-relaxed"
+              className="w-full bg-white/5 border border-brand/50 rounded-[1.5rem] p-4 text-sm text-white/80 focus:outline-none resize-none h-28 leading-relaxed"
               placeholder="Descripción persuasiva..."
             />
           ) : (
@@ -414,8 +423,8 @@ export function InventoryItem({
 
           <div className="space-y-4">
             <div className="flex flex-col gap-1 pb-1">
-                <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" /> Herramientas de Marketing IA
+                <span className="text-[10px] font-black text-brand uppercase tracking-widest flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" /> Marketing AI Tools
                 </span>
                 <p className="text-[11px] text-white/30 font-medium italic">Selecciona una acción para que la IA genere contenido listo para publicar.</p>
             </div>
@@ -429,7 +438,7 @@ export function InventoryItem({
                             className="bg-white text-black font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 group"
                         >
                             <div className="flex items-center gap-2">
-                                {generatingPost ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-purple-600" />} 
+                                {generatingPost ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-brand" />} 
                                 <span className="text-[10px] uppercase tracking-widest">Generar Post</span>
                             </div>
                             <span className="text-[8px] text-black/40 font-bold uppercase tracking-tighter">Instagram & Facebook</span>
@@ -437,7 +446,7 @@ export function InventoryItem({
                         <button 
                             onClick={handleGenerateScript} 
                             disabled={generatingScript} 
-                            className="bg-purple-600 text-white font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 shadow-lg shadow-purple-600/20"
+                            className="bg-brand text-white font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 shadow-lg shadow-brand/20"
                         >
                             <div className="flex items-center gap-2">
                                 {generatingScript ? <Loader2 className="w-4 h-4 animate-spin" /> : <BrainCircuit className="w-4 h-4" />} 
@@ -452,7 +461,7 @@ export function InventoryItem({
                             className="bg-white/5 border border-white/10 text-white font-black py-4 rounded-3xl flex flex-col items-center justify-center gap-1 hover:bg-white/10 transition-all"
                         >
                             <div className="flex items-center gap-2">
-                                <Palette className="w-4 h-4 text-purple-400" />
+                                <Palette className="w-4 h-4 text-brand" />
                                 <span className="text-[10px] uppercase tracking-widest">Banners</span>
                             </div>
                             <span className="text-[8px] text-white/20 font-bold uppercase tracking-tighter">Diseños Publicitarios</span>
@@ -483,10 +492,10 @@ export function InventoryItem({
             ) : (
                 <div className="space-y-4 animate-slow-fade">
                   {generatedOptionsPost.length > 0 && (
-                    <div className="w-full bg-black/60 border border-purple-500/30 rounded-[2rem] p-6 backdrop-blur-3xl shadow-2xl">
+                    <div className="w-full bg-black/60 border border-brand/30 rounded-[2rem] p-6 backdrop-blur-3xl shadow-2xl">
                         <div className="flex gap-2 mb-5 overflow-x-auto pb-2 scrollbar-hide">
                             {generatedOptionsPost.map((opt, i) => (
-                                <button key={i} onClick={() => setActivePostIndex(i)} className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest whitespace-nowrap transition-all ${activePostIndex === i ? 'bg-purple-500 text-white shadow-lg shadow-purple-500/30' : 'bg-white/5 text-white/40'}`}>{opt.label}</button>
+                                <button key={i} onClick={() => setActivePostIndex(i)} className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest whitespace-nowrap transition-all ${activePostIndex === i ? 'bg-brand text-white shadow-lg shadow-brand/30' : 'bg-white/5 text-white/40'}`}>{opt.label}</button>
                             ))}
                         </div>
                         <p className="text-xs text-white/70 whitespace-pre-wrap leading-relaxed mb-6 font-medium italic">"{generatedOptionsPost[activePostIndex]?.text}"</p>
@@ -535,6 +544,6 @@ export function InventoryItem({
           onClose={() => setShowSocialPreview(false)}
         />
       )}
-    </div>
+    </motion.div>
   );
 }

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  Sparkles, LayoutDashboard, Package, BarChart, 
-  Settings as SettingsIcon, LogOut, LayoutGrid, Calendar, BarChart3, Video 
+import {
+  Sparkles, LayoutDashboard, Package, BarChart,
+  Settings as SettingsIcon, LogOut, LayoutGrid, Calendar, BarChart3, Video, MessageCircle
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -26,22 +26,24 @@ export function Sidebar({ profile, user }: SidebarProps) {
   const navItems = [
     { href: "/dashboard", label: "Nuevo Producto", icon: LayoutDashboard },
     { href: "/inventory", label: "Inventario", icon: LayoutGrid },
+    { href: "/inventory/bulk", label: "Carga Masiva", icon: Sparkles },
     { href: "/planner", label: "Estrategia IA", icon: Calendar },
     { href: "/creator/video", label: "Video Ads", icon: Video },
     { href: "/metrics", label: "Métricas", icon: BarChart3 },
+    { href: "/leads", label: "Leads", icon: MessageCircle },
     { href: "/settings", label: "Configuración", icon: SettingsIcon },
   ];
 
   return (
-    <aside className="hidden md:flex w-72 border-r border-white/5 bg-black/40 backdrop-blur-3xl p-8 flex-col sticky top-0 h-screen transition-all duration-300">
+    <aside className="hidden md:flex w-72 border-r border-white/5 bg-black p-8 flex-col sticky top-0 h-screen transition-all duration-500">
       <div className="flex items-center gap-4 mb-14 px-2">
-        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.4)]">
-          <Sparkles className="w-5 h-5 text-white" />
+        <div className="w-12 h-12 rounded-2xl bg-brand flex items-center justify-center shadow-[0_0_30px_rgba(255,77,0,0.3)] text-glow-brand">
+          <Sparkles className="w-6 h-6 text-white" />
         </div>
-        <span className="font-black tracking-tighter text-2xl text-white italic">AI-Link</span>
+        <span className="font-black tracking-tighter text-2xl text-white italic tracking-[-0.05em]">AI-LINK</span>
       </div>
 
-      <nav className="flex-1 space-y-1.5">
+      <nav className="flex-1 space-y-2">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -49,16 +51,16 @@ export function Sidebar({ profile, user }: SidebarProps) {
             <Link 
               key={item.href}
               href={item.href} 
-              className={`group w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl font-bold text-sm transition-all duration-300 relative overflow-hidden ${
+              className={`group w-full flex items-center gap-3 px-5 py-4 rounded-[1.25rem] font-black text-xs uppercase tracking-widest transition-all duration-300 relative overflow-hidden ${
                 isActive 
-                  ? "bg-white text-black shadow-[0_0_30px_rgba(255,255,255,0.1)]" 
-                  : "text-white/50 hover:bg-white/5 hover:text-white"
+                  ? "bg-brand text-white shadow-xl shadow-brand/20" 
+                  : "text-white/40 hover:bg-white/5 hover:text-white"
               }`}
             >
               <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} />
               {item.label}
               {isActive && (
-                <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-black animate-pulse" />
+                <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               )}
             </Link>
           );
