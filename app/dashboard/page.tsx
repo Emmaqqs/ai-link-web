@@ -21,7 +21,7 @@ import { aiService } from "@/lib/services/ai";
 import { InfoBox } from "@/components/ui/InfoBox";
 import { PriceInput } from "@/components/ui/PriceInput";
 import { Sidebar } from "@/components/Sidebar";
-import { GuidedTour, GuidedTourRef } from "@/components/GuidedTour";
+import { GuidedTour, GuidedTourRef, CREATE_TOUR_STEPS } from "@/components/GuidedTour";
 
 export default function Dashboard() {
     const router = useRouter();
@@ -290,7 +290,7 @@ export default function Dashboard() {
     // MAIN DASHBOARD VIEW
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
-            <GuidedTour ref={tourRef} />
+            <GuidedTour ref={tourRef} steps={CREATE_TOUR_STEPS} storageKey="ailink_create_tour_done" />
             <Sidebar profile={profile} user={user} />
 
             {/* Main Content Area */}

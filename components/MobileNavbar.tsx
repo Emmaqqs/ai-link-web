@@ -10,11 +10,11 @@ export function MobileNavbar() {
   const pathname = usePathname();
 
   const navItems = [
-    { href: "/dashboard", label: "Crear", icon: PlusCircle },
-    { href: "/inventory", label: "Productos", icon: Package },
-    { href: "/planner", label: "Planificar", icon: Calendar },
-    { href: "/creator/video", label: "Videos", icon: Video },
-    { href: "/metrics", label: "Ventas", icon: TrendingUp },
+    { href: "/dashboard", label: "Crear", icon: PlusCircle, id: "tour-crear" },
+    { href: "/inventory", label: "Productos", icon: Package, id: "tour-inventario" },
+    { href: "/planner", label: "Planificar", icon: Calendar, id: "tour-planner" },
+    { href: "/creator/video", label: "Videos", icon: Video, id: "tour-videos" },
+    { href: "/metrics", label: "Ventas", icon: TrendingUp, id: "tour-ventas" },
   ];
 
   return (
@@ -25,6 +25,7 @@ export function MobileNavbar() {
         return (
           <Link 
             key={item.href}
+            id={item.id}
             href={item.href} 
             className={`flex flex-col items-center gap-1 transition-colors px-3 py-2 rounded-xl ${
               isActive ? "text-white" : "text-white/40"
