@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { 
     Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight, 
     LayoutDashboard, History as HistoryIcon, LogOut, Link as LinkIcon, 
     ExternalLink, Briefcase, MousePointerClick, Check, Edit3, 
-    PackageSearch, BarChart, Package, Settings as SettingsIcon 
+    PackageSearch, BarChart, Package, Settings as SettingsIcon, HelpCircle 
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -21,9 +21,11 @@ import { aiService } from "@/lib/services/ai";
 import { InfoBox } from "@/components/ui/InfoBox";
 import { PriceInput } from "@/components/ui/PriceInput";
 import { Sidebar } from "@/components/Sidebar";
+import { GuidedTour, GuidedTourRef } from "@/components/GuidedTour";
 
 export default function Dashboard() {
     const router = useRouter();
+    const tourRef = useRef<GuidedTourRef>(null);
     const [user, setUser] = useState<any>(null);
     const [profile, setProfile] = useState<any>(null);
     const [loadingInitial, setLoadingInitial] = useState(true);
@@ -288,6 +290,7 @@ export default function Dashboard() {
     // MAIN DASHBOARD VIEW
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
+            <GuidedTour ref={tourRef} />
             <Sidebar profile={profile} user={user} />
 
             {/* Main Content Area */}
@@ -304,6 +307,14 @@ export default function Dashboard() {
                             <h1 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase">Sube una foto, <span className="text-brand">vende más</span></h1>
                             <p className="text-white/40 font-medium max-w-lg">Toma una foto de tu producto y nosotros creamos todo: el anuncio, la página web y el link para que tus clientes te contacten por WhatsApp.</p>
                         </div>
+                        <button
+                            onClick={() => tourRef.current?.startTour()}
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-white/50 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all text-sm font-medium group"
+                            title="Ver tutorial"
+                        >
+                            <HelpCircle className="w-5 h-5 text-brand group-hover:scale-110 transition-transform" />
+                            <span className="hidden sm:inline">¿Cómo funciona?</span>
+                        </button>
                     </header>
 
                     {/* Simple Workflow Guide */}
@@ -335,7 +346,9 @@ export default function Dashboard() {
                                     onChange={handleFileChange}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                 />
-                                <div className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-brand/50 shadow-[0_0_50px_rgba(255,77,0,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
+                                <div 
+                                    id="step-upload"
+                                    className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-brand/50 shadow-[0_0_50px_rgba(255,77,0,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
                                     {preview ? (
                                         <div className="relative w-full aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl">
                                             <img src={preview} alt="Preview" className="w-full h-full object-cover" />
@@ -357,7 +370,7 @@ export default function Dashboard() {
                                 </div>
                             </div>
 
-                            <div className="space-y-6">
+                            <div id="step-details" className="space-y-6">
                                 <div className="space-y-2">
                                     <label className="text-xs font-bold text-white/40 px-1">Información del producto (opcional)</label>
                                     <div className="space-y-4">
@@ -379,6 +392,7 @@ export default function Dashboard() {
                             </div>
 
                             <button
+                                id="step-generate"
                                 onClick={handleGenerate}
                                 disabled={loading || !file}
                                 className={`w-full py-6 mt-10 rounded-[2rem] flex items-center justify-center gap-4 font-black text-xl transition-all duration-500 ${loading || !file
@@ -391,7 +405,9 @@ export default function Dashboard() {
                         </InfoBox>
 
                         {/* Right Column: Active Output */}
-                        <div className={`flex flex-col border border-white/10 rounded-3xl overflow-hidden transition-all duration-700 bg-white/[0.02] backdrop-blur-md ${result ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
+                        <div 
+                            id="step-result"
+                            className={`flex flex-col border border-white/10 rounded-3xl overflow-hidden transition-all duration-700 bg-white/[0.02] backdrop-blur-md ${result ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
                             <div className="p-4 border-b border-white/5 bg-white/5 flex items-center">
                                 <span className="text-sm font-medium text-white/60">✨ Tu anuncio y página web</span>
                             </div>
