@@ -82,7 +82,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
     const brandColor = product.metadata_ia?.brand_color || '#A855F7'; // Base color
 
     // Build WhatsApp pre-filled message
-    const message = `Hola de ${businessInfo.nombre_negocio}, estoy interesado en este producto que vi en su catálogo O2O.%0A%0A*Ref:* ${slug.toUpperCase()}%0A*Precio:* $${currentPrice}`;
+    const message = `Hola, vi un producto en la página de ${businessInfo.nombre_negocio} y me interesa.%0A%0A*Producto:* ${slug.toUpperCase()}%0A*Precio:* $${currentPrice}`;
     const whatsappUrl = `https://wa.me/${businessInfo.whatsapp_contacto}?text=${message}`;
 
     return (
@@ -144,7 +144,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                             }}
                         >
                             <Sparkles className="w-4 h-4" />
-                            <span className="text-xs font-bold tracking-widest uppercase">Escáner de IA AI-Link</span>
+                            <span className="text-xs font-bold tracking-widest uppercase">Verificado con IA</span>
                         </div>
                         {isFlashSaleActive && (
                             <FlashSaleCountdown
@@ -187,7 +187,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                             className="w-full bg-white/5 text-white/70 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 hover:text-white transition-colors"
                         >
                             <Store className="w-4 h-4" />
-                            Ver catálogo de {businessInfo.nombre_negocio}
+                            Ver todos los productos de {businessInfo.nombre_negocio}
                         </a>
 
                         {businessInfo.latitude && businessInfo.longitude && (
@@ -211,7 +211,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
 
                 {/* Footer Brand */}
                 <div className="bg-black/50 text-center py-6 text-xs text-white/30 font-medium border-t border-white/5">
-                    Generado automáticamente por AI-Link Marketing Suite
+                    Página creada con AI-Link · Compra segura
                 </div>
             </div>
 

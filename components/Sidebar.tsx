@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Sparkles, LayoutDashboard, Package, BarChart,
-  Settings as SettingsIcon, LogOut, LayoutGrid, Calendar, BarChart3, Video, MessageCircle
+  Settings as SettingsIcon, LogOut, LayoutGrid, Calendar, BarChart3, Video, MessageCircle,
+  PlusCircle, Upload, TrendingUp, Users, HelpCircle
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -24,14 +25,14 @@ export function Sidebar({ profile, user }: SidebarProps) {
   };
 
   const navItems = [
-    { href: "/dashboard", label: "Nuevo Producto", icon: LayoutDashboard },
-    { href: "/inventory", label: "Inventario", icon: LayoutGrid },
-    { href: "/inventory/bulk", label: "Carga Masiva", icon: Sparkles },
-    { href: "/planner", label: "Estrategia IA", icon: Calendar },
-    { href: "/creator/video", label: "Video Ads", icon: Video },
-    { href: "/metrics", label: "Métricas", icon: BarChart3 },
-    { href: "/leads", label: "Leads", icon: MessageCircle },
-    { href: "/settings", label: "Configuración", icon: SettingsIcon },
+    { href: "/dashboard", label: "Crear Producto", desc: "Sube foto y genera todo", icon: PlusCircle },
+    { href: "/inventory", label: "Mis Productos", desc: "Todo lo que has creado", icon: Package },
+    { href: "/inventory/bulk", label: "Subir Varios", desc: "Varios productos a la vez", icon: Upload },
+    { href: "/planner", label: "Planificador", desc: "Organiza tus publicaciones", icon: Calendar },
+    { href: "/creator/video", label: "Crear Videos", desc: "Videos para redes sociales", icon: Video },
+    { href: "/metrics", label: "Mis Ventas", desc: "Ve cuántas personas compran", icon: TrendingUp },
+    { href: "/leads", label: "Clientes", desc: "Personas interesadas", icon: Users },
+    { href: "/settings", label: "Ajustes", desc: "Configura tu negocio", icon: SettingsIcon },
   ];
 
   return (
@@ -43,7 +44,7 @@ export function Sidebar({ profile, user }: SidebarProps) {
         <span className="font-black tracking-tighter text-2xl text-white italic tracking-[-0.05em]">AI-LINK</span>
       </div>
 
-      <nav className="flex-1 space-y-2">
+      <nav className="flex-1 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -51,14 +52,20 @@ export function Sidebar({ profile, user }: SidebarProps) {
             <Link 
               key={item.href}
               href={item.href} 
-              className={`group w-full flex items-center gap-3 px-5 py-4 rounded-[1.25rem] font-black text-xs uppercase tracking-widest transition-all duration-300 relative overflow-hidden ${
+              className={`group w-full flex items-center gap-3 px-5 py-3.5 rounded-[1.25rem] transition-all duration-300 relative overflow-hidden ${
                 isActive 
                   ? "bg-brand text-white shadow-xl shadow-brand/20" 
                   : "text-white/40 hover:bg-white/5 hover:text-white"
               }`}
+              title={item.desc}
             >
-              <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} />
-              {item.label}
+              <Icon className={`w-5 h-5 transition-transform duration-300 flex-shrink-0 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`} />
+              <div className="flex flex-col min-w-0">
+                <span className="font-bold text-xs uppercase tracking-widest truncate">{item.label}</span>
+                {isActive && (
+                  <span className="text-[9px] text-white/60 font-medium truncate">{item.desc}</span>
+                )}
+              </div>
               {isActive && (
                 <div className="absolute right-4 w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               )}
@@ -86,7 +93,7 @@ export function Sidebar({ profile, user }: SidebarProps) {
           className="w-full flex items-center gap-3 px-4 py-3 text-white/50 hover:bg-white/5 rounded-xl transition-colors text-sm font-medium"
         >
           <LogOut className="w-4 h-4" />
-          Cerrar Sesión
+          Salir de mi cuenta
         </button>
       </div>
     </aside>
