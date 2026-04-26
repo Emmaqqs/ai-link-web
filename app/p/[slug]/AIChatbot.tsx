@@ -102,9 +102,9 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                                     <Sparkles className="w-5 h-5" />
                                 </div>
                                 <div>
-                                    <h4 className="text-sm font-bold text-white tracking-tight">AI Shop Concierge</h4>
+                                    <h4 className="text-sm font-bold text-white tracking-tight">Asistente de Compra</h4>
                                     <span className="text-[10px] text-green-500 font-bold uppercase tracking-widest flex items-center gap-1">
-                                        <div className="w-1 h-1 rounded-full bg-green-500 animate-pulse" /> Online
+                                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> Disponible ahora
                                     </span>
                                 </div>
                             </div>
@@ -120,9 +120,9 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                                     <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-white/20">
                                         <Bot className="w-6 h-6" />
                                     </div>
-                                    <p className="text-sm text-white/30">¡Hola! Estoy aquí para ayudarte con cualquier duda sobre este producto.</p>
+                                    <p className="text-sm text-white/30">¡Hola! 👋 Pregúntame lo que quieras sobre este producto. Estoy aquí para ayudarte.</p>
                                     <div className="flex flex-wrap justify-center gap-2">
-                                        {["¿Cuál es el precio?", "¿Qué colores tiene?", "¿Es seguro comprar?"].map(hint => (
+                                        {["¿Cuánto cuesta?", "¿De qué colores hay?", "¿Cómo lo compro?", "¿Es confiable?"].map(hint => (
                                             <button
                                                 key={hint}
                                                 onClick={() => setInput(hint)}
@@ -168,8 +168,8 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                                     type="text"
                                     value={input}
                                     onChange={(e) => setInput(e.target.value)}
-                                    placeholder="Escribe tu duda..."
-                                    className="w-full bg-[#121212] border border-white/10 rounded-2xl py-3 pl-4 pr-12 text-sm text-white focus:outline-none focus:border-white/20 placeholder:text-white/20"
+                                    placeholder="Escribe tu pregunta..."
+                                    className="w-full bg-[#121212] border border-white/10 rounded-2xl py-3 pl-4 pr-12 text-sm text-white focus:outline-none focus:border-white/20 placeholder:text-white/30"
                                 />
                                 <button
                                     type="submit"
@@ -179,7 +179,7 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                                     {isTyping ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                                 </button>
                             </form>
-                            <p className="text-[8px] text-center text-white/20 mt-3 uppercase tracking-widest font-bold">Powered by Gemini AI · AI-Link</p>
+                            <p className="text-[9px] text-center text-white/20 mt-3 font-medium">Respuestas generadas por IA · AI-Link</p>
                         </div>
                     </motion.div>
                 )}

@@ -43,6 +43,12 @@ export function InventoryItem({
   const [editPrice, setEditPrice] = useState(item.precio_original.toString());
   const [editDesc, setEditDesc] = useState(item.copy_generado);
   const [editName, setEditName] = useState(item.metadata_ia?.nombre_producto || "");
+  const [editCategory, setEditCategory] = useState(item.metadata_ia?.categoria || "");
+  const [editSku, setEditSku] = useState(item.metadata_ia?.sku || "");
+  const [editWholesalePrice, setEditWholesalePrice] = useState(item.metadata_ia?.precio_mayoreo?.toString() || "");
+  const [editWholesaleMin, setEditWholesaleMin] = useState(item.metadata_ia?.min_mayoreo?.toString() || "");
+  const [editFeatured, setEditFeatured] = useState(!!item.metadata_ia?.destacado);
+  const [editLongDesc, setEditLongDesc] = useState(item.metadata_ia?.descripcion_larga || "");
   const [editFile, setEditFile] = useState<File | null>(null);
   const [editFilePreview, setEditFilePreview] = useState<string | null>(null);
 
@@ -101,7 +107,16 @@ export function InventoryItem({
         precio_original: parseFloat(editPrice.replace(/[^0-9.-]+/g, "")),
         copy_generado: editDesc,
         imagen_original_url: uploadedImageUrl,
-        metadata_ia: { ...item.metadata_ia, nombre_producto: editName }
+        metadata_ia: {
+          ...item.metadata_ia,
+          nombre_producto: editName,
+          categoria: editCategory || undefined,
+          sku: editSku || undefined,
+          precio_mayoreo: editWholesalePrice ? parseFloat(editWholesalePrice.replace(/[^0-9.-]+/g, "")) : undefined,
+          min_mayoreo: editWholesaleMin ? parseInt(editWholesaleMin.replace(/[^0-9]+/g, ""), 10) : undefined,
+          destacado: editFeatured,
+          descripcion_larga: editLongDesc || undefined,
+        }
       });
 
       setIsEditing(false);
@@ -344,12 +359,50 @@ export function InventoryItem({
 
         <div className="space-y-4">
           {isEditing ? (
-            <textarea
-              value={editDesc}
-              onChange={(e) => setEditDesc(e.target.value)}
-              className="w-full bg-white/5 border border-brand/50 rounded-[1.5rem] p-4 text-sm text-white/80 focus:outline-none resize-none h-28 leading-relaxed"
-              placeholder="Descripción persuasiva..."
-            />
+            <div className="space-y-3">
+              <textarea
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                className="w-full bg-white/5 border border-brand/50 rounded-[1.5rem] p-4 text-sm text-white/80 focus:outline-none resize-none h-24 leading-relaxed"
+                placeholder="Descripción persuasiva..."
+              />
+              <textarea
+                value={editLongDesc}
+                onChange={(e) => setEditLongDesc(e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-[1.5rem] p-4 text-sm text-white/80 focus:outline-none resize-none h-20 leading-relaxed"
+                placeholder="Descripción larga para catálogo..."
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-xs font-bold text-white focus:outline-none"
+                  placeholder="Categoría"
+                />
+                <input
+                  value={editSku}
+                  onChange={(e) => setEditSku(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-xs font-bold text-white focus:outline-none"
+                  placeholder="SKU"
+                />
+                <input
+                  value={editWholesalePrice}
+                  onChange={(e) => setEditWholesalePrice(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-xs font-bold text-white focus:outline-none"
+                  placeholder="Precio mayoreo"
+                />
+                <input
+                  value={editWholesaleMin}
+                  onChange={(e) => setEditWholesaleMin(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-xs font-bold text-white focus:outline-none"
+                  placeholder="Mín. mayoreo"
+                />
+              </div>
+              <label className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-white/50 bg-white/5 border border-white/10 rounded-xl px-4 py-3">
+                <input type="checkbox" checked={editFeatured} onChange={(e) => setEditFeatured(e.target.checked)} className="accent-brand" />
+                Destacar en catálogo
+              </label>
+            </div>
           ) : (
             <p className="text-sm text-white/50 line-clamp-2 leading-relaxed h-[42px]">
               {item.copy_generado}

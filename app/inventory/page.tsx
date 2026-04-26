@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { 
-  PackageSearch, Sparkles, Loader2, Check, Download, ImagePlus, Printer 
+import {
+    PackageSearch, Sparkles, Loader2, Check, Download, ImagePlus, Printer, Layers3, X, ExternalLink
 } from "lucide-react";
 import JSZip from "jszip";
 import { saveAs } from "file-saver";
@@ -16,6 +16,7 @@ import { MobileHeader } from "@/components/MobileHeader";
 import { MobileNavbar } from "@/components/MobileNavbar";
 import { InventoryItem } from "@/components/InventoryItem";
 import { ProductGallerySkeleton } from "@/components/ProductGallerySkeleton";
+import { CatalogType, catalogService } from "@/lib/services/catalogs";
 
 export default function Inventory() {
     const router = useRouter();
@@ -24,13 +25,19 @@ export default function Inventory() {
     const [loadingInitial, setLoadingInitial] = useState(true);
     const [selectedForPrint, setSelectedForPrint] = useState<string[]>([]);
     const [isExportingZip, setIsExportingZip] = useState(false);
+    const [showCatalogBuilder, setShowCatalogBuilder] = useState(false);
+    const [creatingCatalog, setCreatingCatalog] = useState(false);
+    const [catalogType, setCatalogType] = useState<CatalogType>("digital");
+    const [catalogTemplate, setCatalogTemplate] = useState("premium");
+    const [catalogTitle, setCatalogTitle] = useState("");
+    const [createdCatalogUrl, setCreatedCatalogUrl] = useState("");
     const [page, setPage] = useState(1);
     const PAGE_SIZE = 12;
 
-    const { 
-        history, 
-        loading: loadingHistory, 
-        fetchHistory, 
+    const {
+        history,
+        loading: loadingHistory,
+        fetchHistory,
         updateProductOptimistic,
         deleteProduct,
         handleFlashSale
@@ -124,6 +131,46 @@ export default function Inventory() {
         }
     }
 
+    const openCatalogBuilder = () => {
+        setCreatedCatalogUrl("");
+        setCatalogTitle(`${profile?.nombre_negocio || "Mi negocio"} - Catálogo`);
+        setCatalogType("digital");
+        setCatalogTemplate("premium");
+        setShowCatalogBuilder(true);
+    };
+
+    const handleCreateCatalog = async () => {
+        if (!profile?.id || selectedForPrint.length === 0) return;
+        setCreatingCatalog(true);
+        try {
+            const catalog = await catalogService.createCatalog({
+                negocio_id: profile.id,
+                titulo: catalogTitle || `${profile.nombre_negocio} - Catálogo`,
+                tipo: catalogType,
+                template: catalogTemplate,
+                product_ids: selectedForPrint,
+                config: {
+                    brandColor: profile.color_marca || "#FF4D00",
+                    showPrices: true,
+                    showQr: catalogType !== "wholesale",
+                    showWholesale: catalogType === "wholesale",
+                },
+                is_public: true,
+            });
+
+            const targetUrl = catalog.tipo === "print"
+                ? `/print/catalog?catalog=${catalog.slug}`
+                : `/catalog/${catalog.slug}`;
+
+            setCreatedCatalogUrl(targetUrl);
+            toast.success("Catálogo creado");
+        } catch (err: any) {
+            toast.error("Error al crear catálogo: " + err.message);
+        } finally {
+            setCreatingCatalog(false);
+        }
+    };
+
     if (loadingInitial) {
         return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     }
@@ -136,11 +183,11 @@ export default function Inventory() {
             <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
                 {/* Background Decor */}
                 <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-brand/5 blur-[120px] pointer-events-none" />
-                
+
                 <div className="max-w-7xl mx-auto relative z-10">
                     <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8 mb-16">
                         <div className="space-y-4">
-                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
                                 <Sparkles className="w-3 h-3" /> Catálogo Inteligente
                             </div>
                             <h1 className="text-5xl md:text-7xl font-black tracking-tighter italic uppercase text-white">Mi <span className="text-brand">Inventario IA</span></h1>
@@ -150,18 +197,17 @@ export default function Inventory() {
                             {history.length > 0 && (
                                 <button
                                     onClick={handleSelectAll}
-                                    className={`flex-1 lg:flex-none px-8 py-4 rounded-2xl text-[10px] font-black tracking-[0.2em] uppercase transition-all border ${
-                                        selectedForPrint.length === history.length
+                                    className={`flex-1 lg:flex-none px-8 py-4 rounded-2xl text-[10px] font-black tracking-[0.2em] uppercase transition-all border ${selectedForPrint.length === history.length
                                             ? 'bg-brand border-brand text-white shadow-xl shadow-brand/30'
                                             : 'bg-white/5 border-white/10 text-white/40 hover:bg-white/10'
-                                    }`}
+                                        }`}
                                 >
                                     {selectedForPrint.length === history.length ? 'DESELECCIONAR' : 'SELECCIONAR TODO'}
                                 </button>
                             )}
                             <button
                                 onClick={() => {
-                                    const url = `${window.location.origin}/store/${profile?.id}`;
+                                    const url = `${window.location.origin}/store/${profile?.store_username || profile?.id}`;
                                     navigator.clipboard.writeText(url);
                                     toast.success("¡Link de Catálogo Copiado!");
                                 }}
@@ -176,47 +222,47 @@ export default function Inventory() {
                         <ProductGallerySkeleton />
                     ) : history.length > 0 ? (
                         <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {history.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
-                                <InventoryItem
-                                    key={item.id}
-                                    item={item}
-                                    profile={profile}
-                                    isSelected={selectedForPrint.includes(item.id)}
-                                    onTogglePrint={togglePrintSelection}
-                                    onUpdate={updateProductOptimistic}
-                                    onDelete={deleteProduct}
-                                    onFlashSale={(item, discount, duration) => handleFlashSale(item.id, discount, duration)}
-                                />
-                            ))}
-                        </div>
-                        {history.length > PAGE_SIZE && (
-                            <div className="flex items-center justify-center gap-3 mt-12">
-                                <button
-                                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                                    disabled={page === 1}
-                                    className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
-                                >
-                                    ← Anterior
-                                </button>
-                                <span className="text-xs font-black text-white/30 uppercase tracking-widest">
-                                    {page} / {Math.ceil(history.length / PAGE_SIZE)}
-                                </span>
-                                <button
-                                    onClick={() => setPage(p => Math.min(Math.ceil(history.length / PAGE_SIZE), p + 1))}
-                                    disabled={page === Math.ceil(history.length / PAGE_SIZE)}
-                                    className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
-                                >
-                                    Siguiente →
-                                </button>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {history.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
+                                    <InventoryItem
+                                        key={item.id}
+                                        item={item}
+                                        profile={profile}
+                                        isSelected={selectedForPrint.includes(item.id)}
+                                        onTogglePrint={togglePrintSelection}
+                                        onUpdate={updateProductOptimistic}
+                                        onDelete={deleteProduct}
+                                        onFlashSale={(item, discount, duration) => handleFlashSale(item.id, discount, duration)}
+                                    />
+                                ))}
                             </div>
-                        )}
+                            {history.length > PAGE_SIZE && (
+                                <div className="flex items-center justify-center gap-3 mt-12">
+                                    <button
+                                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                                        disabled={page === 1}
+                                        className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
+                                    >
+                                        ← Anterior
+                                    </button>
+                                    <span className="text-xs font-black text-white/30 uppercase tracking-widest">
+                                        {page} / {Math.ceil(history.length / PAGE_SIZE)}
+                                    </span>
+                                    <button
+                                        onClick={() => setPage(p => Math.min(Math.ceil(history.length / PAGE_SIZE), p + 1))}
+                                        disabled={page === Math.ceil(history.length / PAGE_SIZE)}
+                                        className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
+                                    >
+                                        Siguiente →
+                                    </button>
+                                </div>
+                            )}
                         </>
                     ) : (
                         <div className="text-center py-32 bg-white/[0.02] rounded-[40px] border border-white/5 border-dashed">
                             <PackageSearch className="w-20 h-20 text-white/10 mx-auto mb-6" />
                             <p className="text-white/40 font-bold tracking-tight">PÁRAMO DE PRODUCTOS</p>
-                            <button 
+                            <button
                                 onClick={() => router.push("/dashboard")}
                                 className="text-brand font-black text-xs uppercase tracking-widest mt-4 hover:brightness-125 transition-all"
                             >
@@ -241,27 +287,114 @@ export default function Inventory() {
 
                     <div className="flex gap-3">
                         {selectedForPrint.length >= 2 && (
-                            <button 
+                            <button
                                 onClick={() => window.open(`/combo?ids=${selectedForPrint.join(',')}`, "_blank")}
                                 className="bg-marketing text-black font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 shadow-lg shadow-marketing/20"
                             >
                                 <ImagePlus className="w-4 h-4" /> COMBO IA
                             </button>
                         )}
-                        <button 
-                            onClick={handleExportZip} 
+                        <button
+                            onClick={handleExportZip}
                             disabled={isExportingZip}
                             className="bg-brand hover:brightness-110 text-white font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 disabled:opacity-50 shadow-lg shadow-brand/20"
                         >
                             {isExportingZip ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PACK SOCIAL
                         </button>
-                        <a 
-                            href={`/print/catalog?ids=${selectedForPrint.join(',')}`} 
+                        <button
+                            onClick={openCatalogBuilder}
+                            className="bg-marketing text-black font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 shadow-lg shadow-marketing/20"
+                        >
+                            <Layers3 className="w-4 h-4" /> CATÁLOGO PRO
+                        </button>
+                        <a
+                            href={`/print/catalog?ids=${selectedForPrint.join(',')}`}
                             target="_blank"
                             className="bg-white text-black font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2"
                         >
                             <Printer className="w-4 h-4" /> IMPRIMIR
                         </a>
+                    </div>
+                </div>
+            )}
+
+            {showCatalogBuilder && (
+                <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-xl flex items-end md:items-center justify-center p-4">
+                    <div className="w-full max-w-2xl bg-[#080808] border border-white/10 rounded-[2rem] p-6 md:p-8 shadow-2xl">
+                        <div className="flex items-start justify-between gap-4 mb-8">
+                            <div>
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-3">
+                                    <Layers3 className="w-3 h-3" /> Constructor
+                                </div>
+                                <h2 className="text-3xl font-black uppercase italic tracking-tighter">Catálogo Pro</h2>
+                                <p className="text-sm text-white/40 font-medium mt-1">{selectedForPrint.length} productos seleccionados</p>
+                            </div>
+                            <button onClick={() => setShowCatalogBuilder(false)} className="w-10 h-10 rounded-xl bg-white/5 text-white/50 hover:text-white hover:bg-white/10 flex items-center justify-center">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <div className="space-y-6">
+                            <div>
+                                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Título del catálogo</label>
+                                <input
+                                    value={catalogTitle}
+                                    onChange={e => setCatalogTitle(e.target.value)}
+                                    className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-5 text-white font-bold outline-none focus:border-brand"
+                                />
+                            </div>
+
+                            <div className="grid md:grid-cols-3 gap-3">
+                                {[
+                                    { id: "digital", title: "Tienda digital", desc: "Compartible con carrito WhatsApp" },
+                                    { id: "print", title: "Imprimible", desc: "Carta con QR por producto" },
+                                    { id: "wholesale", title: "Mayorista", desc: "SKU, mínimo y precio mayoreo" },
+                                ].map(option => (
+                                    <button
+                                        key={option.id}
+                                        onClick={() => setCatalogType(option.id as CatalogType)}
+                                        className={`text-left p-5 rounded-2xl border transition-all ${catalogType === option.id ? "bg-brand text-white border-brand shadow-lg shadow-brand/20" : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10"}`}
+                                    >
+                                        <span className="block text-xs font-black uppercase tracking-widest">{option.title}</span>
+                                        <span className="block text-[11px] font-medium opacity-70 mt-2 leading-snug">{option.desc}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div>
+                                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Plantilla</label>
+                                <select
+                                    value={catalogTemplate}
+                                    onChange={e => setCatalogTemplate(e.target.value)}
+                                    className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-5 text-white font-bold outline-none focus:border-brand"
+                                >
+                                    <option value="premium">Premium oscuro</option>
+                                    <option value="offers">Hoja de ofertas</option>
+                                    <option value="minimal">Minimal limpio</option>
+                                </select>
+                            </div>
+
+                            {createdCatalogUrl && (
+                                <a
+                                    href={createdCatalogUrl}
+                                    target="_blank"
+                                    className="flex items-center justify-between gap-4 bg-success/10 border border-success/20 text-success rounded-2xl p-4 font-black text-xs uppercase tracking-widest"
+                                >
+                                    Catálogo listo: abrir vista pública
+                                    <ExternalLink className="w-4 h-4" />
+                                </a>
+                            )}
+
+                            <div className="flex flex-col md:flex-row gap-3 pt-2">
+                                <button onClick={() => setShowCatalogBuilder(false)} className="flex-1 marketing-button-outline">
+                                    Cerrar
+                                </button>
+                                <button onClick={handleCreateCatalog} disabled={creatingCatalog} className="flex-1 marketing-button-primary">
+                                    {creatingCatalog ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                                    Crear catálogo
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}

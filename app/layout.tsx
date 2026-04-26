@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI-Link | Marketing Suite",
-  description: "Growth Engineering para Microempresas con Inteligencia Artificial.",
+  title: "AI-Link | Vende más con Inteligencia Artificial",
+  description: "Sube una foto de tu producto y crea tu anuncio, página web y link de venta automáticamente con IA. Gratis.",
 };
 
 import { Toaster } from "sonner";
@@ -26,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="es" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { 
-    Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight, 
-    LayoutDashboard, History as HistoryIcon, LogOut, Link as LinkIcon, 
-    ExternalLink, Briefcase, MousePointerClick, Check, Edit3, 
-    PackageSearch, BarChart, Package, Settings as SettingsIcon 
+import { useState, useEffect, useRef } from "react";
+import {
+    Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight,
+    LayoutDashboard, History as HistoryIcon, LogOut, Link as LinkIcon,
+    ExternalLink, Briefcase, MousePointerClick, Check, Edit3,
+    PackageSearch, BarChart, Package, Settings as SettingsIcon, HelpCircle
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -21,9 +21,20 @@ import { aiService } from "@/lib/services/ai";
 import { InfoBox } from "@/components/ui/InfoBox";
 import { PriceInput } from "@/components/ui/PriceInput";
 import { Sidebar } from "@/components/Sidebar";
+import { GuidedTour, GuidedTourRef, CREATE_TOUR_STEPS } from "@/components/GuidedTour";
+
+function sanitizeStoreUsername(value: string) {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "")
+        .slice(0, 24);
+}
 
 export default function Dashboard() {
     const router = useRouter();
+    const tourRef = useRef<GuidedTourRef>(null);
     const [user, setUser] = useState<any>(null);
     const [profile, setProfile] = useState<any>(null);
     const [loadingInitial, setLoadingInitial] = useState(true);
@@ -37,12 +48,12 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
 
-    const { 
-        history, 
-        loading: loadingHistory, 
-        fetchHistory, 
-        addProduct, 
-        updateProductOptimistic 
+    const {
+        history,
+        loading: loadingHistory,
+        fetchHistory,
+        addProduct,
+        updateProductOptimistic
     } = useInventory(profile?.id);
 
     // Onboarding state
@@ -92,12 +103,15 @@ export default function Dashboard() {
         e.preventDefault();
         setLoadingInitial(true);
         try {
+            const base = sanitizeStoreUsername(businessName) || "tienda";
+            const uniqueSuffix = Math.random().toString(36).substring(2, 6);
             const { data, error } = await supabase
                 .from("perfiles_negocio")
                 .insert([{
                     owner_id: user.id,
                     nombre_negocio: businessName,
                     whatsapp_contacto: whatsapp,
+                    store_username: `${base}_${uniqueSuffix}`,
                 }])
                 .select()
                 .single();
@@ -181,7 +195,7 @@ export default function Dashboard() {
                 copy_generado: finalDescription,
                 asset_renderizado_url: analysis.cloudinaryUrl,
                 landing_page_slug: randomSlug,
-                metadata_ia: { 
+                metadata_ia: {
                     nombre_producto: finalProductName,
                     brand_color: analysis.colorHex
                 },
@@ -190,7 +204,7 @@ export default function Dashboard() {
             // Add to product history immediately
             addProduct(insertData);
             toast.success("¡Producto generado con éxito!");
-            
+
             // Pre-populate edit fields so description/price are visible immediately
             setEditDescription(finalDescription);
             setEditPrice(price);
@@ -245,12 +259,12 @@ export default function Dashboard() {
                         <div className="inline-flex w-16 h-16 rounded-3xl bg-white/5 items-center justify-center mb-6">
                             <Briefcase className="w-8 h-8 text-white/80" />
                         </div>
-                        <h2 className="text-3xl font-bold tracking-tight mb-2">Configura tu Negocio</h2>
-                        <p className="text-white/50 text-sm">El primer paso para tu ecosistema inteligente.</p>
+                        <h2 className="text-3xl font-bold tracking-tight mb-2">¡Bienvenido! 🎉</h2>
+                        <p className="text-white/50 text-sm">Cuéntanos sobre tu negocio para personalizar todo a tu medida.</p>
                     </div>
                     <form onSubmit={handleCreateProfile} className="space-y-6">
                         <div>
-                            <label className="block text-sm font-medium text-white/60 mb-2">Nombre de la Empresa</label>
+                            <label className="block text-sm font-medium text-white/60 mb-2">¿Cómo se llama tu negocio?</label>
                             <input
                                 type="text"
                                 required
@@ -261,7 +275,7 @@ export default function Dashboard() {
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-white/60 mb-2">WhatsApp de Ventas (Con código de país)</label>
+                            <label className="block text-sm font-medium text-white/60 mb-2">Tu número de WhatsApp (con código de país)</label>
                             <input
                                 type="text"
                                 required
@@ -276,7 +290,7 @@ export default function Dashboard() {
                             type="submit"
                             className="marketing-button-primary w-full py-4 text-xl"
                         >
-                            COMENZAR A CREAR
+                            ¡EMPEZAR!
                             <ArrowRight className="w-6 h-6" />
                         </button>
                     </form>
@@ -288,6 +302,7 @@ export default function Dashboard() {
     // MAIN DASHBOARD VIEW
     return (
         <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
+            <GuidedTour ref={tourRef} steps={CREATE_TOUR_STEPS} storageKey="ailink_create_tour_done" />
             <Sidebar profile={profile} user={user} />
 
             {/* Main Content Area */}
@@ -298,20 +313,28 @@ export default function Dashboard() {
 
                     <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 mb-16">
                         <div className="space-y-2">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
-                                <Sparkles className="w-3 h-3" /> Tu Asistente de Ventas
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand/10 border border-brand/20 text-xs font-bold text-brand mb-2">
+                                <Sparkles className="w-3 h-3" /> Crear producto nuevo
                             </div>
-                            <h1 className="text-5xl font-black tracking-tighter italic uppercase">Crear <span className="text-brand">Nuevo Producto</span></h1>
-                            <p className="text-white/40 font-medium max-w-lg">Solo necesitas una foto. Nuestra IA se encarga de crear el anuncio, la página web y el guión de venta.</p>
+                            <h1 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase">Sube una foto, <span className="text-brand">vende más</span></h1>
+                            <p className="text-white/40 font-medium max-w-lg">Toma una foto de tu producto y nosotros creamos todo: el anuncio, la página web y el link para que tus clientes te contacten por WhatsApp.</p>
                         </div>
+                        <button
+                            onClick={() => tourRef.current?.startTour()}
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-white/50 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all text-sm font-medium group"
+                            title="Ver tutorial"
+                        >
+                            <HelpCircle className="w-5 h-5 text-brand group-hover:scale-110 transition-transform" />
+                            <span className="hidden sm:inline">¿Cómo funciona?</span>
+                        </button>
                     </header>
 
                     {/* Simple Workflow Guide */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
                         {[
-                            { step: "01", title: "Sube una Foto", desc: "Toma una foto de tu producto con buena luz." },
-                            { step: "02", title: "IA Procesa", desc: "Analizamos el producto y creamos el contenido." },
-                            { step: "03", title: "Lanza y Vende", desc: "Descarga tus anuncios y comparte el link." }
+                            { step: "01", title: "📸 Sube una Foto", desc: "Una foto de tu producto. No necesita ser profesional." },
+                            { step: "02", title: "🤖 La IA trabaja", desc: "Creamos tu anuncio y tu página web automáticamente." },
+                            { step: "03", title: "🚀 ¡Listo para vender!", desc: "Comparte tu link en WhatsApp o redes sociales." }
                         ].map((s, i) => (
                             <div key={i} className="premium-card p-8 rounded-[2rem] border-white/5 relative overflow-hidden group">
                                 <div className="absolute -right-4 -top-4 text-8xl font-black text-white/[0.02] group-hover:text-brand/5 transition-colors">{s.step}</div>
@@ -335,7 +358,9 @@ export default function Dashboard() {
                                     onChange={handleFileChange}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                 />
-                                <div className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-brand/50 shadow-[0_0_50px_rgba(255,77,0,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
+                                <div
+                                    id="step-upload"
+                                    className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-brand/50 shadow-[0_0_50px_rgba(255,77,0,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
                                     {preview ? (
                                         <div className="relative w-full aspect-[4/3] rounded-[2rem] overflow-hidden shadow-2xl">
                                             <img src={preview} alt="Preview" className="w-full h-full object-cover" />
@@ -349,17 +374,17 @@ export default function Dashboard() {
                                                 <ImageIcon className="w-10 h-10" />
                                             </div>
                                             <div>
-                                                <p className="text-white text-xl font-black italic uppercase tracking-tighter">PASO 1: SUBE TU FOTO</p>
-                                                <p className="text-white/30 text-xs font-medium mt-2">Haz clic o arrastra una imagen de tu producto.</p>
+                                                <p className="text-white text-xl font-black italic uppercase tracking-tighter">Sube tu foto aquí</p>
+                                                <p className="text-white/30 text-sm font-medium mt-2">Toca aquí o arrastra una foto de tu producto desde tu galería.</p>
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             </div>
 
-                            <div className="space-y-6">
+                            <div id="step-details" className="space-y-6">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] px-1">PASO 2: DETALLES BÁSICOS</label>
+                                    <label className="text-xs font-bold text-white/40 px-1">Información del producto (opcional)</label>
                                     <div className="space-y-4">
                                         <input
                                             type="text"
@@ -379,6 +404,7 @@ export default function Dashboard() {
                             </div>
 
                             <button
+                                id="step-generate"
                                 onClick={handleGenerate}
                                 disabled={loading || !file}
                                 className={`w-full py-6 mt-10 rounded-[2rem] flex items-center justify-center gap-4 font-black text-xl transition-all duration-500 ${loading || !file
@@ -386,14 +412,16 @@ export default function Dashboard() {
                                     : 'marketing-button-primary py-6 mt-10 text-xl'
                                     }`}
                             >
-                                {loading ? <><Loader2 className="w-6 h-6 animate-spin" /> CREANDO TU ECOSISTEMA...</> : <><Sparkles className="w-6 h-6" /> PASO 3: GENERAR TODO EL CONTENIDO</>}
+                                {loading ? <><Loader2 className="w-6 h-6 animate-spin" /> Creando tu anuncio...</> : <><Sparkles className="w-6 h-6" /> ¡Crear mi anuncio con IA!</>}
                             </button>
                         </InfoBox>
 
                         {/* Right Column: Active Output */}
-                        <div className={`flex flex-col border border-white/10 rounded-3xl overflow-hidden transition-all duration-700 bg-white/[0.02] backdrop-blur-md ${result ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
+                        <div
+                            id="step-result"
+                            className={`flex flex-col border border-white/10 rounded-3xl overflow-hidden transition-all duration-700 bg-white/[0.02] backdrop-blur-md ${result ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
                             <div className="p-4 border-b border-white/5 bg-white/5 flex items-center">
-                                <span className="text-sm font-medium text-white/60">Anuncio Dinámico & Landing</span>
+                                <span className="text-sm font-medium text-white/60">✨ Tu anuncio y página web</span>
                             </div>
 
                             {result ? (
@@ -452,7 +480,7 @@ export default function Dashboard() {
                                                 </span>
                                             </div>
 
-                                            <motion.div 
+                                            <motion.div
                                                 initial={{ scale: 0.8, opacity: 0 }}
                                                 animate={{ scale: 1, opacity: 1 }}
                                                 className="flex w-full items-start gap-4 bg-white/5 p-4 rounded-xl border border-white/10"
@@ -461,14 +489,14 @@ export default function Dashboard() {
                                                     <QRCodeSVG value={`${typeof window !== 'undefined' ? window.location.origin : ''}/p/${result.landing_page_slug}`} size={64} />
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-medium text-white mb-2">Ecosistema Listo</p>
+                                                    <p className="text-sm font-medium text-white mb-2">¡Todo listo! 🎉</p>
                                                     <Link
                                                         href={`/p/${result.landing_page_slug}`}
                                                         target="_blank"
                                                         className="inline-flex items-center gap-2 text-xs font-bold bg-white text-black px-4 py-2 rounded-lg hover:opacity-80 transition-opacity"
                                                     >
                                                         <ExternalLink className="w-3 h-3" />
-                                                        Visitar Landing O2O
+                                                        Ver mi página de producto
                                                     </Link>
                                                 </div>
                                             </motion.div>
@@ -478,19 +506,19 @@ export default function Dashboard() {
                             ) : (
                                 <div className="flex-1 flex flex-col items-center justify-center p-12 text-center h-full min-h-[400px]">
                                     <LayoutDashboard className="w-16 h-16 text-white/10 mb-6" />
-                                    <h3 className="text-xl font-medium text-white/40 mb-2">Panel Virtual en Espera</h3>
-                                    <p className="text-sm text-white/20">Tu activo optimizado aparecerá aquí con su landing page y QR en segundos.</p>
+                                    <h3 className="text-xl font-medium text-white/40 mb-2">Tu resultado aparecerá aquí</h3>
+                                    <p className="text-sm text-white/20">Cuando subas una foto y hagas clic en "Crear", tu anuncio y página web aparecerán en este espacio.</p>
                                 </div>
                             )}
                         </div>
                     </section>
 
                     {/* History Gallery */}
-                    { (loadingHistory || history.length > 0) && (
+                    {(loadingHistory || history.length > 0) && (
                         <section className="mt-16 pt-16 border-t border-white/10">
                             <div className="flex items-center gap-3 mb-8">
                                 <HistoryIcon className="w-6 h-6 text-brand" />
-                                <h2 className="text-2xl font-bold tracking-tight">Galería de Inventario</h2>
+                                <h2 className="text-2xl font-bold tracking-tight">Tus productos creados</h2>
                             </div>
 
                             {loadingHistory && history.length === 0 ? (
@@ -508,20 +536,20 @@ export default function Dashboard() {
                 </div>
 
                 {/* Mobile Bottom Navigation */}
-                <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-black/80 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-6 z-50">
-                    <Link href="/dashboard" className="flex flex-col items-center gap-1 text-white">
+                <nav className="md:hidden fixed bottom-0 left-0 right-0 h-[4.5rem] bg-black/90 backdrop-blur-xl border-t border-white/10 flex items-center justify-around px-4 z-50">
+                    <Link href="/dashboard" className="flex flex-col items-center gap-1 text-white px-3 py-2">
                         <LayoutDashboard className="w-5 h-5 text-brand" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Nuevo</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-brand">Crear</span>
                     </Link>
-                    <Link href="/inventory" className="flex flex-col items-center gap-1 text-white/50">
+                    <Link href="/inventory" className="flex flex-col items-center gap-1 text-white/50 px-3 py-2">
                         <Package className="w-5 h-5" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Inventario</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Productos</span>
                     </Link>
-                    <Link href="/metrics" className="flex flex-col items-center gap-1 text-white/50">
+                    <Link href="/metrics" className="flex flex-col items-center gap-1 text-white/50 px-3 py-2">
                         <BarChart className="w-5 h-5" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Métricas</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Ventas</span>
                     </Link>
-                    <Link href="/settings" className="flex flex-col items-center gap-1 text-white/50">
+                    <Link href="/settings" className="flex flex-col items-center gap-1 text-white/50 px-3 py-2">
                         <SettingsIcon className="w-5 h-5" />
                         <span className="text-[10px] font-bold uppercase tracking-wider">Ajustes</span>
                     </Link>
