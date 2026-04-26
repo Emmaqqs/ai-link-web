@@ -9,14 +9,17 @@ const supabaseAdmin = createClient(
 
 export default async function StorePage({ params }: { params: { id: string } }) {
     const resolvedParams = await Promise.resolve(params);
-    const negocioId = resolvedParams.id;
+    const identifier = resolvedParams.id;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identifier);
 
-    // Fetch Business Info with new fields
-    const { data: business, error: businessError } = await supabaseAdmin
+    const businessQuery = supabaseAdmin
         .from("perfiles_negocio")
         .select("*")
-        .eq("id", negocioId)
-        .single();
+        .limit(1);
+
+    const { data: business, error: businessError } = isUuid
+        ? await businessQuery.eq("id", identifier).single()
+        : await businessQuery.eq("store_username", identifier).single();
 
     if (businessError || !business) return notFound();
 
@@ -24,10 +27,10 @@ export default async function StorePage({ params }: { params: { id: string } }) 
     const { data: products } = await supabaseAdmin
         .from("inventario_ia")
         .select("*")
-        .eq("negocio_id", negocioId)
+        .eq("negocio_id", business.id)
         .eq("estado", "completado")
         .order("created_at", { ascending: false });
 
-    return <StoreClient business={business} products={products || []} />;
+    return <StoreClient business={business} products={products || []} storePath={`/store/${business.store_username || business.id}`} />;
 }
 

@@ -7,6 +7,7 @@ import BuyButton from "./BuyButton";
 import FlashSaleCountdown from "./FlashSaleCountdown";
 import SocialProof from "./SocialProof";
 import AIChatbot from "./AIChatbot";
+import ProductOpinions from "./ProductOpinions";
 
 // Server-side admin client to bypass RLS for public storefront views
 const supabaseAdmin = createClient(
@@ -24,7 +25,9 @@ async function getProduct(slug: string) {
             whatsapp_contacto,
             ubicacion,
             latitude,
-            longitude
+                        longitude,
+                        store_username,
+                        horarios_atencion
           )
         `)
         .eq("landing_page_slug", slug)
@@ -80,15 +83,17 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
 
     const currentPrice = isFlashSaleActive ? product.metadata_ia.flash_sale_price : product.precio_original;
     const brandColor = product.metadata_ia?.brand_color || '#A855F7'; // Base color
+    const isBusinessOpen = calculateOpenStatus(businessInfo.horarios_atencion);
+    const storePath = `/store/${businessInfo.store_username || product.negocio_id}`;
 
     // Build WhatsApp pre-filled message
     const message = `Hola, vi un producto en la página de ${businessInfo.nombre_negocio} y me interesa.%0A%0A*Producto:* ${slug.toUpperCase()}%0A*Precio:* $${currentPrice}`;
     const whatsappUrl = `https://wa.me/${businessInfo.whatsapp_contacto}?text=${message}`;
 
     return (
-        <div 
+        <div
             className="min-h-screen bg-black text-white font-sans flex flex-col items-center py-0 md:py-12 selection:bg-brand/30"
-            style={{ 
+            style={{
                 '--brand-color': brandColor,
                 '--brand-bg': `${brandColor}10`, // 10% opacity
                 '--brand-border': `${brandColor}30`, // 20% opacity
@@ -96,7 +101,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
         >
             {/* Background Decor */}
             <div className="fixed inset-0 pointer-events-none opacity-30">
-                <div 
+                <div
                     className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full blur-[120px]"
                     style={{ backgroundColor: brandColor }}
                 />
@@ -135,9 +140,9 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                     </div>
 
                     <div className="flex flex-col gap-3 mb-6">
-                        <div 
+                        <div
                             className="flex items-center gap-2 px-3 py-1.5 rounded-full w-fit border"
-                            style={{ 
+                            style={{
                                 backgroundColor: 'var(--brand-bg)',
                                 borderColor: 'var(--brand-border)',
                                 color: brandColor
@@ -173,6 +178,12 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                             <ShieldCheck className="w-5 h-5 text-marketing" />
                             <span>Compra segura y directa al vendedor</span>
                         </div>
+                        {!isBusinessOpen && (
+                            <div className="flex items-center gap-3 text-red-300">
+                                <Timer className="w-5 h-5" />
+                                <span>Tienda cerrada ahora. Intenta en un día hábil o deja mensaje.</span>
+                            </div>
+                        )}
                     </div>
 
                     {/* Call To Action with Tracking Tracker */}
@@ -180,10 +191,22 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                         <BuyButton
                             inventarioId={product.id}
                             whatsappUrl={whatsappUrl}
+                            disabled={!isBusinessOpen}
+                            disabledMessage="La tienda no está disponible ahora. Intenta en día hábil de la tienda."
                         />
 
+                        {!isBusinessOpen && (
+                            <a
+                                href={`${storePath}/contact`}
+                                className="w-full bg-white/5 text-white/80 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 transition-colors"
+                            >
+                                <MessageCircle className="w-4 h-4" />
+                                Enviar mensaje a la tienda
+                            </a>
+                        )}
+
                         <a
-                            href={`/store/${product.negocio_id}`}
+                            href={storePath}
                             className="w-full bg-white/5 text-white/70 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 hover:text-white transition-colors"
                         >
                             <Store className="w-4 h-4" />
@@ -196,7 +219,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-full bg-white/5 text-white/70 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 transition-all font-bold"
-                                style={{ 
+                                style={{
                                     backgroundColor: 'var(--brand-bg)',
                                     borderColor: 'var(--brand-border)',
                                     color: brandColor
@@ -213,13 +236,35 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                 <div className="bg-black/50 text-center py-6 text-xs text-white/30 font-medium border-t border-white/5">
                     Página creada con AI-Link · Compra segura
                 </div>
+
+                <ProductOpinions
+                    negocioId={product.negocio_id}
+                    inventarioId={product.id}
+                    brandColor={brandColor}
+                />
             </div>
 
-            <AIChatbot 
-                productName={product.metadata_ia?.nombre_producto || "Producto"} 
-                metadata={product.metadata_ia} 
+            <AIChatbot
+                productName={product.metadata_ia?.nombre_producto || "Producto"}
+                metadata={product.metadata_ia}
                 brandColor={brandColor}
             />
         </div>
     );
+}
+
+function calculateOpenStatus(schedule?: Record<string, { open: string; close: string } | null>) {
+    if (!schedule) return true;
+    const now = new Date();
+    const days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+    const slot = schedule[days[now.getDay()]];
+    if (!slot) return false;
+
+    const [openH, openM] = slot.open.split(":").map(Number);
+    const [closeH, closeM] = slot.close.split(":").map(Number);
+    const openTime = new Date(now);
+    const closeTime = new Date(now);
+    openTime.setHours(openH, openM, 0, 0);
+    closeTime.setHours(closeH, closeM, 0, 0);
+    return now >= openTime && now <= closeTime;
 }

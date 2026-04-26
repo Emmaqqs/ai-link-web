@@ -7,14 +7,22 @@ import confetti from "canvas-confetti";
 
 export default function BuyButton({
     inventarioId,
-    whatsappUrl
+    whatsappUrl,
+    disabled = false,
+    disabledMessage = "La tienda no está disponible en este momento.",
 }: {
     inventarioId: string;
     whatsappUrl: string;
+    disabled?: boolean;
+    disabledMessage?: string;
 }) {
     const [loading, setLoading] = useState(false);
 
     const handleTrackClick = async () => {
+        if (disabled) {
+            return;
+        }
+
         // 1. UI Effects
         setLoading(true);
         confetti({
@@ -54,15 +62,16 @@ export default function BuyButton({
     return (
         <button
             onClick={handleTrackClick}
-            disabled={loading}
+            disabled={loading || disabled}
             className="w-full bg-[#25D366] text-white rounded-2xl py-5 font-bold text-lg flex items-center justify-center gap-3 hover:bg-[#128C7E] transition-all duration-300 shadow-lg shadow-green-500/20 hover:shadow-green-500/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-80 disabled:cursor-not-allowed"
+            title={disabled ? disabledMessage : undefined}
         >
             {loading ? (
                 <Loader2 className="w-6 h-6 animate-spin" />
             ) : (
                 <MessageCircle className="w-6 h-6" />
             )}
-            {loading ? "Conectando seguro..." : "Comprar por WhatsApp"}
+            {disabled ? "No disponible ahora" : loading ? "Conectando seguro..." : "Comprar por WhatsApp"}
         </button>
     );
 }
