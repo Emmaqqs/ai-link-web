@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import {
-    Sparkles, BrainCircuit, Save, Loader2, Upload, Check, Navigation, MapPin
+    Sparkles, BrainCircuit, Save, Loader2, Upload, Navigation, MapPin, Palette, CreditCard, Link as LinkIcon, Truck
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,6 +23,17 @@ const DAY_LABELS: Record<string, string> = {
     sun: "Domingo",
 };
 const DAY_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+const USERNAME_REGEX = /^[a-z0-9][a-z0-9_-]{2,29}$/;
+
+function sanitizeStoreUsername(value: string) {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "")
+        .slice(0, 30);
+}
 
 function ScheduleEditor({
     schedule,
@@ -68,9 +79,8 @@ function ScheduleEditor({
                     return (
                         <div
                             key={day}
-                            className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border transition-all ${
-                                isOpen ? "bg-white/5 border-white/10" : "bg-transparent border-white/5"
-                            }`}
+                            className={`flex flex-wrap items-center gap-3 px-4 py-3 rounded-2xl border transition-all ${isOpen ? "bg-white/5 border-white/10" : "bg-transparent border-white/5"
+                                }`}
                         >
                             {/* Day label */}
                             <span className={`text-xs font-black uppercase tracking-wider w-20 shrink-0 ${isOpen ? "text-white" : "text-white/30"}`}>
@@ -80,13 +90,13 @@ function ScheduleEditor({
                             {isOpen ? (
                                 <>
                                     {/* Time pickers */}
-                                    <div className="flex items-center gap-2 flex-1">
+                                    <div className="flex items-center gap-2 flex-1 min-w-56">
                                         <input
                                             type="time"
                                             value={slot.open}
                                             onChange={e => setTime(day, "open", e.target.value)}
                                             style={{ colorScheme: "dark" }}
-                                            className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand transition-colors flex-1"
+                                            className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand transition-colors flex-1 min-w-28"
                                         />
                                         <span className="text-white/20 text-xs font-bold shrink-0">–</span>
                                         <input
@@ -94,14 +104,14 @@ function ScheduleEditor({
                                             value={slot.close}
                                             onChange={e => setTime(day, "close", e.target.value)}
                                             style={{ colorScheme: "dark" }}
-                                            className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand transition-colors flex-1"
+                                            className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand transition-colors flex-1 min-w-28"
                                         />
                                     </div>
                                     {/* Close button */}
                                     <button
                                         type="button"
                                         onClick={() => toggleDay(day)}
-                                        className="shrink-0 text-[10px] font-black text-red-400 uppercase tracking-widest hover:text-red-300 transition-colors px-2 outline-none"
+                                        className="ml-auto shrink-0 whitespace-nowrap rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-red-300 transition-colors hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 outline-none"
                                     >
                                         Cerrar
                                     </button>
@@ -137,6 +147,8 @@ export default function Settings() {
     // Form states
     const [businessName, setBusinessName] = useState("");
     const [whatsapp, setWhatsapp] = useState("");
+    const [brandColor, setBrandColor] = useState("#FF4D00");
+    const [storeUsername, setStoreUsername] = useState("");
     const [location, setLocation] = useState("");
     const [mapCoords, setMapCoords] = useState("");
     const [latitude, setLatitude] = useState<string>("");
@@ -155,6 +167,23 @@ export default function Settings() {
     });
     const [isUploading, setIsUploading] = useState(false);
     const [isGettingLocation, setIsGettingLocation] = useState(false);
+    const [acceptsCash, setAcceptsCash] = useState(true);
+    const [acceptsTransfer, setAcceptsTransfer] = useState(false);
+    const [clabe, setClabe] = useState("");
+    const [acceptsOnline, setAcceptsOnline] = useState(false);
+    const [cartEnabled, setCartEnabled] = useState(true);
+    const [stripeEnabled, setStripeEnabled] = useState(false);
+    const [stripePublishableKey, setStripePublishableKey] = useState("");
+    const [stripeAccountId, setStripeAccountId] = useState("");
+    const [stripePriceId, setStripePriceId] = useState("");
+    const [pickupInStore, setPickupInStore] = useState(true);
+    const [localDelivery, setLocalDelivery] = useState(false);
+    const [rappiDelivery, setRappiDelivery] = useState(false);
+    const [didiDelivery, setDidiDelivery] = useState(false);
+    const [uberDelivery, setUberDelivery] = useState(false);
+    const [rappiUrl, setRappiUrl] = useState("");
+    const [didiUrl, setDidiUrl] = useState("");
+    const [uberUrl, setUberUrl] = useState("");
 
     useEffect(() => {
         checkUser();
@@ -182,6 +211,8 @@ export default function Settings() {
                 setProfile(data);
                 setBusinessName(data.nombre_negocio || "");
                 setWhatsapp(data.whatsapp_contacto || "");
+                setBrandColor(data.color_marca || "#FF4D00");
+                setStoreUsername(data.store_username || "");
                 setLocation(data.ubicacion || "");
                 setLatitude(data.latitude?.toString() || "");
                 setLongitude(data.longitude?.toString() || "");
@@ -190,6 +221,27 @@ export default function Settings() {
                 setLogoUrl(data.logo_url || "");
                 setSlogan(data.eslogan || "");
                 if (data.horarios_atencion) setSchedule(data.horarios_atencion);
+
+                const metodos = data.metodos_pago || {};
+                const envios = data.metodos_envio || {};
+                const stripeConfig = data.stripe_config || {};
+                setAcceptsCash(metodos.efectivo ?? true);
+                setAcceptsTransfer(!!metodos.transferencia);
+                setClabe(metodos.clabe_interbancaria || "");
+                setAcceptsOnline(!!metodos.pago_online);
+                setCartEnabled(metodos.carrito_habilitado ?? true);
+                setStripeEnabled(!!stripeConfig.enabled);
+                setStripePublishableKey(stripeConfig.publishable_key || "");
+                setStripeAccountId(stripeConfig.account_id || "");
+                setStripePriceId(stripeConfig.price_id || "");
+                setPickupInStore(envios.retiro_tienda ?? true);
+                setLocalDelivery(!!envios.envio_local);
+                setRappiDelivery(!!envios.rappi);
+                setDidiDelivery(!!envios.didi_food);
+                setUberDelivery(!!envios.uber_eats);
+                setRappiUrl(envios.rappi_url || "");
+                setDidiUrl(envios.didi_food_url || "");
+                setUberUrl(envios.uber_eats_url || "");
             }
         } catch (err: any) {
             console.error(err);
@@ -226,18 +278,48 @@ export default function Settings() {
         setIsSaving(true);
 
         try {
+            if (!USERNAME_REGEX.test(storeUsername)) {
+                throw new Error("El username debe tener 3-30 caracteres y solo usar minúsculas, números, guion o guion bajo.");
+            }
+
             const { error } = await supabase
                 .from("perfiles_negocio")
                 .update({
                     nombre_negocio: businessName,
                     whatsapp_contacto: whatsapp,
+                    color_marca: brandColor,
+                    store_username: storeUsername,
                     ubicacion: location,
                     latitude: parseFloat(latitude) || null,
                     longitude: parseFloat(longitude) || null,
                     contexto_ia: iaContext,
                     logo_url: logoUrl,
                     eslogan: slogan,
-                    horarios_atencion: schedule
+                    horarios_atencion: schedule,
+                    metodos_pago: {
+                        efectivo: acceptsCash,
+                        transferencia: acceptsTransfer,
+                        clabe_interbancaria: acceptsTransfer ? clabe || null : null,
+                        pago_online: acceptsOnline,
+                        carrito_habilitado: cartEnabled,
+                    },
+                    stripe_config: {
+                        enabled: acceptsOnline ? stripeEnabled : false,
+                        publishable_key: acceptsOnline ? stripePublishableKey || null : null,
+                        account_id: acceptsOnline ? stripeAccountId || null : null,
+                        price_id: acceptsOnline ? stripePriceId || null : null,
+                        webhook_configured: false,
+                    },
+                    metodos_envio: {
+                        retiro_tienda: pickupInStore,
+                        envio_local: localDelivery,
+                        rappi: rappiDelivery,
+                        didi_food: didiDelivery,
+                        uber_eats: uberDelivery,
+                        rappi_url: rappiDelivery ? rappiUrl || null : null,
+                        didi_food_url: didiDelivery ? didiUrl || null : null,
+                        uber_eats_url: uberDelivery ? uberUrl || null : null,
+                    }
                 })
                 .eq("owner_id", user.id);
 
@@ -336,6 +418,44 @@ export default function Settings() {
                                         <input value={whatsapp} onChange={e => setWhatsapp(e.target.value)} className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none" />
                                     </div>
                                     <div>
+                                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Color de Marca</label>
+                                        <div className="flex items-center gap-3">
+                                            <label className="w-14 h-14 rounded-2xl border border-white/10 overflow-hidden bg-black/60 shrink-0 cursor-pointer">
+                                                <input
+                                                    type="color"
+                                                    value={brandColor}
+                                                    onChange={e => setBrandColor(e.target.value)}
+                                                    className="w-full h-full p-0 border-0"
+                                                />
+                                            </label>
+                                            <div className="relative flex-1">
+                                                <Palette className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                                                <input
+                                                    value={brandColor}
+                                                    onChange={e => setBrandColor(e.target.value)}
+                                                    className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-white font-bold outline-none"
+                                                    placeholder="#FF4D00"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">URL pública de tu tienda</label>
+                                        <div className="relative">
+                                            <LinkIcon className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                                            <input
+                                                value={storeUsername}
+                                                onChange={e => setStoreUsername(sanitizeStoreUsername(e.target.value))}
+                                                className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 pl-14 pr-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none"
+                                                placeholder="mitienda"
+                                            />
+                                        </div>
+                                        <p className="mt-2 text-[10px] text-white/35 font-black uppercase tracking-widest">Sin espacios ni acentos. Usa minúsculas, números, - o _.</p>
+                                        {storeUsername && (
+                                            <p className="mt-1 text-xs text-brand font-bold">/store/{storeUsername}</p>
+                                        )}
+                                    </div>
+                                    <div>
                                         <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Ubicación</label>
                                         <div className="relative">
                                             <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
@@ -356,26 +476,202 @@ export default function Settings() {
                                         <button type="button" onClick={getCurrentLocation} className="flex-1 py-4 bg-brand/10 border border-brand/20 text-brand rounded-2xl flex items-center justify-center gap-3 text-[10px] font-black uppercase tracking-widest hover:bg-brand/20 transition-all">
                                             {isGettingLocation ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />} OBTENER GPS EN VIVO
                                         </button>
-                                     </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <div className="space-y-6 pt-8 border-t border-white/5">
                                 <h3 className="text-xl font-black italic uppercase tracking-tighter text-white">Marketing & Horarios</h3>
-                                
+
                                 <div className="grid md:grid-cols-2 gap-8">
                                     <div>
                                         <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Eslogan / Frase de Marca</label>
-                                        <input 
-                                            value={slogan} 
-                                            onChange={e => setSlogan(e.target.value)} 
+                                        <input
+                                            value={slogan}
+                                            onChange={e => setSlogan(e.target.value)}
                                             placeholder="Ej: Calidad que se nota"
-                                            className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none" 
+                                            className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white focus:ring-2 focus:ring-brand font-bold outline-none"
                                         />
                                     </div>
 
                                     <ScheduleEditor schedule={schedule} onChange={setSchedule} />
                                 </div>
+                            </div>
+
+                            <div className="space-y-6 pt-8 border-t border-white/5">
+                                <h3 className="text-xl font-black italic uppercase tracking-tighter text-white flex items-center gap-2">
+                                    <CreditCard className="w-5 h-5 text-brand" /> Métodos de Pago
+                                </h3>
+
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setAcceptsCash(v => !v)}
+                                        className={`text-left px-5 py-4 rounded-2xl border text-sm font-black uppercase tracking-widest transition-all ${acceptsCash ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                    >
+                                        Efectivo
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAcceptsTransfer(v => !v)}
+                                        className={`text-left px-5 py-4 rounded-2xl border text-sm font-black uppercase tracking-widest transition-all ${acceptsTransfer ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                    >
+                                        Transferencia
+                                    </button>
+                                </div>
+
+                                {acceptsTransfer && (
+                                    <div>
+                                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">CLABE interbancaria</label>
+                                        <input
+                                            value={clabe}
+                                            onChange={e => setClabe(e.target.value.replace(/[^0-9]/g, "").slice(0, 18))}
+                                            placeholder="18 dígitos"
+                                            className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white font-bold outline-none"
+                                        />
+                                    </div>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setAcceptsOnline(v => !v)}
+                                    className={`w-full text-left px-5 py-4 rounded-2xl border text-sm font-black uppercase tracking-widest transition-all ${acceptsOnline ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                >
+                                    Pago Online (Stripe)
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setCartEnabled(v => !v)}
+                                    className={`w-full text-left px-5 py-4 rounded-2xl border text-sm font-black uppercase tracking-widest transition-all ${cartEnabled ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                >
+                                    Carrito local con pedido por WhatsApp
+                                </button>
+
+                                {acceptsOnline && (
+                                    <div className="grid md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Activar Stripe</label>
+                                            <button
+                                                type="button"
+                                                onClick={() => setStripeEnabled(v => !v)}
+                                                className={`w-full px-5 py-4 rounded-2xl border text-sm font-black uppercase tracking-widest transition-all ${stripeEnabled ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                            >
+                                                {stripeEnabled ? "Habilitado" : "Deshabilitado"}
+                                            </button>
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Stripe Account ID</label>
+                                            <input
+                                                value={stripeAccountId}
+                                                onChange={e => setStripeAccountId(e.target.value)}
+                                                placeholder="acct_..."
+                                                className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white font-bold outline-none"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Publishable Key</label>
+                                            <input
+                                                value={stripePublishableKey}
+                                                onChange={e => setStripePublishableKey(e.target.value)}
+                                                placeholder="pk_live_..."
+                                                className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white font-bold outline-none"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Price ID (estructura)</label>
+                                            <input
+                                                value={stripePriceId}
+                                                onChange={e => setStripePriceId(e.target.value)}
+                                                placeholder="price_..."
+                                                className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white font-bold outline-none"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="space-y-6 pt-8 border-t border-white/5">
+                                <h3 className="text-xl font-black italic uppercase tracking-tighter text-white flex items-center gap-2">
+                                    <Truck className="w-5 h-5 text-brand" /> Envío a Domicilio
+                                </h3>
+
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPickupInStore(v => !v)}
+                                        className={`text-left px-5 py-4 rounded-2xl border text-sm font-black uppercase tracking-widest transition-all ${pickupInStore ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                    >
+                                        Retiro en tienda
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setLocalDelivery(v => !v)}
+                                        className={`text-left px-5 py-4 rounded-2xl border text-sm font-black uppercase tracking-widest transition-all ${localDelivery ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                    >
+                                        Envío por la tienda
+                                    </button>
+                                </div>
+
+                                <div className="grid md:grid-cols-3 gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setRappiDelivery(v => !v)}
+                                        className={`text-left px-4 py-3 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${rappiDelivery ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                    >
+                                        Rappi
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDidiDelivery(v => !v)}
+                                        className={`text-left px-4 py-3 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${didiDelivery ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                    >
+                                        Didi Food
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setUberDelivery(v => !v)}
+                                        className={`text-left px-4 py-3 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${uberDelivery ? "bg-brand/10 border-brand/40 text-brand" : "bg-black/60 border-white/10 text-white/40"}`}
+                                    >
+                                        Uber Eats
+                                    </button>
+                                </div>
+
+                                {rappiDelivery && (
+                                    <div>
+                                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Link de Rappi</label>
+                                        <input
+                                            value={rappiUrl}
+                                            onChange={e => setRappiUrl(e.target.value)}
+                                            placeholder="https://..."
+                                            className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white font-bold outline-none"
+                                        />
+                                    </div>
+                                )}
+
+                                {didiDelivery && (
+                                    <div>
+                                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Link de Didi Food</label>
+                                        <input
+                                            value={didiUrl}
+                                            onChange={e => setDidiUrl(e.target.value)}
+                                            placeholder="https://..."
+                                            className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white font-bold outline-none"
+                                        />
+                                    </div>
+                                )}
+
+                                {uberDelivery && (
+                                    <div>
+                                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Link de Uber Eats</label>
+                                        <input
+                                            value={uberUrl}
+                                            onChange={e => setUberUrl(e.target.value)}
+                                            placeholder="https://..."
+                                            className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-6 text-white font-bold outline-none"
+                                        />
+                                    </div>
+                                )}
                             </div>
                         </InfoBox>
 
@@ -386,11 +682,11 @@ export default function Settings() {
                             <p className="text-sm text-white/40 leading-relaxed font-medium">
                                 Describe tu negocio, propuesta de valor y público objetivo. La IA usará estos datos para optimizar todos los copies generados.
                             </p>
-                            
+
                             <div className="space-y-4">
                                 <div>
                                     <label className="text-[10px] font-black text-brand/60 uppercase tracking-widest mb-2 block italic underline">Target Persona (Cliente Ideal)</label>
-                                    <input 
+                                    <input
                                         value={iaContext.split(' | ')[1] || ""}
                                         onChange={e => {
                                             const parts = iaContext.split(' | ');
@@ -400,7 +696,7 @@ export default function Settings() {
                                         placeholder="Ej: Madres jóvenes interesadas en yoga..."
                                     />
                                 </div>
-                                
+
                                 <div>
                                     <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">ADN del Negocio / Contexto General</label>
                                     <textarea

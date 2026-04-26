@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Sparkles, Settings as SettingsIcon, LogOut,
-  PlusCircle, Upload, TrendingUp, Users, Calendar, Video, Package, HelpCircle
+  PlusCircle, Upload, TrendingUp, Users, Calendar, Video, Package, HelpCircle, MessageSquare
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -27,14 +27,15 @@ export function Sidebar({ profile, user }: SidebarProps) {
   };
 
   const navItems = [
-    { href: "/dashboard",      label: "Crear Producto", desc: "Sube foto y genera todo",     icon: PlusCircle,  id: "tour-crear"      },
-    { href: "/inventory",      label: "Mis Productos",  desc: "Todo lo que has creado",      icon: Package,     id: "tour-inventario" },
-    { href: "/inventory/bulk", label: "Subir Varios",   desc: "Varios productos a la vez",   icon: Upload,      id: "tour-bulk"       },
-    { href: "/planner",        label: "Planificador",   desc: "Organiza tus publicaciones",  icon: Calendar,    id: "tour-planner"    },
-    { href: "/creator/video",  label: "Crear Videos",   desc: "Videos para redes sociales",  icon: Video,       id: "tour-videos"     },
-    { href: "/metrics",        label: "Mis Ventas",     desc: "Ve cuántas personas compran", icon: TrendingUp,  id: "tour-ventas"     },
-    { href: "/leads",          label: "Clientes",       desc: "Personas interesadas",        icon: Users,       id: "tour-leads"      },
-    { href: "/settings",       label: "Ajustes",        desc: "Configura tu negocio",        icon: SettingsIcon,id: "tour-settings"   },
+    { href: "/dashboard", label: "Crear Producto", desc: "Sube foto y genera todo", icon: PlusCircle, id: "tour-crear" },
+    { href: "/inventory", label: "Mis Productos", desc: "Todo lo que has creado", icon: Package, id: "tour-inventario" },
+    { href: "/inventory/bulk", label: "Subir Varios", desc: "Varios productos a la vez", icon: Upload, id: "tour-bulk" },
+    { href: "/planner", label: "Planificador", desc: "Organiza tus publicaciones", icon: Calendar, id: "tour-planner" },
+    { href: "/creator/video", label: "Crear Videos", desc: "Videos para redes sociales", icon: Video, id: "tour-videos" },
+    { href: "/metrics", label: "Mis Ventas", desc: "Ve cuántas personas compran", icon: TrendingUp, id: "tour-ventas" },
+    { href: "/leads", label: "Clientes", desc: "Personas interesadas", icon: Users, id: "tour-leads" },
+    { href: "/opiniones", label: "Opiniones", desc: "Reseñas y respuestas", icon: MessageSquare, id: "tour-opiniones" },
+    { href: "/settings", label: "Ajustes", desc: "Configura tu negocio", icon: SettingsIcon, id: "tour-settings" },
   ];
 
   return (
@@ -70,11 +71,10 @@ export function Sidebar({ profile, user }: SidebarProps) {
                 key={item.href}
                 id={item.id}
                 href={item.href}
-                className={`group w-full flex items-center gap-3 px-5 py-3.5 rounded-[1.25rem] transition-all duration-300 relative overflow-hidden ${
-                  isActive
+                className={`group w-full flex items-center gap-3 px-5 py-3.5 rounded-[1.25rem] transition-all duration-300 relative overflow-hidden ${isActive
                     ? "bg-brand text-white shadow-xl shadow-brand/20"
                     : "text-white/40 hover:bg-white/5 hover:text-white"
-                }`}
+                  }`}
                 title={item.desc}
               >
                 <Icon className={`w-5 h-5 transition-transform duration-300 flex-shrink-0 ${isActive ? "scale-110" : "group-hover:scale-110"}`} />

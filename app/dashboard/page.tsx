@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { 
-    Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight, 
-    LayoutDashboard, History as HistoryIcon, LogOut, Link as LinkIcon, 
-    ExternalLink, Briefcase, MousePointerClick, Check, Edit3, 
-    PackageSearch, BarChart, Package, Settings as SettingsIcon, HelpCircle 
+import {
+    Upload, Sparkles, Image as ImageIcon, Loader2, ArrowRight,
+    LayoutDashboard, History as HistoryIcon, LogOut, Link as LinkIcon,
+    ExternalLink, Briefcase, MousePointerClick, Check, Edit3,
+    PackageSearch, BarChart, Package, Settings as SettingsIcon, HelpCircle
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,15 @@ import { PriceInput } from "@/components/ui/PriceInput";
 import { Sidebar } from "@/components/Sidebar";
 import { GuidedTour, GuidedTourRef, CREATE_TOUR_STEPS } from "@/components/GuidedTour";
 
+function sanitizeStoreUsername(value: string) {
+    return value
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "")
+        .slice(0, 24);
+}
+
 export default function Dashboard() {
     const router = useRouter();
     const tourRef = useRef<GuidedTourRef>(null);
@@ -39,12 +48,12 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
 
-    const { 
-        history, 
-        loading: loadingHistory, 
-        fetchHistory, 
-        addProduct, 
-        updateProductOptimistic 
+    const {
+        history,
+        loading: loadingHistory,
+        fetchHistory,
+        addProduct,
+        updateProductOptimistic
     } = useInventory(profile?.id);
 
     // Onboarding state
@@ -94,12 +103,15 @@ export default function Dashboard() {
         e.preventDefault();
         setLoadingInitial(true);
         try {
+            const base = sanitizeStoreUsername(businessName) || "tienda";
+            const uniqueSuffix = Math.random().toString(36).substring(2, 6);
             const { data, error } = await supabase
                 .from("perfiles_negocio")
                 .insert([{
                     owner_id: user.id,
                     nombre_negocio: businessName,
                     whatsapp_contacto: whatsapp,
+                    store_username: `${base}_${uniqueSuffix}`,
                 }])
                 .select()
                 .single();
@@ -183,7 +195,7 @@ export default function Dashboard() {
                 copy_generado: finalDescription,
                 asset_renderizado_url: analysis.cloudinaryUrl,
                 landing_page_slug: randomSlug,
-                metadata_ia: { 
+                metadata_ia: {
                     nombre_producto: finalProductName,
                     brand_color: analysis.colorHex
                 },
@@ -192,7 +204,7 @@ export default function Dashboard() {
             // Add to product history immediately
             addProduct(insertData);
             toast.success("¡Producto generado con éxito!");
-            
+
             // Pre-populate edit fields so description/price are visible immediately
             setEditDescription(finalDescription);
             setEditPrice(price);
@@ -346,7 +358,7 @@ export default function Dashboard() {
                                     onChange={handleFileChange}
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                 />
-                                <div 
+                                <div
                                     id="step-upload"
                                     className={`relative z-10 flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-[2.5rem] transition-all duration-500 bg-white/[0.02] ${preview ? 'border-brand/50 shadow-[0_0_50px_rgba(255,77,0,0.1)]' : 'border-white/10 group-hover:border-white/30 group-hover:bg-white/[0.04]'}`}>
                                     {preview ? (
@@ -405,7 +417,7 @@ export default function Dashboard() {
                         </InfoBox>
 
                         {/* Right Column: Active Output */}
-                        <div 
+                        <div
                             id="step-result"
                             className={`flex flex-col border border-white/10 rounded-3xl overflow-hidden transition-all duration-700 bg-white/[0.02] backdrop-blur-md ${result ? 'opacity-100' : 'opacity-40 grayscale pointer-events-none'}`}>
                             <div className="p-4 border-b border-white/5 bg-white/5 flex items-center">
@@ -468,7 +480,7 @@ export default function Dashboard() {
                                                 </span>
                                             </div>
 
-                                            <motion.div 
+                                            <motion.div
                                                 initial={{ scale: 0.8, opacity: 0 }}
                                                 animate={{ scale: 1, opacity: 1 }}
                                                 className="flex w-full items-start gap-4 bg-white/5 p-4 rounded-xl border border-white/10"
@@ -502,7 +514,7 @@ export default function Dashboard() {
                     </section>
 
                     {/* History Gallery */}
-                    { (loadingHistory || history.length > 0) && (
+                    {(loadingHistory || history.length > 0) && (
                         <section className="mt-16 pt-16 border-t border-white/10">
                             <div className="flex items-center gap-3 mb-8">
                                 <HistoryIcon className="w-6 h-6 text-brand" />

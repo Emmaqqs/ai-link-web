@@ -27,6 +27,12 @@ export interface Product {
     flash_sale_expires_at?: string;
     brand_color?: string;
     categoria?: string;
+    tags?: string[];
+    sku?: string;
+    precio_mayoreo?: number;
+    min_mayoreo?: number;
+    destacado?: boolean;
+    descripcion_larga?: string;
     colors?: string[];
     detected_colors?: string[];
   };

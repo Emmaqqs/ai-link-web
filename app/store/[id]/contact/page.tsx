@@ -33,6 +33,8 @@ function checkBusinessOpen(horarios: Record<string, { open: string; close: strin
 export default function ContactForm() {
     const params = useParams();
     const [business, setBusiness] = useState<any>(null);
+    const [storePath, setStorePath] = useState("");
+    const [businessId, setBusinessId] = useState("");
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
@@ -48,13 +50,16 @@ export default function ContactForm() {
     }, [params.id]);
 
     const loadBusiness = async () => {
-        const { data } = await supabase
-            .from("perfiles_negocio")
-            .select("*")
-            .eq("id", params.id)
-            .single();
+        const identifier = String(params.id || "");
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identifier);
+        const query = supabase.from("perfiles_negocio").select("*").limit(1);
+        const { data } = isUuid
+            ? await query.eq("id", identifier).single()
+            : await query.eq("store_username", identifier).single();
         if (data) {
             setBusiness(data);
+            setBusinessId(data.id);
+            setStorePath(`/store/${data.store_username || data.id}`);
             setIsOpen(checkBusinessOpen(data.horarios_atencion || {}));
         }
         setLoading(false);
@@ -81,7 +86,7 @@ export default function ContactForm() {
         setSending(true);
         try {
             const { error } = await supabase.from("leads").insert({
-                negocio_id: params.id as string,
+                negocio_id: businessId,
                 nombre: nome,
                 whatsapp: cleanWA,
                 mensaje,
@@ -93,12 +98,12 @@ export default function ContactForm() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    negocioId: params.id,
+                    negocioId: businessId,
                     nombre: nome,
                     whatsapp: cleanWA,
                     mensaje,
                 }),
-            }).catch(() => {/* silencioso si falla la notificación */});
+            }).catch(() => {/* silencioso si falla la notificación */ });
 
             setSent(true);
             toast.success("Mensaje enviado. Te contactaremos pronto.");
@@ -119,7 +124,7 @@ export default function ContactForm() {
     return (
         <div className="min-h-screen bg-black text-white p-6 md:p-12 flex flex-col items-center">
             <div className="w-full max-w-md">
-                <Link href={`/store/${params.id}`} className="inline-flex items-center gap-2 text-white/40 hover:text-white mb-12 text-xs font-black uppercase tracking-widest transition-colors">
+                <Link href={storePath || `/store/${params.id}`} className="inline-flex items-center gap-2 text-white/40 hover:text-white mb-12 text-xs font-black uppercase tracking-widest transition-colors">
                     <ArrowLeft className="w-4 h-4" /> Volver a la tienda
                 </Link>
 
@@ -203,7 +208,7 @@ export default function ContactForm() {
                         <p className="text-white/40 font-medium">Hemos guardado tu interés. {business?.nombre_negocio} te contactará por WhatsApp en breve.</p>
 
                         <Link
-                            href={`/store/${params.id}`}
+                            href={storePath || `/store/${params.id}`}
                             className="inline-block pt-6 text-[10px] font-black text-brand uppercase tracking-[0.3em] hover:scale-105 transition-transform"
                         >
                             Volver al catálogo
