@@ -15,7 +15,7 @@ export default function Landing() {
       <main className="relative z-10 container mx-auto px-6 py-24 md:py-32 flex flex-col items-center text-center max-w-5xl">
 
         {/* Header Ribbon */}
-        <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold mb-12 animate-fade-in-up">
+        <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold mb-12">
           <Sparkles className="w-4 h-4 text-brand" />
           <span className="text-white/80 tracking-wide">Tu negocio en internet, fácil y rápido</span>
         </div>
