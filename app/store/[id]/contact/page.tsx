@@ -116,15 +116,15 @@ export default function ContactForm() {
     };
 
     if (loading) return (
-        <div className="h-screen bg-black flex items-center justify-center">
+        <div className="h-screen bg-background flex items-center justify-center">
             <Loader2 className="w-10 h-10 animate-spin text-brand" />
         </div>
     );
 
     return (
-        <div className="min-h-screen bg-black text-white p-6 md:p-12 flex flex-col items-center">
+        <div className="min-h-screen bg-background text-foreground p-6 md:p-12 flex flex-col items-center">
             <div className="w-full max-w-md">
-                <Link href={storePath || `/store/${params.id}`} className="inline-flex items-center gap-2 text-white/40 hover:text-white mb-12 text-xs font-black uppercase tracking-widest transition-colors">
+                <Link href={storePath || `/store/${params.id}`} className="inline-flex items-center gap-2 text-foreground/50 hover:text-foreground mb-12 text-xs font-black uppercase tracking-widest transition-colors">
                     <ArrowLeft className="w-4 h-4" /> Volver a la tienda
                 </Link>
 
@@ -143,7 +143,7 @@ export default function ContactForm() {
                             <h1 className="text-4xl font-black italic uppercase tracking-tighter">
                                 Déjanos un <span className="text-brand">Mensaje</span>
                             </h1>
-                            <p className="text-white/40 font-medium">
+                            <p className="text-foreground/50 font-medium">
                                 {isOpen
                                     ? "Estamos disponibles. Te responderemos en breve."
                                     : "No te preocupes, atenderemos tu pedido en cuanto abramos."}
@@ -152,22 +152,22 @@ export default function ContactForm() {
 
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Tu Nombre</label>
+                                <label className="text-[10px] font-black text-foreground/50 uppercase tracking-[0.2em]">Tu Nombre</label>
                                 <input
                                     required
                                     value={nome}
                                     onChange={e => setNome(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-white outline-none focus:border-brand transition-colors"
+                                    className="w-full bg-foreground/5 border border-foreground/10 rounded-2xl py-4 px-6 text-foreground outline-none focus:border-brand transition-colors"
                                     placeholder="Juan Pérez"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">WhatsApp</label>
+                                <label className="text-[10px] font-black text-foreground/50 uppercase tracking-[0.2em]">WhatsApp</label>
                                 <input
                                     required
                                     value={whatsapp}
                                     onChange={e => { setWhatsapp(e.target.value); validateWhatsapp(e.target.value); }}
-                                    className={`w-full bg-white/5 border rounded-2xl py-4 px-6 text-white outline-none transition-colors ${whatsappError ? "border-red-500" : "border-white/10 focus:border-brand"}`}
+                                    className={`w-full bg-foreground/5 border rounded-2xl py-4 px-6 text-foreground outline-none transition-colors ${whatsappError ? "border-red-500" : "border-foreground/10 focus:border-brand"}`}
                                     placeholder="+5500000000"
                                 />
                                 {whatsappError && (
@@ -175,12 +175,12 @@ export default function ContactForm() {
                                 )}
                             </div>
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">¿Qué necesitas?</label>
+                                <label className="text-[10px] font-black text-foreground/50 uppercase tracking-[0.2em]">¿Qué necesitas?</label>
                                 <textarea
                                     required
                                     value={mensaje}
                                     onChange={e => setMensaje(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-3xl p-6 text-white h-32 outline-none focus:border-brand transition-colors resize-none"
+                                    className="w-full bg-foreground/5 border border-foreground/10 rounded-3xl p-6 text-foreground h-32 outline-none focus:border-brand transition-colors resize-none"
                                     placeholder="Hola, me interesa el producto..."
                                 />
                             </div>
@@ -205,7 +205,7 @@ export default function ContactForm() {
                             <CheckCircle2 className="w-10 h-10 text-success" />
                         </div>
                         <h2 className="text-2xl font-black italic uppercase tracking-tighter">¡Recibido!</h2>
-                        <p className="text-white/40 font-medium">Hemos guardado tu interés. {business?.nombre_negocio} te contactará por WhatsApp en breve.</p>
+                        <p className="text-foreground/50 font-medium">Hemos guardado tu interés. {business?.nombre_negocio} te contactará por WhatsApp en breve.</p>
 
                         <Link
                             href={storePath || `/store/${params.id}`}
@@ -220,7 +220,7 @@ export default function ContactForm() {
             <div className="mt-24 text-center opacity-20">
                 <div className="flex justify-center gap-2 mb-2">
                     <Sparkles className="w-4 h-4 text-brand" />
-                    <span className="text-[10px] font-black uppercase tracking-widest italic">AI-Link Marketing</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest italic text-foreground/50">AI-Link Marketing</span>
                 </div>
             </div>
         </div>

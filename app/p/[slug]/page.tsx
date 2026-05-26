@@ -92,7 +92,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
 
     return (
         <div
-            className="min-h-screen bg-black text-white font-sans flex flex-col items-center py-0 md:py-12 selection:bg-brand/30"
+            className="min-h-screen bg-background text-foreground font-sans flex flex-col items-center py-0 md:py-12 selection:bg-brand/30"
             style={{
                 '--brand-color': brandColor,
                 '--brand-bg': `${brandColor}10`, // 10% opacity
@@ -108,8 +108,8 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
             </div>
 
             {/* Dynamic Cover / Cloudinary Render */}
-            <div className={`w-full max-w-md bg-white/[0.02] backdrop-blur-3xl border-x md:border md:rounded-3xl overflow-hidden shadow-2xl relative ${isFlashSaleActive ? 'border-red-500 shadow-red-500/10' : 'border-white/10'}`}>
-                <div className={`w-full aspect-[4/5] relative bg-black ${isFlashSaleActive ? 'border-b-4 border-red-500' : 'border-b border-white/10'}`}>
+            <div className={`w-full max-w-md bg-foreground/[0.02] backdrop-blur-3xl border-x md:border md:rounded-3xl overflow-hidden shadow-2xl relative ${isFlashSaleActive ? 'border-red-500 shadow-red-500/10' : 'border-foreground/10'}`}>
+                <div className={`w-full aspect-[4/5] relative bg-background ${isFlashSaleActive ? 'border-b-4 border-red-500' : 'border-b border-foreground/10'}`}>
                     {isFlashSaleActive && (
                         <div className="absolute top-4 left-4 z-10 bg-red-600 text-white font-black text-3xl px-4 py-2 rounded-xl shadow-2xl transform -rotate-2">
                             HOY -{product.metadata_ia.flash_sale_discount}%
@@ -128,13 +128,13 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                 {/* AI Persuasion Box */}
                 <div className="px-6 py-8 relative">
 
-                    <div className="absolute -top-10 right-6 bg-black/80 backdrop-blur-xl p-4 rounded-3xl shadow-2xl flex flex-col items-center justify-center border border-white/20">
+                    <div className="absolute -top-10 right-6 bg-background/90 backdrop-blur-xl p-4 rounded-3xl shadow-2xl flex flex-col items-center justify-center border border-foreground/20">
                         {isFlashSaleActive && (
                             <span className="text-sm font-bold text-red-400 line-through mb-1">
                                 ${product.precio_original}
                             </span>
                         )}
-                        <span className="text-3xl font-extrabold tracking-tighter text-white" style={{ borderBottom: `2px solid ${brandColor}` }}>
+                        <span className="text-3xl font-extrabold tracking-tighter text-foreground" style={{ borderBottom: `2px solid ${brandColor}` }}>
                             ${currentPrice}
                         </span>
                     </div>
@@ -160,19 +160,19 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                     </div>
 
                     {product.metadata_ia?.nombre_producto && (
-                        <h2 className="text-xl font-bold text-white mb-2">{product.metadata_ia.nombre_producto}</h2>
+                        <h2 className="text-xl font-bold text-foreground mb-2">{product.metadata_ia.nombre_producto}</h2>
                     )}
 
-                    <h1 className="text-xl font-medium italic tracking-tight mb-8 leading-relaxed font-serif text-white/70">
+                    <h1 className="text-xl font-medium italic tracking-tight mb-8 leading-relaxed font-serif text-foreground/70">
                         "{product.copy_generado}"
                     </h1>
 
                     <SocialProof />
 
-                    <div className="space-y-4 my-8 text-sm text-white/50 bg-black/40 backdrop-blur-md p-5 rounded-2xl border border-white/5">
+                    <div className="space-y-4 my-8 text-sm text-foreground/60 bg-foreground/5 backdrop-blur-md p-5 rounded-2xl border border-foreground/5">
                         <div className="flex items-center gap-3">
                             <CheckCircle className="w-5 h-5" style={{ color: brandColor }} />
-                            <span>Producto oficial de <strong className="text-white">{businessInfo.nombre_negocio}</strong></span>
+                            <span>Producto oficial de <strong className="text-foreground">{businessInfo.nombre_negocio}</strong></span>
                         </div>
                         <div className="flex items-center gap-3">
                             <ShieldCheck className="w-5 h-5 text-marketing" />
@@ -198,7 +198,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                         {!isBusinessOpen && (
                             <a
                                 href={`${storePath}/contact`}
-                                className="w-full bg-white/5 text-white/80 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 transition-colors"
+                                className="w-full bg-foreground/5 text-foreground/80 border border-foreground/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 transition-colors"
                             >
                                 <MessageCircle className="w-4 h-4" />
                                 Enviar mensaje a la tienda
@@ -207,7 +207,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
 
                         <a
                             href={storePath}
-                            className="w-full bg-white/5 text-white/70 border border-white/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-white/10 hover:text-white transition-colors"
+                            className="w-full bg-foreground/5 text-foreground/70 border border-foreground/10 rounded-2xl py-4 font-bold text-sm flex items-center justify-center gap-2 hover:bg-foreground/10 hover:text-foreground transition-colors"
                         >
                             <Store className="w-4 h-4" />
                             Ver todos los productos de {businessInfo.nombre_negocio}
@@ -233,7 +233,7 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                 </div>
 
                 {/* Footer Brand */}
-                <div className="bg-black/50 text-center py-6 text-xs text-white/30 font-medium border-t border-white/5">
+                <div className="bg-foreground/5 text-center py-6 text-xs text-foreground/40 font-medium border-t border-foreground/5">
                     Página creada con AI-Link · Compra segura
                 </div>
 

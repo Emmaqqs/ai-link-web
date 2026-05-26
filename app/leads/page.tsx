@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
@@ -76,13 +76,13 @@ export default function LeadsPage() {
     );
 
     if (loading) return (
-        <div className="h-screen bg-black flex items-center justify-center">
+        <div className="h-screen bg-background flex items-center justify-center">
             <Loader2 className="w-10 h-10 animate-spin text-brand" />
         </div>
     );
 
     return (
-        <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
+        <div className="min-h-screen bg-background text-foreground font-sans flex flex-col md:flex-row">
             <MobileHeader profile={profile} />
             <Sidebar profile={profile} user={user} />
 
@@ -95,7 +95,7 @@ export default function LeadsPage() {
                         <h1 className="text-5xl font-black tracking-tighter italic uppercase">
                             Mensajes <span className="text-brand">Recibidos</span>
                         </h1>
-                        <p className="text-white/40 font-medium mt-2">
+                        <p className="text-foreground/55 font-medium mt-2">
                             Clientes que dejaron su interés cuando la tienda estaba cerrada.
                         </p>
                     </header>
@@ -103,11 +103,11 @@ export default function LeadsPage() {
                     {/* Stats */}
                     <div className="grid grid-cols-2 gap-4 mb-8">
                         <div className="premium-card p-6">
-                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-2">Total Leads</p>
-                            <span className="text-4xl font-black italic text-white">{leads.length}</span>
+                            <p className="text-[10px] font-black text-foreground/45 uppercase tracking-[0.2em] mb-2">Total Leads</p>
+                            <span className="text-4xl font-black italic text-foreground">{leads.length}</span>
                         </div>
                         <div className="premium-card p-6">
-                            <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-2">Esta Semana</p>
+                            <p className="text-[10px] font-black text-foreground/45 uppercase tracking-[0.2em] mb-2">Esta Semana</p>
                             <span className="text-4xl font-black italic text-brand">
                                 {leads.filter(l => new Date(l.created_at) > new Date(Date.now() - 7 * 86400000)).length}
                             </span>
@@ -116,20 +116,20 @@ export default function LeadsPage() {
 
                     {/* Search */}
                     <div className="relative mb-6">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/45" />
                         <input
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             placeholder="Buscar por nombre, WhatsApp o mensaje..."
-                            className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-white text-sm outline-none focus:border-brand transition-colors placeholder:text-white/30"
+                            className="w-full bg-foreground/5 border border-foreground/10 rounded-2xl py-4 pl-12 pr-4 text-foreground text-sm outline-none focus:border-brand transition-colors placeholder:text-foreground/45"
                         />
                     </div>
 
                     {/* Leads List */}
                     {filtered.length === 0 ? (
-                        <div className="text-center py-24 border border-white/5 border-dashed rounded-[2.5rem]">
-                            <MessageCircle className="w-16 h-16 text-white/10 mx-auto mb-4" />
-                            <p className="text-white/30 font-black uppercase tracking-widest text-xs">
+                        <div className="text-center py-24 border border-foreground/5 border-dashed rounded-[2.5rem]">
+                            <MessageCircle className="w-16 h-16 text-foreground/25 mx-auto mb-4" />
+                            <p className="text-foreground/45 font-black uppercase tracking-widest text-xs">
                                 {search ? "Sin resultados" : "Aún no hay leads. Comparte tu tienda para recibir mensajes."}
                             </p>
                         </div>
@@ -147,13 +147,13 @@ export default function LeadsPage() {
                                     {/* Info */}
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-3 mb-1 flex-wrap">
-                                            <p className="font-black text-white">{lead.nombre}</p>
-                                            <span className="text-[10px] font-bold text-white/30 bg-white/5 px-2 py-0.5 rounded-full">
+                                            <p className="font-black text-foreground">{lead.nombre}</p>
+                                            <span className="text-[10px] font-bold text-foreground/45 bg-foreground/5 px-2 py-0.5 rounded-full">
                                                 {lead.whatsapp}
                                             </span>
                                         </div>
-                                        <p className="text-sm text-white/50 leading-relaxed mb-2 line-clamp-2">{lead.mensaje}</p>
-                                        <div className="flex items-center gap-1 text-[10px] text-white/20 font-bold">
+                                        <p className="text-sm text-foreground/65 leading-relaxed mb-2 line-clamp-2">{lead.mensaje}</p>
+                                        <div className="flex items-center gap-1 text-[10px] text-foreground/35 font-bold">
                                             <Clock className="w-3 h-3" />
                                             {format(new Date(lead.created_at), "d MMM yyyy, HH:mm", { locale: es })}
                                         </div>

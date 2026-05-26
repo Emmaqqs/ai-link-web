@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Sparkles, Loader2, ArrowRight, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Loader2, ArrowRight, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Brand } from "@/components/Brand";
 
 export default function Login() {
     const [email, setEmail] = useState("");
@@ -28,7 +31,10 @@ export default function Login() {
                     password,
                 });
                 if (signUpError) throw signUpError;
-                alert("¡Cuenta creada! Revisa tu correo o inicia sesión para continuar.");
+                toast.success("¡Cuenta creada!", {
+                    description: "Revisa tu correo para confirmar y luego inicia sesión.",
+                    duration: 6000,
+                });
                 setIsSignUp(false);
             } else {
                 // Log In
@@ -58,78 +64,80 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen bg-black text-white font-sans flex flex-col items-center justify-center relative overflow-hidden px-4">
+        <div className="min-h-screen bg-background text-foreground font-sans flex flex-col items-center justify-center relative overflow-hidden px-4">
 
-            {/* Background Gradients */}
             <div className="absolute inset-0 pointer-events-none z-0">
                 <div className="absolute top-[20%] left-[10%] w-[50%] h-[50%] rounded-full bg-brand/20 blur-[120px]" />
                 <div className="absolute bottom-[20%] right-[10%] w-[50%] h-[50%] rounded-full bg-marketing/10 blur-[120px]" />
             </div>
 
-            {/* Back to home */}
-            <Link 
-                href="/" 
-                className="absolute top-6 left-6 z-20 flex items-center gap-2 text-white/40 hover:text-white transition-colors text-sm"
+            <Link
+                href="/"
+                className="absolute top-6 left-6 z-20 flex items-center gap-2 text-foreground/55 hover:text-foreground transition-colors text-sm"
             >
                 <ArrowRight className="w-4 h-4 rotate-180" />
                 Volver al inicio
             </Link>
 
-            <div className="relative z-10 w-full max-w-md p-8 bg-white/[0.02] border border-white/10 rounded-3xl backdrop-blur-md shadow-2xl">
+            <div className="absolute top-6 right-6 z-20">
+                <ThemeToggle />
+            </div>
+
+            <div className="relative z-10 w-full max-w-md p-8 bg-foreground/[0.02] border border-foreground/10 rounded-3xl shadow-2xl">
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-brand/10 border border-brand/20 mb-6 shadow-2xl shadow-brand/20">
-                        <Sparkles className="w-8 h-8 text-brand" />
+                    <div className="flex justify-center mb-6">
+                        <Brand variant="icon" size={64} href={null} />
                     </div>
-                    <h2 className="text-3xl font-bold tracking-tight text-white mb-2">
-                        {isSignUp ? "Crea tu cuenta" : "¡Hola de nuevo! 👋"}
+                    <h2 className="text-3xl font-bold tracking-tight mb-2">
+                        {isSignUp ? "Crea tu cuenta gratis" : "Bienvenido de nuevo"}
                     </h2>
-                    <p className="text-white/50 text-sm">
-                        {isSignUp 
-                            ? "Es gratis. Solo necesitas un correo y una contraseña." 
-                            : "Entra a tu panel para seguir creando productos increíbles."
+                    <p className="text-foreground/60 text-sm leading-relaxed">
+                        {isSignUp
+                            ? "Sólo necesitas tu correo. Sin tarjetas, sin instalaciones."
+                            : "Entra para subir productos y ver tus ventas."
                         }
                     </p>
                 </div>
 
                 <form onSubmit={handleAuth} className="space-y-5">
                     <div>
-                        <label className="block text-sm font-medium text-white/60 mb-2">Correo electrónico</label>
+                        <label className="block text-sm font-medium text-foreground/70 mb-2">Correo electrónico</label>
                         <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40" />
                             <input
                                 type="email"
                                 required
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                className="w-full bg-black/50 border border-white/10 rounded-xl py-4 pl-11 pr-4 text-white focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all placeholder:text-white/20 font-medium"
+                                className="w-full bg-background/60 border border-foreground/10 rounded-xl py-4 pl-11 pr-4 text-foreground focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all placeholder:text-foreground/30 font-medium"
                                 placeholder="tu@correo.com"
                             />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-white/60 mb-2">Contraseña</label>
+                        <label className="block text-sm font-medium text-foreground/70 mb-2">Contraseña</label>
                         <div className="relative">
-                            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+                            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40" />
                             <input
                                 type={showPassword ? "text" : "password"}
                                 required
                                 minLength={6}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full bg-black/50 border border-white/10 rounded-xl py-4 pl-11 pr-12 text-white focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all placeholder:text-white/20 font-medium"
+                                className="w-full bg-background/60 border border-foreground/10 rounded-xl py-4 pl-11 pr-12 text-foreground focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-all placeholder:text-foreground/30 font-medium"
                                 placeholder="Mínimo 6 caracteres"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground/40 hover:text-foreground/70 transition-colors"
                                 tabIndex={-1}
                             >
                                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
                         </div>
                         {isSignUp && (
-                            <p className="text-xs text-white/30 mt-2 pl-1">Usa al menos 6 caracteres con letras y números</p>
+                            <p className="text-xs text-foreground/40 mt-2 pl-1">Usa al menos 6 caracteres con letras y números</p>
                         )}
                     </div>
 
@@ -158,7 +166,7 @@ export default function Login() {
                 <div className="mt-6 text-center">
                     <button
                         onClick={() => { setIsSignUp(!isSignUp); setError(null); }}
-                        className="text-sm text-white/40 hover:text-white/80 transition-colors"
+                        className="text-sm text-foreground/55 hover:text-foreground/90 transition-colors"
                     >
                         {isSignUp 
                             ? "¿Ya tienes cuenta? Entra aquí" 

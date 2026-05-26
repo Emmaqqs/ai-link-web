@@ -64,18 +64,26 @@ export default function BuyButton({
     };
 
     return (
-        <button
-            onClick={handleTrackClick}
-            disabled={loading || disabled}
-            className="w-full bg-[#25D366] text-white rounded-2xl py-5 font-bold text-lg flex items-center justify-center gap-3 hover:bg-[#128C7E] transition-all duration-300 shadow-lg shadow-green-500/20 hover:shadow-green-500/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-80 disabled:cursor-not-allowed"
-            title={disabled ? disabledMessage : undefined}
-        >
-            {loading ? (
-                <Loader2 className="w-6 h-6 animate-spin" />
-            ) : (
-                <MessageCircle className="w-6 h-6" />
+        <div className="w-full">
+            <button
+                onClick={handleTrackClick}
+                disabled={loading || disabled}
+                aria-label={disabled ? disabledMessage : "Comprar por WhatsApp"}
+                className="touch-target w-full bg-[#25D366] text-white rounded-2xl py-5 font-bold text-lg flex items-center justify-center gap-3 hover:bg-[#128C7E] transition-all duration-300 shadow-lg shadow-green-500/20 hover:shadow-green-500/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-80 disabled:cursor-not-allowed"
+                title={disabled ? disabledMessage : undefined}
+            >
+                {loading ? (
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                ) : (
+                    <MessageCircle className="w-6 h-6" />
+                )}
+                {disabled ? "No disponible ahora" : loading ? "Abriendo WhatsApp…" : "Comprar por WhatsApp"}
+            </button>
+            {!disabled && (
+                <p className="text-xs text-center mt-2 text-foreground/55">
+                    Te abriremos WhatsApp con el mensaje listo para enviar.
+                </p>
             )}
-            {disabled ? "No disponible ahora" : loading ? "Conectando seguro..." : "Comprar por WhatsApp"}
-        </button>
+        </div>
     );
 }

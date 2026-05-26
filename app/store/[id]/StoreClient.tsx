@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import {
     Calendar,
@@ -11,6 +11,7 @@ import {
     MessageCircle,
     Minus,
     Navigation,
+    Package,
     Phone,
     Plus,
     Search,
@@ -31,6 +32,7 @@ import { toast } from "sonner";
 import { formatPrice, getActivePrice, getProductCategory, getProductName } from "@/lib/services/catalogs";
 import { supabase } from "@/lib/supabase";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 interface StoreClientProps {
     business: BusinessProfile;
@@ -135,6 +137,9 @@ export default function StoreClient({ business, products, storePath }: StoreClie
     const [productOpinionMap, setProductOpinionMap] = useState<Record<string, ProductOpinionAggregate>>({});
     const [largeTextMode, setLargeTextMode] = useState(false);
     const [highContrastMode, setHighContrastMode] = useState(false);
+    // Hero IntersectionObserver — sticky nav shows logo+toggle only when hero scrolls out
+    const heroRef = useRef<HTMLElement>(null);
+    const [heroInView, setHeroInView] = useState(true);
     const brandColor = business.color_marca || "#FF4D00";
     const paymentMethods = business.metodos_pago || {};
     const deliveryMethods = business.metodos_envio || {};
@@ -300,6 +305,18 @@ export default function StoreClient({ business, products, storePath }: StoreClie
         setHighContrastMode(window.localStorage.getItem("store-a11y-high-contrast") === "1");
     }, []);
 
+    // Show logo+ThemeToggle in sticky nav only after hero scrolls out of view
+    useEffect(() => {
+        const el = heroRef.current;
+        if (!el) return;
+        const observer = new IntersectionObserver(
+            ([entry]) => setHeroInView(entry.isIntersecting),
+            { threshold: 0, rootMargin: "0px 0px 0px 0px" }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
     useEffect(() => {
         if (typeof window === "undefined") return;
         window.localStorage.setItem("store-a11y-large-text", largeTextMode ? "1" : "0");
@@ -436,209 +453,302 @@ export default function StoreClient({ business, products, storePath }: StoreClie
 
     return (
         <div
-            className={`min-h-screen text-white font-sans pb-32 ${largeTextMode ? "text-[17px]" : "text-base"} ${highContrastMode ? "bg-black contrast-125" : "bg-[#050505]"}`}
+            className={`min-h-screen flex flex-col text-foreground font-sans ${largeTextMode ? "text-[17px]" : "text-base"} ${highContrastMode ? "contrast-125" : ""} bg-background`}
             style={{
                 "--catalog-brand": brandColor,
                 "--catalog-brand-soft": `${brandColor}1A`,
                 "--catalog-brand-border": `${brandColor}40`,
             } as CSSProperties & Record<"--catalog-brand" | "--catalog-brand-soft" | "--catalog-brand-border", string>}
         >
-            <a href="#catalogo-principal" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:rounded-xl focus:font-black">
+            <a href="#catalogo-principal" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-foreground focus:text-background focus:px-4 focus:py-2 focus:rounded-xl focus:font-black">
                 Saltar al catálogo
             </a>
-            <header className="relative overflow-hidden border-b border-white/10">
-                <div className="absolute inset-0 opacity-20" style={{ background: `radial-gradient(circle at 30% 0%, ${brandColor}, transparent 45%)` }} />
-                <div className="relative max-w-7xl mx-auto px-5 md:px-10 py-6 md:py-10">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10">
-                        <div className="flex items-center gap-4 min-w-0">
-                            <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-3xl overflow-hidden bg-white/10 border border-white/15 shrink-0">
+            {/* ═══ HERO — Not sticky, full visual impact ═══ */}
+            <header ref={heroRef} className="relative overflow-hidden border-b border-foreground/10">
+                {/* Brand gradient bg */}
+                <div
+                    className="absolute inset-0"
+                    style={{ background: `linear-gradient(135deg, ${brandColor}22 0%, ${brandColor}08 50%, transparent 100%)` }}
+                />
+                <div className="relative max-w-7xl mx-auto px-5 md:px-10 pt-10 pb-8 md:pt-14 md:pb-10">
+                    {/* Top row: logo + name + actions */}
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 md:gap-10">
+                        {/* Logo + info block */}
+                        <div className="flex items-start gap-5 min-w-0 flex-1">
+                            <div className="relative w-20 h-20 md:w-24 md:h-24 rounded-3xl overflow-hidden shrink-0 shadow-2xl border-2 border-foreground/10">
                                 {business.logo_url ? (
-                                    <Image src={business.logo_url} alt={business.nombre_negocio} fill className="object-cover" sizes="80px" />
+                                    <Image src={business.logo_url} alt={business.nombre_negocio} fill className="object-cover" sizes="96px" />
                                 ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-2xl font-black" style={{ backgroundColor: brandColor }}>
+                                    <div className="w-full h-full flex items-center justify-center text-3xl font-black text-white" style={{ backgroundColor: brandColor }}>
                                         {business.nombre_negocio?.charAt(0)?.toUpperCase()}
                                     </div>
                                 )}
                             </div>
-                            <div className="min-w-0">
-                                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-[10px] font-black uppercase tracking-widest mb-2 ${isOpen ? "bg-green-500/15 border-green-500/30 text-green-300" : "bg-white/5 border-white/10 text-white/40"}`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${isOpen ? "bg-green-300" : "bg-white/30"}`} />
+                            <div className="min-w-0 flex-1 pt-1">
+                                {/* Open / closed badge */}
+                                <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest mb-2 ${isOpen ? "bg-green-500/10 border-green-500/25 text-green-600 dark:text-green-400" : "bg-foreground/5 border-foreground/10 text-foreground/50"}`}>
+                                    <span className={`w-2 h-2 rounded-full ${isOpen ? "bg-green-500 animate-pulse" : "bg-foreground/25"}`} />
                                     {isOpen ? "Abierto ahora" : "Cerrado ahora"}
                                 </div>
-                                <h1 className="text-3xl md:text-5xl lg:text-6xl font-black italic uppercase tracking-tighter break-words line-clamp-2">{business.nombre_negocio}</h1>
-                                {business.eslogan && <p className="text-sm md:text-lg text-white/50 font-medium italic mt-1 max-w-2xl">&quot;{business.eslogan}&quot;</p>}
-                                <p className="text-[11px] md:text-xs font-black uppercase tracking-widest text-white/70 mt-3 break-words line-clamp-2">Días hábiles: {openDaysLabel}</p>
+                                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black italic uppercase tracking-tighter leading-none break-words line-clamp-2">{business.nombre_negocio}</h1>
+                                {business.eslogan && (
+                                    <p className="text-sm text-foreground/60 font-medium italic mt-1.5">&quot;{business.eslogan}&quot;</p>
+                                )}
+                                {/* Address — always visible if set */}
+                                {business.ubicacion && (
+                                    <div className="flex items-center gap-1.5 mt-2">
+                                        <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: brandColor }} />
+                                        {business.latitude && business.longitude ? (
+                                            <a
+                                                href={`https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-sm text-foreground/60 font-medium hover:text-foreground transition-colors line-clamp-1 underline-offset-2 hover:underline"
+                                            >
+                                                {business.ubicacion}
+                                            </a>
+                                        ) : (
+                                            <span className="text-sm text-foreground/60 font-medium line-clamp-1">{business.ubicacion}</span>
+                                        )}
+                                    </div>
+                                )}
                                 {!isOpen && (
-                                    <p className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/40 text-red-200 text-[10px] font-black uppercase tracking-widest">
-                                        Tienda no disponible ahora. Intenta en día hábil o envía mensaje.
+                                    <p className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-500 dark:text-red-400 text-[10px] font-black uppercase tracking-widest">
+                                        <Clock className="w-3 h-3" /> Tienda cerrada · deja un mensaje
                                     </p>
+                                )}
+                                {/* Delivery platform badges */}
+                                {(deliveryMethods.rappi || deliveryMethods.didi_food || deliveryMethods.uber_eats) && (
+                                    <div className="flex items-center gap-2 mt-3 flex-wrap">
+                                        <span className="text-[9px] font-black uppercase tracking-widest text-foreground/35">Disponible en:</span>
+                                        {deliveryMethods.rappi && (
+                                            <a href={deliveryMethods.rappi_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors">
+                                                <Image src="/delivery/rappi.svg" alt="Rappi" width={14} height={14} />
+                                                <span className="text-[9px] font-black text-foreground/60">Rappi</span>
+                                            </a>
+                                        )}
+                                        {deliveryMethods.didi_food && (
+                                            <a href={deliveryMethods.didi_food_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors">
+                                                <Image src="/delivery/didi-food.svg" alt="Didi Food" width={14} height={14} />
+                                                <span className="text-[9px] font-black text-foreground/60">Didi</span>
+                                            </a>
+                                        )}
+                                        {deliveryMethods.uber_eats && (
+                                            <a href={deliveryMethods.uber_eats_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 py-1 rounded-lg bg-foreground/5 border border-foreground/10 hover:bg-foreground/10 transition-colors">
+                                                <Image src="/delivery/uber-eats.svg" alt="Uber Eats" width={14} height={14} />
+                                                <span className="text-[9px] font-black text-foreground/60">Uber Eats</span>
+                                            </a>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
-                            <button
-                                type="button"
-                                onClick={() => setLargeTextMode(value => !value)}
-                                aria-pressed={largeTextMode}
-                                title="Alternar tamaño de texto"
-                                aria-label="Texto grande"
-                                className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all border shrink-0 ${largeTextMode ? "bg-white text-black border-white" : "bg-white/10 border-white/15 text-white/70"}`}
-                            >
-                                <Type className="w-5 h-5" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setHighContrastMode(value => !value)}
-                                aria-pressed={highContrastMode}
-                                title="Alternar alto contraste"
-                                aria-label="Alto contraste"
-                                className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all border shrink-0 ${highContrastMode ? "bg-white text-black border-white" : "bg-white/10 border-white/15 text-white/70"}`}
-                            >
-                                <SunMoon className="w-5 h-5" />
-                            </button>
-                            <button onClick={handleShare} className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center hover:bg-white/15 transition-all shrink-0" aria-label="Compartir tienda">
-                                <Share2 className="w-5 h-5" />
-                            </button>
-                        </div>
-                    </div>
 
-                    <div className="grid lg:grid-cols-[1fr_360px] gap-6 items-end">
-                        <div className="space-y-5">
-                            <div className="relative">
-                                <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-white/30" />
-                                <input
-                                    value={query}
-                                    onChange={event => setQuery(event.target.value)}
-                                    placeholder="Buscar producto, categoría o etiqueta..."
-                                    className="w-full bg-white/10 border border-white/15 rounded-3xl py-5 pl-14 pr-5 text-white font-bold outline-none focus:border-[var(--catalog-brand)] placeholder:text-white/30"
-                                />
-                            </div>
-                            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                                {categories.map(category => (
-                                    <button
-                                        key={category}
-                                        onClick={() => setActiveCategory(category)}
-                                        className={`px-5 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap border transition-all ${activeCategory === category ? "text-white border-[var(--catalog-brand-border)] bg-[var(--catalog-brand-soft)]" : "text-white/45 border-white/10 bg-white/5 hover:text-white"}`}
-                                    >
-                                        {category}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-3">
-                            <QuickAction href={`https://wa.me/${business.whatsapp_contacto}`} icon={<MessageCircle className="w-5 h-5" />} label="WhatsApp" primary />
+                        {/* Action buttons */}
+                        <div className="flex items-center gap-2 shrink-0 self-start">
+                            <a
+                                href={`https://wa.me/${business.whatsapp_contacto}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 px-5 py-3 rounded-2xl text-white text-xs font-black uppercase tracking-widest shadow-lg hover:scale-[1.03] active:scale-95 transition-all"
+                                style={{ backgroundColor: "#25D366" }}
+                            >
+                                <MessageCircle className="w-4 h-4" /> WhatsApp
+                            </a>
                             {business.latitude && business.longitude ? (
-                                <QuickAction href={`https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`} icon={<Navigation className="w-5 h-5" />} label="Mapa" />
+                                <a
+                                    href={`https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-10 h-10 rounded-2xl bg-foreground/10 border border-foreground/10 flex items-center justify-center hover:bg-foreground/15 transition-all"
+                                    aria-label="Ver en mapa"
+                                >
+                                    <Navigation className="w-4 h-4" />
+                                </a>
                             ) : (
-                                <QuickAction href={`tel:${business.whatsapp_contacto}`} icon={<Phone className="w-5 h-5" />} label="Llamar" />
+                                <a href={`tel:${business.whatsapp_contacto}`} className="w-10 h-10 rounded-2xl bg-foreground/10 border border-foreground/10 flex items-center justify-center hover:bg-foreground/15 transition-all" aria-label="Llamar">
+                                    <Phone className="w-4 h-4" />
+                                </a>
                             )}
-                            <QuickAction href={isOpen ? `https://wa.me/${business.whatsapp_contacto}` : `${storePath}/contact`} icon={isOpen ? <ShoppingBag className="w-5 h-5" /> : <Calendar className="w-5 h-5" />} label={isOpen ? "Pedir" : "Agendar"} />
+                            <button
+                                onClick={handleShare}
+                                className="w-10 h-10 rounded-2xl bg-foreground/10 border border-foreground/10 flex items-center justify-center hover:bg-foreground/15 transition-all"
+                                aria-label="Compartir tienda"
+                            >
+                                <Share2 className="w-4 h-4" />
+                            </button>
+                            <ThemeToggle className="w-10 h-10 rounded-2xl border-foreground/10 bg-foreground/10 hover:bg-foreground/15" />
                         </div>
-                        <Link href={`${storePath}/contact`} className="inline-flex mt-3 text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-white transition-colors">
-                            ¿Tienes dudas? Envíanos un mensaje
-                        </Link>
                     </div>
 
-                    {/* Calificación General de la Tienda (Modal Trigger) */}
-                    <div className="mt-8">
-                        <Dialog>
-                            <DialogTrigger asChild>
-                                <button className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/10 transition-colors">
-                                    <div className="flex items-center gap-1.5 text-marketing">
-                                        <Star className="w-5 h-5 fill-current" />
-                                        <span className="text-lg font-black text-white">{averageOpinionRating.toFixed(1)}</span>
-                                    </div>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-white/50 border-l border-white/10 pl-3">
-                                        Ver calificaciones
-                                    </span>
-                                </button>
-                            </DialogTrigger>
-                            <DialogContent className="bg-[#050505] text-white border-white/10 sm:max-w-xl">
-                                <DialogHeader>
-                                    <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Reseñas de la tienda</DialogTitle>
-                                </DialogHeader>
-                                <div className="grid md:grid-cols-2 gap-4 mt-4">
-                                    <div className="rounded-3xl border border-white/10 bg-black/20 p-5">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">Calificación de la tienda</p>
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div>
-                                                <p className="text-3xl font-black tracking-tight">{averageOpinionRating.toFixed(1)}</p>
-                                                <p className="text-[10px] text-white/45 font-bold mt-1">{ratedOpinions.length} reseñas generales</p>
+                    {/* Bottom info row: stats + rating + a11y */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-foreground/10">
+                        {/* Stats chips */}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/5 border border-foreground/10 text-[10px] font-black uppercase tracking-widest text-foreground/55">
+                                <Package className="w-3 h-3" /> {enrichedProducts.length} productos
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/5 border border-foreground/10 text-[10px] font-black uppercase tracking-widest text-foreground/55">
+                                <Clock className="w-3 h-3" /> {openDaysLabel}
+                            </span>
+                            {flashSales.length > 0 && (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-500/10 border border-red-500/25 text-[10px] font-black uppercase tracking-widest text-red-500 dark:text-red-400 animate-pulse">
+                                    <Flame className="w-3 h-3" /> {flashSales.length} en oferta
+                                </span>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {/* Rating dialog */}
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <button className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-foreground/10 bg-foreground/5 hover:bg-foreground/10 transition-colors">
+                                        <Star className="w-3.5 h-3.5 fill-current text-marketing" />
+                                        <span className="font-black text-xs">{averageOpinionRating.toFixed(1)}</span>
+                                        <span className="text-[9px] font-black uppercase tracking-widest text-foreground/50 border-l border-foreground/10 pl-2">
+                                            {ratedOpinions.length} reseñas
+                                        </span>
+                                    </button>
+                                </DialogTrigger>
+                                <DialogContent className="bg-background text-foreground border-foreground/10 sm:max-w-xl">
+                                    <DialogHeader>
+                                        <DialogTitle className="text-2xl font-black italic uppercase tracking-tighter">Reseñas de la tienda</DialogTitle>
+                                    </DialogHeader>
+                                    <div className="grid md:grid-cols-2 gap-4 mt-4">
+                                        <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.04] p-5">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-foreground/45 mb-2">Calificación general</p>
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div>
+                                                    <p className="text-3xl font-black tracking-tight">{averageOpinionRating.toFixed(1)}</p>
+                                                    <p className="text-[10px] text-foreground/50 font-bold mt-1">{ratedOpinions.length} reseñas</p>
+                                                </div>
+                                                <StarRatingDisplay value={averageOpinionRating} />
                                             </div>
-                                            <StarRatingDisplay value={averageOpinionRating} />
+                                        </div>
+                                        <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.04] p-5">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-foreground/45 mb-2">Productos</p>
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div>
+                                                    <p className="text-3xl font-black tracking-tight">{averageProductRating.toFixed(1)}</p>
+                                                    <p className="text-[10px] text-foreground/50 font-bold mt-1">{ratedProducts.length} productos</p>
+                                                </div>
+                                                <StarRatingDisplay value={averageProductRating} />
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="rounded-3xl border border-white/10 bg-black/20 p-5">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">Calificación de productos</p>
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div>
-                                                <p className="text-3xl font-black tracking-tight">{averageProductRating.toFixed(1)}</p>
-                                                <p className="text-[10px] text-white/45 font-bold mt-1">{ratedProducts.length} productos con reseñas</p>
-                                            </div>
-                                            <StarRatingDisplay value={averageProductRating} />
-                                        </div>
-                                    </div>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
+                                </DialogContent>
+                            </Dialog>
+                            {/* A11y toggles */}
+                            <button type="button" onClick={() => setLargeTextMode(v => !v)} aria-pressed={largeTextMode} title="Texto grande" aria-label="Texto grande" className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all border text-xs ${largeTextMode ? "bg-foreground text-background border-foreground" : "bg-foreground/10 border-foreground/10 text-foreground/65"}`}>
+                                <Type className="w-3.5 h-3.5" />
+                            </button>
+                            <button type="button" onClick={() => setHighContrastMode(v => !v)} aria-pressed={highContrastMode} title="Alto contraste" aria-label="Alto contraste" className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all border text-xs ${highContrastMode ? "bg-foreground text-background border-foreground" : "bg-foreground/10 border-foreground/10 text-foreground/65"}`}>
+                                <SunMoon className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
                     </div>
-
                 </div>
             </header>
 
-            <main id="catalogo-principal" className="max-w-7xl mx-auto px-5 md:px-10 py-10 md:py-14 space-y-14">
+            {/* ═══ STICKY NAV — Uber Eats style ═══ */}
+            <div className="sticky top-0 z-30 bg-background/96 backdrop-blur-xl border-b border-foreground/10 shadow-sm">
+                <div className="max-w-7xl mx-auto px-4 md:px-10 py-2">
+                    {/* Row 1: [logo+name fixed-width] [search flex-1] [toggle fixed-width] */}
+                    <div className="flex items-center gap-2">
+                        {/* Logo + name — fixed w-40 so it never squeezes search or toggle */}
+                        <div className={`hidden sm:flex items-center gap-2 flex-none overflow-hidden transition-all duration-300 ${heroInView ? "w-0 opacity-0 pointer-events-none" : "w-40 opacity-100"}`}>
+                            <div className="relative w-8 h-8 rounded-xl overflow-hidden flex-none border border-foreground/10">
+                                {business.logo_url ? (
+                                    <Image src={business.logo_url} alt={business.nombre_negocio} fill className="object-cover" sizes="32px" />
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-xs font-black text-white" style={{ backgroundColor: brandColor }}>
+                                        {business.nombre_negocio?.charAt(0)?.toUpperCase()}
+                                    </div>
+                                )}
+                            </div>
+                            <span className="font-black text-sm text-foreground/80 truncate block min-w-0">{business.nombre_negocio}</span>
+                        </div>
+                        {/* Search — always fills remaining space */}
+                        <div className="relative flex-1 min-w-0">
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-foreground/35 pointer-events-none" />
+                            <input
+                                value={query}
+                                onChange={event => setQuery(event.target.value)}
+                                placeholder="Buscar en el catálogo..."
+                                className="w-full bg-foreground/[0.06] border border-foreground/10 rounded-xl py-2.5 pl-10 pr-4 text-sm text-foreground font-medium outline-none focus:border-[var(--catalog-brand)] focus:bg-foreground/[0.08] placeholder:text-foreground/35 transition-all"
+                            />
+                        </div>
+                        {/* ThemeToggle — fixed w-9, never shrinks */}
+                        <div className={`flex-none overflow-hidden transition-all duration-300 ${heroInView ? "w-0 opacity-0 pointer-events-none" : "w-9 opacity-100"}`}>
+                            <ThemeToggle className="w-9 h-9 rounded-xl border-foreground/10 bg-foreground/5 hover:bg-foreground/10" />
+                        </div>
+                    </div>
+                    {/* Row 2: category chips */}
+                    <div className="flex gap-1.5 overflow-x-auto pb-1 pt-2 scrollbar-hide">
+                        {categories.map(category => (
+                            <button
+                                key={category}
+                                onClick={() => setActiveCategory(category)}
+                                className={`px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap border transition-all ${activeCategory === category ? "border-[var(--catalog-brand-border)] bg-[var(--catalog-brand-soft)] text-[var(--catalog-brand)]" : "text-foreground/50 border-foreground/10 bg-foreground/5 hover:text-foreground hover:bg-foreground/10"}`}
+                            >
+                                {category}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <main id="catalogo-principal" className="flex-1 max-w-7xl mx-auto px-5 md:px-10 py-10 md:py-14 space-y-14 w-full">
                 
                 {/* Modal de pagos y envío */}
                 <Dialog>
                     <DialogTrigger asChild>
-                        <button className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/[0.03] border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-white hover:bg-white/10 transition-colors w-fit mx-auto md:mx-0">
+                        <button className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-foreground/[0.04] border border-foreground/10 text-[10px] font-black uppercase tracking-widest text-foreground/65 hover:text-foreground hover:bg-foreground/10 transition-colors w-fit mx-auto md:mx-0">
                             <ShoppingBag className="w-4 h-4" /> Ver métodos de pago y envío
                         </button>
                     </DialogTrigger>
-                    <DialogContent className="bg-[#050505] text-white border-white/10 sm:max-w-xl">
+                    <DialogContent className="bg-background text-foreground border-foreground/10 sm:max-w-xl">
                         <DialogHeader>
                             <DialogTitle className="text-xl font-black italic uppercase tracking-tighter">Pagos y Envíos</DialogTitle>
                         </DialogHeader>
                         <div className="grid sm:grid-cols-2 gap-4 md:gap-5 mt-4">
-                            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-4 md:p-5 space-y-3">
-                                <h3 className="text-[10px] font-black uppercase tracking-widest text-white/40">Métodos de pago</h3>
+                            <div className="rounded-2xl border border-foreground/5 bg-foreground/[0.02] p-4 md:p-5 space-y-3">
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground/45">Métodos de pago</h3>
                                 <div className="flex flex-wrap gap-1.5">
-                                    {paymentMethods.efectivo && <span className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/60">Efectivo</span>}
-                                    {paymentMethods.transferencia && <span className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/60">Transferencia</span>}
-                                    {paymentMethods.pago_online && <span className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/60">Stripe</span>}
+                                    {paymentMethods.efectivo && <span className="px-2.5 py-1.5 rounded-lg bg-foreground/5 border border-foreground/10 text-[9px] font-black uppercase tracking-widest text-foreground/65">Efectivo</span>}
+                                    {paymentMethods.transferencia && <span className="px-2.5 py-1.5 rounded-lg bg-foreground/5 border border-foreground/10 text-[9px] font-black uppercase tracking-widest text-foreground/65">Transferencia</span>}
+                                    {paymentMethods.pago_online && <span className="px-2.5 py-1.5 rounded-lg bg-foreground/5 border border-foreground/10 text-[9px] font-black uppercase tracking-widest text-foreground/65">Stripe</span>}
                                 </div>
                                 {paymentMethods.transferencia && paymentMethods.clabe_interbancaria && (
-                                    <p className="text-[11px] text-white/50 font-bold">CLABE: <span className="font-mono">{paymentMethods.clabe_interbancaria}</span></p>
+                                    <p className="text-[11px] text-foreground/55 font-bold">CLABE: <span className="font-mono">{paymentMethods.clabe_interbancaria}</span></p>
                                 )}
-                                <p className="text-[10px] text-white/40 font-medium leading-relaxed mt-2">
+                                <p className="text-[10px] text-foreground/45 font-medium leading-relaxed mt-2">
                                     *Nota: El negocio debe confirmar recepción. Plataforma sin responsabilidad.
                                 </p>
                             </div>
 
-                            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-4 md:p-5 space-y-3">
-                                <h3 className="text-[10px] font-black uppercase tracking-widest text-white/40">Envío y entrega</h3>
+                            <div className="rounded-2xl border border-foreground/5 bg-foreground/[0.02] p-4 md:p-5 space-y-3">
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-foreground/45">Envío y entrega</h3>
                                 <div className="flex flex-wrap gap-1.5 mb-2">
-                                    {deliveryMethods.retiro_tienda && <span className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/60">Retiro en tienda</span>}
-                                    {deliveryMethods.envio_local && <span className="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/60">Envío local</span>}
+                                    {deliveryMethods.retiro_tienda && <span className="px-2.5 py-1.5 rounded-lg bg-foreground/5 border border-foreground/10 text-[9px] font-black uppercase tracking-widest text-foreground/65">Retiro en tienda</span>}
+                                    {deliveryMethods.envio_local && <span className="px-2.5 py-1.5 rounded-lg bg-foreground/5 border border-foreground/10 text-[9px] font-black uppercase tracking-widest text-foreground/65">Envío local</span>}
                                 </div>
                                 <div className="flex flex-wrap gap-2">
                                     {deliveryMethods.rappi && (
-                                        <a href={deliveryMethods.rappi_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10">
+                                        <a href={deliveryMethods.rappi_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-foreground/5 rounded-lg border border-foreground/5 hover:bg-foreground/10">
                                             <Image src="/delivery/rappi.svg" alt="Rappi" width={14} height={14} />
-                                            <span className="text-[9px] font-black uppercase tracking-wider text-white/60">Rappi</span>
+                                            <span className="text-[9px] font-black uppercase tracking-wider text-foreground/65">Rappi</span>
                                         </a>
                                     )}
                                     {deliveryMethods.didi_food && (
-                                        <a href={deliveryMethods.didi_food_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10">
+                                        <a href={deliveryMethods.didi_food_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-foreground/5 rounded-lg border border-foreground/5 hover:bg-foreground/10">
                                             <Image src="/delivery/didi-food.svg" alt="Didi" width={14} height={14} />
-                                            <span className="text-[9px] font-black uppercase tracking-wider text-white/60">Didi Food</span>
+                                            <span className="text-[9px] font-black uppercase tracking-wider text-foreground/65">Didi Food</span>
                                         </a>
                                     )}
                                     {deliveryMethods.uber_eats && (
-                                        <a href={deliveryMethods.uber_eats_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10">
+                                        <a href={deliveryMethods.uber_eats_url || undefined} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-2 py-1 bg-foreground/5 rounded-lg border border-foreground/5 hover:bg-foreground/10">
                                             <Image src="/delivery/uber-eats.svg" alt="Uber" width={14} height={14} />
-                                            <span className="text-[9px] font-black uppercase tracking-wider text-white/60">Uber Eats</span>
+                                            <span className="text-[9px] font-black uppercase tracking-wider text-foreground/65">Uber Eats</span>
                                         </a>
                                     )}
                                 </div>
@@ -668,7 +778,7 @@ export default function StoreClient({ business, products, storePath }: StoreClie
 
                 <CatalogSection title="Catálogo completo" icon={<Sparkles className="w-5 h-5 text-[var(--catalog-brand)]" />} count={filteredProducts.length}>
                     {filteredProducts.length === 0 ? (
-                        <div className="border border-white/10 border-dashed rounded-3xl py-20 text-center text-white/30 font-black uppercase tracking-widest text-xs">
+                        <div className="border border-foreground/10 border-dashed rounded-3xl py-20 text-center text-foreground/35 font-black uppercase tracking-widest text-xs">
                             Sin productos para esta búsqueda
                         </div>
                     ) : (
@@ -681,13 +791,13 @@ export default function StoreClient({ business, products, storePath }: StoreClie
                 </CatalogSection>
 
                 <section className="grid md:grid-cols-2 gap-5">
-                    <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-7">
+                    <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.04] p-7">
                         <h3 className="text-xs font-black uppercase tracking-widest text-[var(--catalog-brand)] flex items-center gap-2 mb-4">
                             <Clock className="w-4 h-4" /> Horario
                         </h3>
                         <div className="space-y-2">
                             {Object.entries(business.horarios_atencion || {}).map(([day, hours]) => (
-                                <div key={day} className="flex justify-between text-sm font-bold text-white/50">
+                                <div key={day} className="flex justify-between text-sm font-bold text-foreground/55">
                                     <span>{translateDay(day)}</span>
                                     <span>{hours ? `${hours.open} - ${hours.close}` : "Cerrado"}</span>
                                 </div>
@@ -695,13 +805,13 @@ export default function StoreClient({ business, products, storePath }: StoreClie
                         </div>
                     </div>
                     {business.ubicacion && (
-                        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-7">
+                        <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.04] p-7">
                             <h3 className="text-xs font-black uppercase tracking-widest text-[var(--catalog-brand)] flex items-center gap-2 mb-4">
                                 <MapPin className="w-4 h-4" /> Visítanos
                             </h3>
-                            <p className="text-white/55 font-medium leading-relaxed">{business.ubicacion}</p>
+                            <p className="text-foreground/60 font-medium leading-relaxed">{business.ubicacion}</p>
                             {business.latitude && business.longitude && (
-                                <div className="mt-4 rounded-2xl overflow-hidden border border-white/10">
+                                <div className="mt-4 rounded-2xl overflow-hidden border border-foreground/10">
                                     <iframe
                                         title="Mapa del negocio"
                                         src={`https://maps.google.com/maps?q=${business.latitude},${business.longitude}&z=15&output=embed`}
@@ -717,51 +827,51 @@ export default function StoreClient({ business, products, storePath }: StoreClie
 
 
 
-                <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-7 space-y-6">
+                <section className="rounded-3xl border border-foreground/10 bg-foreground/[0.04] p-7 space-y-6">
                     <div className="flex flex-wrap items-start justify-between gap-5">
                         <div>
                             <h3 className="text-xl font-black italic uppercase tracking-tighter">Opiniones</h3>
-                            <p className="text-sm text-white/45 font-medium">Lo que dicen clientes sobre la tienda</p>
+                            <p className="text-sm text-foreground/50 font-medium">Lo que dicen clientes sobre la tienda</p>
                         </div>
-                        <div className="rounded-2xl border border-white/10 bg-black/30 px-4 py-3 min-w-48">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">Calificación promedio</p>
+                        <div className="rounded-2xl border border-foreground/10 bg-background/60 px-4 py-3 min-w-48">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-foreground/45 mb-1">Calificación promedio</p>
                             <div className="flex items-center gap-3">
                                 <p className="text-3xl font-black tracking-tight">{averageOpinionRating.toFixed(1)}</p>
                                 <div>
                                     <StarRatingDisplay value={averageOpinionRating} />
-                                    <p className="text-xs text-white/45 font-bold mt-1">{ratedOpinions.length} reseñas</p>
+                                    <p className="text-xs text-foreground/50 font-bold mt-1">{ratedOpinions.length} reseñas</p>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div className="grid md:grid-cols-2 gap-5">
-                        <div className="rounded-2xl border border-white/10 bg-black/25 p-4 space-y-3">
+                        <div className="rounded-2xl border border-foreground/10 bg-background/50 p-4 space-y-3">
                             {ratingDistribution.map(item => (
                                 <div key={item.star} className="flex items-center gap-3">
-                                    <div className="w-12 shrink-0 text-xs font-black text-white/70">{item.star}.0</div>
-                                    <div className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
+                                    <div className="w-12 shrink-0 text-xs font-black text-foreground/75">{item.star}.0</div>
+                                    <div className="flex-1 h-2 rounded-full bg-foreground/10 overflow-hidden">
                                         <div className="h-full rounded-full bg-marketing" style={{ width: `${item.pct}%` }} />
                                     </div>
-                                    <div className="w-8 text-right text-xs font-bold text-white/45">{item.count}</div>
+                                    <div className="w-8 text-right text-xs font-bold text-foreground/50">{item.count}</div>
                                 </div>
                             ))}
                         </div>
 
-                        <div className="rounded-2xl border border-white/10 bg-black/25 p-4 space-y-3">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Deja tu reseña</p>
+                        <div className="rounded-2xl border border-foreground/10 bg-background/50 p-4 space-y-3">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-foreground/45">Deja tu reseña</p>
                             <input
                                 value={opinionName}
                                 onChange={event => setOpinionName(event.target.value)}
                                 placeholder="Tu nombre"
-                                className="w-full bg-white/10 border border-white/15 rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                                className="w-full bg-foreground/10 border border-foreground/15 rounded-2xl px-4 py-3 text-sm font-bold outline-none"
                             />
                             <StarRatingInput value={opinionRating} onChange={setOpinionRating} compact />
                             <textarea
                                 value={opinionComment}
                                 onChange={event => setOpinionComment(event.target.value)}
                                 placeholder="Cuéntanos tu experiencia"
-                                className="w-full h-28 bg-white/10 border border-white/15 rounded-2xl p-4 text-sm font-medium outline-none resize-none"
+                                className="w-full h-28 bg-foreground/10 border border-foreground/15 rounded-2xl p-4 text-sm font-medium outline-none resize-none"
                             />
                             <button
                                 onClick={submitOpinion}
@@ -774,33 +884,33 @@ export default function StoreClient({ business, products, storePath }: StoreClie
                     </div>
 
                     {loadingOpinions ? (
-                        <p className="text-white/40 text-sm font-bold">Cargando opiniones...</p>
+                        <p className="text-foreground/45 text-sm font-bold">Cargando opiniones...</p>
                     ) : topLevelOpinions.length === 0 ? (
-                        <p className="text-white/40 text-sm font-bold">Aún no hay opiniones. Sé la primera persona en comentar.</p>
+                        <p className="text-foreground/45 text-sm font-bold">Aún no hay opiniones. Sé la primera persona en comentar.</p>
                     ) : (
                         <div className="space-y-4">
                             {topLevelOpinions.map(opinion => (
-                                <div key={opinion.id} className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-3">
+                                <div key={opinion.id} className="rounded-2xl border border-foreground/10 bg-background/40 p-4 space-y-3">
                                     <div className="flex items-center justify-between gap-4">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-sm font-black uppercase">
+                                            <div className="w-10 h-10 rounded-xl bg-foreground/10 border border-foreground/15 flex items-center justify-center text-sm font-black uppercase">
                                                 {opinion.autor_nombre.slice(0, 1)}
                                             </div>
                                             <div>
                                                 <p className="font-black text-sm uppercase tracking-wider">{opinion.autor_nombre}</p>
-                                                <p className="text-[11px] text-white/40 font-bold">{formatOpinionDate(opinion.created_at)}</p>
+                                                <p className="text-[11px] text-foreground/45 font-bold">{formatOpinionDate(opinion.created_at)}</p>
                                             </div>
                                         </div>
                                         <div className="text-right">
                                             <StarRatingDisplay value={opinion.rating || 0} />
-                                            <p className="text-[11px] text-white/40 font-bold mt-1">{(opinion.rating || 0).toFixed(1)}</p>
+                                            <p className="text-[11px] text-foreground/45 font-bold mt-1">{(opinion.rating || 0).toFixed(1)}</p>
                                         </div>
                                     </div>
-                                    <p className="text-sm text-white/70 leading-relaxed">{opinion.comentario}</p>
+                                    <p className="text-sm text-foreground/75 leading-relaxed">{opinion.comentario}</p>
                                     {(repliesByParent[opinion.id] || []).map(reply => (
                                         <div key={reply.id} className="ml-4 rounded-xl border border-[var(--catalog-brand-border)] bg-[var(--catalog-brand-soft)] p-3">
                                             <p className="text-[10px] font-black uppercase tracking-widest text-[var(--catalog-brand)] mb-1">Respuesta de la tienda</p>
-                                            <p className="text-sm text-white">{reply.comentario}</p>
+                                            <p className="text-sm text-foreground/90">{reply.comentario}</p>
                                         </div>
                                     ))}
                                 </div>
@@ -808,17 +918,56 @@ export default function StoreClient({ business, products, storePath }: StoreClie
                         </div>
                     )}
                 </section>
+
             </main>
+
+            {/* ═══ FOOTER — always at bottom (sibling of main, flex-col parent pushes it down) ═══ */}
+            <footer className="mt-auto border-t border-foreground/10 bg-background px-5 md:px-10 py-8">
+                <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-5">
+                    {/* Brand */}
+                    <a
+                        href="https://ai-link.app"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 group"
+                    >
+                        <Image
+                            src="/logo.png"
+                            alt="AI-Link"
+                            width={28}
+                            height={28}
+                            className="object-contain opacity-50 group-hover:opacity-80 transition-opacity"
+                        />
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-foreground/40 group-hover:text-foreground/65 transition-colors">
+                                Hecho con AI-Link
+                            </p>
+                            <p className="text-[9px] text-foreground/30 font-medium">Menos clics, más impacto</p>
+                        </div>
+                    </a>
+                    {/* Quick links */}
+                    <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-foreground/35">
+                        <a href={storePath} className="hover:text-foreground/65 transition-colors">Inicio</a>
+                        <span className="text-foreground/15">·</span>
+                        <a href={`${storePath}/contact`} className="hover:text-foreground/65 transition-colors">Contacto</a>
+                        <span className="text-foreground/15">·</span>
+                        <a href="https://ai-link.app" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--catalog-brand)] transition-colors">Crea tu tienda gratis →</a>
+                    </div>
+                </div>
+                <p className="text-center text-[9px] text-foreground/20 font-medium mt-5">
+                    © {new Date().getFullYear()} {business.nombre_negocio}. Tienda digital impulsada por AI-Link.
+                </p>
+            </footer>
 
             {cartEnabled && cart.length > 0 && (
                 <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-xl">
-                    <div className="bg-white text-black rounded-[2rem] shadow-2xl p-2 sm:p-3 flex items-center gap-2 sm:gap-3">
-                        <button onClick={() => setCart([])} className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-black/5 flex items-center justify-center shrink-0">
+                    <div className="bg-card border border-foreground/10 text-foreground rounded-[2rem] shadow-2xl p-2 sm:p-3 flex items-center gap-2 sm:gap-3">
+                        <button onClick={() => setCart([])} className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-foreground/5 flex items-center justify-center shrink-0">
                             <X className="w-4 h-4 sm:w-5 sm:h-5" />
                         </button>
                         <div className="flex-1 min-w-0">
                             <p className="font-black text-[10px] sm:text-sm uppercase tracking-tight">{cart.length} productos elegidos</p>
-                            <p className="text-[9px] sm:text-[11px] text-black/45 font-bold truncate">{cart.map(getProductName).join(", ")}</p>
+                            <p className="text-[9px] sm:text-[11px] text-foreground/45 font-bold truncate">{cart.map(getProductName).join(", ")}</p>
                         </div>
                         <button
                             onClick={async () => {
@@ -827,7 +976,7 @@ export default function StoreClient({ business, products, storePath }: StoreClie
                                 await navigator.clipboard.writeText(url.toString());
                                 toast.success("Enlace de tu pedido copiado");
                             }}
-                            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-black/5 flex items-center justify-center shrink-0 hover:bg-black/10 transition-colors"
+                            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-foreground/5 flex items-center justify-center shrink-0 hover:bg-foreground/10 transition-colors"
                             title="Copiar link del carrito"
                         >
                             <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -841,7 +990,7 @@ export default function StoreClient({ business, products, storePath }: StoreClie
                                     setTimeout(() => setCart([]), 500);
                                 }
                             }}
-                            className={`px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 shrink-0 ${orderingDisabled ? "bg-black/10 text-black/50" : "bg-[#25D366] text-black"}`}
+                            className={`px-5 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 shrink-0 ${orderingDisabled ? "bg-foreground/10 text-foreground/50" : "bg-[#25D366] text-black"}`}
                         >
                             <MessageCircle className="w-4 h-4" /> {orderingDisabled ? "Tienda cerrada" : "Pedir"}
                         </a>
@@ -856,7 +1005,7 @@ function QuickAction({ href, icon, label, primary = false }: { href: string; ico
     return (
         <a
             href={href}
-            className={`min-h-24 rounded-3xl flex flex-col items-center justify-center gap-2 border transition-all hover:scale-[1.02] active:scale-95 ${primary ? "bg-[var(--catalog-brand)] border-[var(--catalog-brand)] text-white shadow-2xl" : "bg-white/5 border-white/10 text-white/70 hover:bg-white/10"}`}
+            className={`min-h-24 rounded-3xl flex flex-col items-center justify-center gap-2 border transition-all hover:scale-[1.02] active:scale-95 ${primary ? "bg-[var(--catalog-brand)] border-[var(--catalog-brand)] text-white shadow-2xl" : "bg-foreground/5 border-foreground/10 text-foreground/75 hover:bg-foreground/10"}`}
         >
             {icon}
             <span className="text-[10px] font-black uppercase tracking-widest">{label}</span>
@@ -867,11 +1016,11 @@ function QuickAction({ href, icon, label, primary = false }: { href: string; ico
 function CatalogSection({ title, icon, count, children }: { title: string; icon: ReactNode; count: number; children: ReactNode }) {
     return (
         <section className="space-y-5">
-            <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="flex items-center justify-between gap-4 border-b border-foreground/10 pb-4">
                 <h2 className="text-xl md:text-2xl font-black italic uppercase tracking-tighter flex items-center gap-3">
                     {icon} {title}
                 </h2>
-                <span className="text-[10px] font-black text-white/35 uppercase tracking-widest">{count} items</span>
+                <span className="text-[10px] font-black text-foreground/40 uppercase tracking-widest">{count} items</span>
             </div>
             {children}
         </section>
@@ -884,7 +1033,7 @@ function ProductTile({ product, selected, onToggleCart, ratingInfo, featured = f
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className={`group rounded-3xl flex flex-col overflow-hidden border bg-white/[0.03] hover:bg-white/[0.06] transition-all h-full ${featured ? "border-[var(--catalog-brand-border)]" : "border-white/10"}`}
+            className={`group rounded-3xl flex flex-col overflow-hidden border bg-foreground/[0.04] hover:bg-foreground/[0.07] transition-all h-full ${featured ? "border-[var(--catalog-brand-border)]" : "border-foreground/10"}`}
         >
             <Link href={`/p/${product.landing_page_slug}`} className={`block relative w-full ${compact ? "aspect-square" : "aspect-[4/3] sm:aspect-[4/3]"} bg-black overflow-hidden shrink-0`}>
                 <Image src={product.asset_renderizado_url} alt={product.displayName} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 50vw, 33vw" />
@@ -895,21 +1044,21 @@ function ProductTile({ product, selected, onToggleCart, ratingInfo, featured = f
                 </div>
                 <div className="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4">
                     <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest text-[var(--catalog-brand)] mb-0.5 sm:mb-1 truncate">{product.category}</p>
-                    <h3 className="font-black text-sm sm:text-lg uppercase italic tracking-tighter truncate">{product.displayName}</h3>
+                    <h3 className="font-black text-sm sm:text-lg uppercase italic tracking-tighter truncate text-white">{product.displayName}</h3>
                 </div>
             </Link>
             <div className="p-3 sm:p-5 space-y-2 sm:space-y-4 flex flex-col flex-grow">
-                {!compact && <p className="text-xs sm:text-sm text-white/45 line-clamp-2 font-medium leading-relaxed">{product.metadata_ia?.descripcion_larga || product.copy_generado}</p>}
+                {!compact && <p className="text-xs sm:text-sm text-foreground/50 line-clamp-2 font-medium leading-relaxed">{product.metadata_ia?.descripcion_larga || product.copy_generado}</p>}
                 
                 <div className="mt-auto">
                     <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-1 sm:gap-3 mb-2 sm:mb-3">
                         {ratingInfo && ratingInfo.count > 0 ? (
                             <div className="flex items-center gap-1 sm:gap-2">
                                 <StarRatingDisplay value={ratingInfo.avg} />
-                                <span className="text-[10px] sm:text-xs font-black text-white/60">{ratingInfo.avg.toFixed(1)} ({ratingInfo.count})</span>
+                                <span className="text-[10px] sm:text-xs font-black text-foreground/65">{ratingInfo.avg.toFixed(1)} ({ratingInfo.count})</span>
                             </div>
                         ) : (
-                            <p className="text-[10px] sm:text-xs font-bold text-white/40">Sin opiniones todavía</p>
+                            <p className="text-[10px] sm:text-xs font-bold text-foreground/45">Sin opiniones todavía</p>
                         )}
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:gap-3">
@@ -922,7 +1071,7 @@ function ProductTile({ product, selected, onToggleCart, ratingInfo, featured = f
                                 <button
                                     onClick={() => onToggleCart(product)}
                                     disabled={disabled}
-                                    className={`w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center transition-all ${selected ? "bg-success text-black" : "bg-white/10 text-white hover:bg-white/15"}`}
+                                    className={`w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center transition-all ${selected ? "bg-success text-black" : "bg-foreground/10 text-foreground hover:bg-foreground/15"}`}
                                     title={selected ? "Quitar del pedido" : "Agregar al pedido"}
                                 >
                                     {selected ? <Minus className="w-4 h-4 sm:w-5 sm:h-5" /> : <Plus className="w-4 h-4 sm:w-5 sm:h-5" />}
@@ -941,13 +1090,13 @@ function ProductTile({ product, selected, onToggleCart, ratingInfo, featured = f
 
 function DeliveryCard({ name, logoSrc, href }: { name: string; logoSrc: string; href?: string }) {
     const card = (
-        <div className="rounded-2xl border border-white/10 bg-black/20 p-3 flex items-center gap-3 min-h-16">
-            <div className="w-10 h-10 rounded-xl overflow-hidden border border-white/10 shrink-0 bg-white/5 relative">
+        <div className="rounded-2xl border border-foreground/10 bg-background/40 p-3 flex items-center gap-3 min-h-16">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-foreground/10 shrink-0 bg-foreground/5 relative">
                 <Image src={logoSrc} alt={name} fill className="object-cover" sizes="40px" />
             </div>
             <div>
                 <p className="text-xs font-black uppercase tracking-wider">{name}</p>
-                <p className="text-[10px] text-white/40 font-bold">{href ? "Disponible" : "Consultar en tienda"}</p>
+                <p className="text-[10px] text-foreground/45 font-bold">{href ? "Disponible" : "Consultar en tienda"}</p>
             </div>
         </div>
     );
@@ -969,7 +1118,7 @@ function StarRatingDisplay({ value }: { value: number }) {
                 const step = index + 1;
                 if (clamped >= step) return <Star key={index} className="w-3 h-3 sm:w-4 sm:h-4 fill-current" />;
                 if (clamped >= step - 0.5) return <StarHalf key={index} className="w-3 h-3 sm:w-4 sm:h-4 fill-current" />;
-                return <Star key={index} className="w-3 h-3 sm:w-4 sm:h-4 text-white/25" />;
+                return <Star key={index} className="w-3 h-3 sm:w-4 sm:h-4 text-foreground/30" />;
             })}
         </div>
     );
@@ -977,7 +1126,7 @@ function StarRatingDisplay({ value }: { value: number }) {
 
 function StarRatingInput({ value, onChange, compact = false }: { value: number; onChange: (value: number) => void; compact?: boolean }) {
     return (
-        <div className={`rounded-2xl border border-white/15 bg-white/10 px-3 ${compact ? "py-2" : "py-3"}`}>
+        <div className={`rounded-2xl border border-foreground/15 bg-foreground/10 px-3 ${compact ? "py-2" : "py-3"}`}>
             <div className="flex items-center gap-1">
                 {Array.from({ length: 5 }).map((_, index) => {
                     const base = index + 1;
@@ -1000,12 +1149,12 @@ function StarRatingInput({ value, onChange, compact = false }: { value: number; 
                             ) : value >= base - 0.5 ? (
                                 <StarHalf className="w-5 h-5 mt-1 mx-auto text-marketing fill-current" />
                             ) : (
-                                <Star className="w-5 h-5 mt-1 mx-auto text-white/25" />
+                                <Star className="w-5 h-5 mt-1 mx-auto text-foreground/30" />
                             )}
                         </div>
                     );
                 })}
-                <span className="text-xs font-black text-white/70 ml-1">{value.toFixed(1)}</span>
+                <span className="text-xs font-black text-foreground/75 ml-1">{value.toFixed(1)}</span>
             </div>
         </div>
     );

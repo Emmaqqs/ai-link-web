@@ -30,7 +30,7 @@ export default function FlashSaleCountdown({ expiresAt, discountPercent }: { exp
 
     if (timeLeft.hours === 0 && timeLeft.minutes === 0 && timeLeft.seconds === 0) {
         return (
-            <div className="flex items-center gap-2 text-white/50 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full w-fit">
+            <div className="flex items-center gap-2 text-foreground/50 bg-foreground/5 border border-foreground/10 px-3 py-1.5 rounded-full w-fit">
                 <span className="text-xs font-bold uppercase">Venta Flash Terminada</span>
             </div>
         );

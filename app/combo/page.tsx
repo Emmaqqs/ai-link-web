@@ -35,7 +35,7 @@ function ComboInner() {
                 if (prods && prods.length >= 2) {
                     setProducts(prods as Product[]);
                     const getPrice = (p: Product) => p.metadata_ia?.flash_sale_active ? p.metadata_ia?.flash_sale_price ?? p.precio_original : p.precio_original;
-                    const totalPrice = prods.reduce((sum, p) => sum + Number(getPrice(p)), 0);
+                    const totalPrice = (prods as Product[]).reduce((sum: number, p: Product) => sum + Number(getPrice(p)), 0);
                     setCustomPrice(totalPrice.toString());
 
                     const { data: prof } = await supabase
@@ -151,11 +151,11 @@ function ComboInner() {
 
     const [style, setStyle] = useState('modern');
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
+    if (loading) return <div className="h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     if (products.length < 2) return <div className="p-10 text-white bg-black h-screen">Selecciona al menos 2 productos para el combo.</div>;
 
     return (
-        <div className="min-h-screen bg-black text-white p-6 md:p-12 flex flex-col items-center">
+        <div className="min-h-screen bg-background text-foreground p-6 md:p-12 flex flex-col items-center">
 
             <div className="w-full max-w-4xl flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
                 <Link href="/inventory" className="flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm font-medium">
@@ -319,7 +319,7 @@ function ComboInner() {
 
 export default function ComboGenerator() {
     return (
-        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
+        <Suspense fallback={<div className="h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
             <ComboInner />
         </Suspense>
     );

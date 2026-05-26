@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -126,14 +126,14 @@ export default function OpinionesPage() {
 
     if (loading) {
         return (
-            <div className="h-screen bg-black flex items-center justify-center">
+            <div className="h-screen bg-background flex items-center justify-center">
                 <Loader2 className="w-10 h-10 animate-spin text-brand" />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
+        <div className="min-h-screen bg-background text-foreground font-sans flex flex-col md:flex-row">
             <MobileHeader profile={profile} />
             <Sidebar profile={profile} user={user} />
 
@@ -144,12 +144,12 @@ export default function OpinionesPage() {
                             <MessageSquare className="w-3 h-3" /> Gestión de Opiniones
                         </div>
                         <h1 className="text-5xl font-black tracking-tighter italic uppercase">Opiniones y <span className="text-brand">Respuestas</span></h1>
-                        <p className="text-white/40 font-medium mt-2">Responde reseñas de la tienda y de productos.</p>
+                        <p className="text-foreground/55 font-medium mt-2">Responde reseñas de la tienda y de productos.</p>
                     </header>
 
                     {topLevel.length === 0 ? (
-                        <div className="text-center py-20 border border-white/10 rounded-3xl bg-white/5">
-                            <p className="text-sm text-white/50 font-bold">Aún no hay opiniones.</p>
+                        <div className="text-center py-20 border border-foreground/10 rounded-3xl bg-foreground/5">
+                            <p className="text-sm text-foreground/65 font-bold">Aún no hay opiniones.</p>
                         </div>
                     ) : (
                         <div className="space-y-5">
@@ -158,11 +158,11 @@ export default function OpinionesPage() {
                                 const productSlug = opinion.inventario_ia?.landing_page_slug;
 
                                 return (
-                                    <article key={opinion.id} className="rounded-3xl border border-white/10 bg-white/5 p-5 space-y-4">
+                                    <article key={opinion.id} className="rounded-3xl border border-foreground/10 bg-foreground/5 p-5 space-y-4">
                                         <div className="flex items-center justify-between gap-4 flex-wrap">
                                             <div>
                                                 <p className="text-sm font-black uppercase tracking-wider">{opinion.autor_nombre}</p>
-                                                <p className="text-xs text-white/45 font-bold mt-1">
+                                                <p className="text-xs text-foreground/50 font-bold mt-1">
                                                     {opinion.inventario_id && productSlug ? (
                                                         <>
                                                             Producto: <Link href={`/p/${productSlug}`} className="text-brand">{productName}</Link>
@@ -179,12 +179,12 @@ export default function OpinionesPage() {
                                             </div>
                                         </div>
 
-                                        <p className="text-white/80">{opinion.comentario}</p>
+                                        <p className="text-foreground/90">{opinion.comentario}</p>
 
                                         {(repliesByParent[opinion.id] || []).map(reply => (
                                             <div key={reply.id} className="ml-4 rounded-xl border border-brand/30 bg-brand/10 p-3">
                                                 <p className="text-[10px] font-black uppercase tracking-widest text-brand mb-1">Tu respuesta</p>
-                                                <p className="text-sm text-white">{reply.comentario}</p>
+                                                <p className="text-sm text-foreground">{reply.comentario}</p>
                                             </div>
                                         ))}
 
@@ -193,7 +193,7 @@ export default function OpinionesPage() {
                                                 value={replyByOpinion[opinion.id] || ""}
                                                 onChange={event => setReplyByOpinion(current => ({ ...current, [opinion.id]: event.target.value }))}
                                                 placeholder="Escribe una respuesta oficial de la tienda"
-                                                className="w-full h-24 bg-black/40 border border-white/10 rounded-2xl p-4 text-sm text-white outline-none resize-none"
+                                                className="w-full h-24 bg-foreground/5 border border-foreground/10 rounded-2xl p-4 text-sm text-foreground outline-none resize-none"
                                             />
                                             <button
                                                 onClick={() => sendReply(opinion)}

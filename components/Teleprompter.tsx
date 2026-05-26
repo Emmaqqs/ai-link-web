@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { X, Play, Pause, RotateCcw, Monitor, Video, VideoOff } from "lucide-react";
@@ -63,7 +63,7 @@ export function Teleprompter({ script, onClose }: TeleprompterProps) {
           </div>
           <span className="font-black tracking-widest uppercase text-xs">Modo Grabación IA</span>
         </div>
-        <button onClick={onClose} className="p-3 bg-white/10 hover:bg-white/20 rounded-full transition-colors">
+        <button onClick={onClose} className="p-3 bg-foreground/10 hover:bg-foreground/15 rounded-full transition-colors">
           <X className="w-6 h-6" />
         </button>
       </div>
@@ -91,7 +91,7 @@ export function Teleprompter({ script, onClose }: TeleprompterProps) {
       <div className="relative z-10 p-8 bg-gradient-to-t from-black to-transparent space-y-6">
         <div className="flex flex-wrap items-center justify-center gap-8">
           <div className="flex flex-col items-center gap-2">
-            <span className="text-[10px] font-black text-white/40 uppercase">Velocidad</span>
+            <span className="text-[10px] font-black text-foreground/55 uppercase">Velocidad</span>
             <input 
               type="range" 
               min="1" 
@@ -105,7 +105,7 @@ export function Teleprompter({ script, onClose }: TeleprompterProps) {
           <div className="flex items-center gap-4">
             <button 
               onClick={() => { if(scrollRef.current) scrollRef.current.scrollTop = 0; setIsPlaying(false); }} 
-              className="p-4 bg-white/5 hover:bg-white/10 rounded-full transition-all"
+              className="p-4 bg-foreground/5 hover:bg-foreground/10 rounded-full transition-all"
             >
               <RotateCcw className="w-6 h-6" />
             </button>
@@ -117,23 +117,23 @@ export function Teleprompter({ script, onClose }: TeleprompterProps) {
             </button>
             <button 
               onClick={() => setShowCamera(!showCamera)} 
-              className={`p-4 rounded-full transition-all ${showCamera ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-white/5 text-white/40'}`}
+              className={`p-4 rounded-full transition-all ${showCamera ? 'bg-brand text-white shadow-lg shadow-brand/20' : 'bg-foreground/5 text-foreground/55'}`}
             >
               {showCamera ? <Video className="w-6 h-6" /> : <VideoOff className="w-6 h-6" />}
             </button>
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <span className="text-[10px] font-black text-white/40 uppercase">Texto</span>
+            <span className="text-[10px] font-black text-foreground/55 uppercase">Texto</span>
             <div className="flex items-center gap-3">
-              <button onClick={() => setFontSize(s => Math.max(16, s - 2))} className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center font-bold">-</button>
+              <button onClick={() => setFontSize(s => Math.max(16, s - 2))} className="w-8 h-8 bg-foreground/10 rounded-lg flex items-center justify-center font-bold">-</button>
               <span className="text-xs font-mono">{fontSize}</span>
-              <button onClick={() => setFontSize(s => Math.min(60, s + 2))} className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center font-bold">+</button>
+              <button onClick={() => setFontSize(s => Math.min(60, s + 2))} className="w-8 h-8 bg-foreground/10 rounded-lg flex items-center justify-center font-bold">+</button>
             </div>
           </div>
         </div>
 
-        <p className="text-center text-[10px] text-white/30 font-bold uppercase tracking-[0.2em] max-w-sm mx-auto">
+        <p className="text-center text-[10px] text-foreground/45 font-bold uppercase tracking-[0.2em] max-w-sm mx-auto">
           Pro-Tip: Mantén el contacto visual cerca de la cámara del móvil mientras lees.
         </p>
       </div>

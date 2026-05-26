@@ -27,23 +27,23 @@ export default function SocialProof() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     className="flex flex-col sm:flex-row gap-3 mt-6 w-full"
                 >
-                    <div className="flex-1 bg-white/[0.03] border border-white/10 rounded-2xl p-4 flex items-center gap-4 group hover:bg-white/[0.05] transition-colors">
+                    <div className="flex-1 bg-foreground/[0.04] border border-foreground/10 rounded-2xl p-4 flex items-center gap-4 group hover:bg-foreground/[0.07] transition-colors">
                         <div className="w-10 h-10 rounded-xl bg-brand/10 flex items-center justify-center text-brand group-hover:scale-110 transition-transform">
                             <TrendingUp className="w-5 h-5" />
                         </div>
                         <div>
-                            <p className="text-white font-bold text-sm tracking-tight">{views} personas</p>
-                            <p className="text-white/40 text-[10px] uppercase font-bold tracking-widest">vieron esto hoy</p>
+                            <p className="text-foreground font-bold text-sm tracking-tight">{views} personas</p>
+                            <p className="text-foreground/50 text-[10px] uppercase font-bold tracking-widest">vieron esto hoy</p>
                         </div>
                     </div>
 
-                    <div className="flex-1 bg-white/[0.03] border border-white/10 rounded-2xl p-4 flex items-center gap-4 group hover:bg-white/[0.05] transition-colors">
+                    <div className="flex-1 bg-foreground/[0.04] border border-foreground/10 rounded-2xl p-4 flex items-center gap-4 group hover:bg-foreground/[0.07] transition-colors">
                         <div className="w-10 h-10 rounded-xl bg-marketing/10 flex items-center justify-center text-marketing group-hover:scale-110 transition-transform">
                             <ShieldCheck className="w-5 h-5" />
                         </div>
                         <div>
-                            <p className="text-white font-bold text-sm tracking-tight">Verificado</p>
-                            <p className="text-white/40 text-[10px] uppercase font-bold tracking-widest">Vendedor AI-Link</p>
+                            <p className="text-foreground font-bold text-sm tracking-tight">Verificado</p>
+                            <p className="text-foreground/50 text-[10px] uppercase font-bold tracking-widest">Vendedor AI-Link</p>
                         </div>
                     </div>
                 </motion.div>

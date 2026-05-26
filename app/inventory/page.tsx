@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
@@ -172,11 +172,11 @@ export default function Inventory() {
     };
 
     if (loadingInitial) {
-        return <div className="min-h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
+        return <div className="min-h-screen bg-background flex items-center justify-center text-foreground"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     }
 
     return (
-        <div className="min-h-screen bg-black text-white font-sans flex flex-col md:flex-row">
+        <div className="min-h-screen bg-background text-foreground font-sans flex flex-col md:flex-row">
             <MobileHeader profile={profile} />
             <Sidebar profile={profile} user={user} />
 
@@ -190,16 +190,16 @@ export default function Inventory() {
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
                                 <Sparkles className="w-3 h-3" /> Catálogo Inteligente
                             </div>
-                            <h1 className="text-5xl md:text-7xl font-black tracking-tighter italic uppercase text-white">Mi <span className="text-brand">Inventario IA</span></h1>
-                            <p className="text-white/40 font-medium max-w-lg">Gestiona tus productos, edita el contenido generado y monitorea el rendimiento de tus landings.</p>
+                            <h1 className="text-5xl md:text-7xl font-black tracking-tighter italic uppercase text-foreground">Mi <span className="text-brand">Inventario IA</span></h1>
+                            <p className="text-foreground/55 font-medium max-w-lg">Gestiona tus productos, edita el contenido generado y monitorea el rendimiento de tus landings.</p>
                         </div>
                         <div className="flex flex-wrap gap-4 w-full lg:w-auto">
                             {history.length > 0 && (
                                 <button
                                     onClick={handleSelectAll}
                                     className={`flex-1 lg:flex-none px-8 py-4 rounded-2xl text-[10px] font-black tracking-[0.2em] uppercase transition-all border ${selectedForPrint.length === history.length
-                                            ? 'bg-brand border-brand text-white shadow-xl shadow-brand/30'
-                                            : 'bg-white/5 border-white/10 text-white/40 hover:bg-white/10'
+                                            ? 'bg-brand border-brand text-foreground shadow-xl shadow-brand/30'
+                                            : 'bg-foreground/5 border-foreground/10 text-foreground/55 hover:bg-foreground/10'
                                         }`}
                                 >
                                     {selectedForPrint.length === history.length ? 'DESELECCIONAR' : 'SELECCIONAR TODO'}
@@ -241,17 +241,17 @@ export default function Inventory() {
                                     <button
                                         onClick={() => setPage(p => Math.max(1, p - 1))}
                                         disabled={page === 1}
-                                        className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
+                                        className="px-5 py-3 rounded-xl bg-foreground/5 border border-foreground/10 text-xs font-black uppercase tracking-widest text-foreground/55 hover:bg-foreground/10 hover:text-foreground disabled:opacity-30 transition-all"
                                     >
                                         ← Anterior
                                     </button>
-                                    <span className="text-xs font-black text-white/30 uppercase tracking-widest">
+                                    <span className="text-xs font-black text-foreground/45 uppercase tracking-widest">
                                         {page} / {Math.ceil(history.length / PAGE_SIZE)}
                                     </span>
                                     <button
                                         onClick={() => setPage(p => Math.min(Math.ceil(history.length / PAGE_SIZE), p + 1))}
                                         disabled={page === Math.ceil(history.length / PAGE_SIZE)}
-                                        className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-xs font-black uppercase tracking-widest text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-30 transition-all"
+                                        className="px-5 py-3 rounded-xl bg-foreground/5 border border-foreground/10 text-xs font-black uppercase tracking-widest text-foreground/55 hover:bg-foreground/10 hover:text-foreground disabled:opacity-30 transition-all"
                                     >
                                         Siguiente →
                                     </button>
@@ -259,9 +259,9 @@ export default function Inventory() {
                             )}
                         </>
                     ) : (
-                        <div className="text-center py-32 bg-white/[0.02] rounded-[40px] border border-white/5 border-dashed">
-                            <PackageSearch className="w-20 h-20 text-white/10 mx-auto mb-6" />
-                            <p className="text-white/40 font-bold tracking-tight">PÁRAMO DE PRODUCTOS</p>
+                        <div className="text-center py-32 bg-foreground/[0.02] rounded-[40px] border border-foreground/5 border-dashed">
+                            <PackageSearch className="w-20 h-20 text-foreground/25 mx-auto mb-6" />
+                            <p className="text-foreground/55 font-bold tracking-tight">PÁRAMO DE PRODUCTOS</p>
                             <button
                                 onClick={() => router.push("/dashboard")}
                                 className="text-brand font-black text-xs uppercase tracking-widest mt-4 hover:brightness-125 transition-all"
@@ -277,13 +277,13 @@ export default function Inventory() {
 
             {/* Selection Bar */}
             {selectedForPrint.length > 0 && (
-                <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-3xl text-white px-8 py-4 rounded-[32px] shadow-2xl flex items-center gap-8 z-40 border border-white/10">
+                <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 bg-card backdrop-blur-3xl text-foreground px-8 py-4 rounded-[32px] shadow-2xl flex items-center gap-8 z-40 border border-foreground/10">
                     <div className="flex flex-col">
                         <span className="font-black text-xl tracking-tighter">{selectedForPrint.length}</span>
-                        <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Elegidos</span>
+                        <span className="text-[10px] font-bold text-foreground/55 uppercase tracking-widest">Elegidos</span>
                     </div>
 
-                    <div className="h-8 w-px bg-white/10" />
+                    <div className="h-8 w-px bg-foreground/10" />
 
                     <div className="flex gap-3">
                         {selectedForPrint.length >= 2 && (
@@ -297,7 +297,7 @@ export default function Inventory() {
                         <button
                             onClick={handleExportZip}
                             disabled={isExportingZip}
-                            className="bg-brand hover:brightness-110 text-white font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 disabled:opacity-50 shadow-lg shadow-brand/20"
+                            className="bg-brand hover:brightness-110 text-foreground font-black px-5 py-3 rounded-2xl text-[10px] uppercase tracking-widest transition-transform hover:scale-105 active:scale-95 flex items-center gap-2 disabled:opacity-50 shadow-lg shadow-brand/20"
                         >
                             {isExportingZip ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PACK SOCIAL
                         </button>
@@ -320,27 +320,27 @@ export default function Inventory() {
 
             {showCatalogBuilder && (
                 <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-xl flex items-end md:items-center justify-center p-4">
-                    <div className="w-full max-w-2xl bg-[#080808] border border-white/10 rounded-[2rem] p-6 md:p-8 shadow-2xl">
+                    <div className="w-full max-w-2xl bg-[#080808] border border-foreground/10 rounded-[2rem] p-6 md:p-8 shadow-2xl">
                         <div className="flex items-start justify-between gap-4 mb-8">
                             <div>
                                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-3">
                                     <Layers3 className="w-3 h-3" /> Constructor
                                 </div>
                                 <h2 className="text-3xl font-black uppercase italic tracking-tighter">Catálogo Pro</h2>
-                                <p className="text-sm text-white/40 font-medium mt-1">{selectedForPrint.length} productos seleccionados</p>
+                                <p className="text-sm text-foreground/55 font-medium mt-1">{selectedForPrint.length} productos seleccionados</p>
                             </div>
-                            <button onClick={() => setShowCatalogBuilder(false)} className="w-10 h-10 rounded-xl bg-white/5 text-white/50 hover:text-white hover:bg-white/10 flex items-center justify-center">
+                            <button onClick={() => setShowCatalogBuilder(false)} className="w-10 h-10 rounded-xl bg-foreground/5 text-foreground/65 hover:text-foreground hover:bg-foreground/10 flex items-center justify-center">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
 
                         <div className="space-y-6">
                             <div>
-                                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Título del catálogo</label>
+                                <label className="text-[10px] font-black text-foreground/55 uppercase tracking-widest mb-2 block">Título del catálogo</label>
                                 <input
                                     value={catalogTitle}
                                     onChange={e => setCatalogTitle(e.target.value)}
-                                    className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-5 text-white font-bold outline-none focus:border-brand"
+                                    className="w-full bg-foreground/5 border border-foreground/10 rounded-2xl py-4 px-5 text-foreground font-bold outline-none focus:border-brand"
                                 />
                             </div>
 
@@ -353,7 +353,7 @@ export default function Inventory() {
                                     <button
                                         key={option.id}
                                         onClick={() => setCatalogType(option.id as CatalogType)}
-                                        className={`text-left p-5 rounded-2xl border transition-all ${catalogType === option.id ? "bg-brand text-white border-brand shadow-lg shadow-brand/20" : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10"}`}
+                                        className={`text-left p-5 rounded-2xl border transition-all ${catalogType === option.id ? "bg-brand text-foreground border-brand shadow-lg shadow-brand/20" : "bg-foreground/5 border-foreground/10 text-foreground/75 hover:bg-foreground/10"}`}
                                     >
                                         <span className="block text-xs font-black uppercase tracking-widest">{option.title}</span>
                                         <span className="block text-[11px] font-medium opacity-70 mt-2 leading-snug">{option.desc}</span>
@@ -362,11 +362,11 @@ export default function Inventory() {
                             </div>
 
                             <div>
-                                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2 block">Plantilla</label>
+                                <label className="text-[10px] font-black text-foreground/55 uppercase tracking-widest mb-2 block">Plantilla</label>
                                 <select
                                     value={catalogTemplate}
                                     onChange={e => setCatalogTemplate(e.target.value)}
-                                    className="w-full bg-black/60 border border-white/10 rounded-2xl py-4 px-5 text-white font-bold outline-none focus:border-brand"
+                                    className="w-full bg-foreground/5 border border-foreground/10 rounded-2xl py-4 px-5 text-foreground font-bold outline-none focus:border-brand"
                                 >
                                     <option value="premium">Premium oscuro</option>
                                     <option value="offers">Hoja de ofertas</option>

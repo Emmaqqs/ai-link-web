@@ -128,13 +128,13 @@ function BannerInner() {
         }
     };
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
+    if (loading) return <div className="h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
     if (!product) return <div className="p-10 text-white bg-black h-screen">Producto no encontrado.</div>;
 
     const currentPrice = product.metadata_ia?.flash_sale_active ? product.metadata_ia.flash_sale_price : product.precio_original;
 
     return (
-        <div className="min-h-screen bg-black text-white relative flex flex-col items-center overflow-hidden">
+        <div className="min-h-screen bg-background text-foreground relative flex flex-col items-center overflow-hidden">
             {/* Background Mesh */}
             <div className="fixed inset-0 pointer-events-none z-0">
                 <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-brand/10 blur-[150px] animate-pulse" />
@@ -396,7 +396,7 @@ function BannerInner() {
 
 export default function BannerGenerator() {
     return (
-        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center text-white"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
+        <Suspense fallback={<div className="h-screen bg-background flex items-center justify-center text-foreground"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
             <BannerInner />
         </Suspense>
     );

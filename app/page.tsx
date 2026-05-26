@@ -1,133 +1,795 @@
+"use client";
+
 import Link from "next/link";
-import { Sparkles, ArrowRight, Camera, Globe, Shield, Star, CheckCircle } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Camera,
+  Sparkles,
+  Globe,
+  CheckCircle,
+  MessageCircle,
+  Wallet,
+  CreditCard,
+  Download,
+  Clock,
+  QrCode,
+  ChevronDown,
+} from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { motion, useInView, AnimatePresence } from "framer-motion";
+import { supabase } from "@/lib/supabase";
 
-export default function Landing() {
+// ---------- Datos LATAM (productos flotantes + tipados de output) ----------
+
+const LATAM_PRODUCTS = [
+  { tag: "Pastelería Ana", product: "Tres leches familiar", price: "$450", emoji: "🍰", x: 70, y: 8, dur: 11, delay: 0 },
+  { tag: "Doña Lupita", product: "Aretes artesanales", price: "$180", emoji: "💍", x: 82, y: 22, dur: 12, delay: 1.6 },
+  { tag: "Modas Karla", product: "Vestido de XV años", price: "$1,890", emoji: "👗", x: 74, y: 42, dur: 11.5, delay: 3.1 },
+  { tag: "El Güero", product: "Kilo al pastor", price: "$250", emoji: "🌮", x: 86, y: 56, dur: 10.5, delay: 0.9 },
+  { tag: "Bordados Chiapas", product: "Funda bordada", price: "$320", emoji: "🧵", x: 72, y: 68, dur: 12, delay: 2.4 },
+  { tag: "Cerámica Oaxaca", product: "Alebrije mediano", price: "$680", emoji: "🦎", x: 84, y: 78, dur: 11, delay: 4 },
+];
+
+const ease = [0.22, 1, 0.36, 1] as const;
+
+// ---------- Mini card de producto flotante (estilo /p/[slug]) ----------
+
+function FloatingProductCard({
+  tag, product, price, emoji, x, y, dur, delay,
+}: typeof LATAM_PRODUCTS[number]) {
   return (
-    <div className="min-h-screen bg-black text-white font-sans flex flex-col items-center justify-center relative overflow-hidden">
+    <motion.div
+      className="absolute hidden xl:flex items-center gap-3 rounded-2xl px-3 py-2.5 pointer-events-none select-none z-10 bg-card/60 border border-white/[0.06] backdrop-blur-md shadow-lg"
+      style={{ left: `${x}%`, top: `${y}%` }}
+      initial={{ opacity: 0, y: 0, scale: 0.92 }}
+      animate={{
+        opacity: [0, 0.85, 0.85, 0],
+        y: [0, -40, -90, -140],
+        scale: [0.92, 1, 1, 0.96],
+      }}
+      transition={{
+        duration: dur,
+        delay,
+        repeat: Infinity,
+        repeatDelay: 2 + delay * 0.3,
+        ease: "easeInOut",
+      }}
+    >
+      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand/20 to-marketing/10 flex items-center justify-center text-lg shrink-0">
+        {emoji}
+      </div>
+      <div className="flex flex-col gap-0.5 min-w-0">
+        <div className="flex items-center gap-1">
+          <span className="text-[10px] font-bold text-foreground/55 uppercase tracking-wide truncate max-w-[110px]">{tag}</span>
+          <Sparkles className="w-2.5 h-2.5 text-brand shrink-0" />
+        </div>
+        <span className="text-[11px] font-semibold text-foreground leading-none truncate max-w-[140px]">{product}</span>
+        <span className="text-[11px] font-black text-brand leading-none">{price}</span>
+      </div>
+    </motion.div>
+  );
+}
 
-      {/* Background Gradients */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute -top-[20%] right-[10%] w-[60%] h-[60%] rounded-full bg-brand/10 blur-[150px]" />
-        <div className="absolute top-[40%] -left-[10%] w-[50%] h-[50%] rounded-full bg-marketing/10 blur-[150px]" />
-        <div className="absolute bottom-[0%] right-[30%] w-[40%] h-[40%] rounded-full bg-brand/20 blur-[120px]" />
+// ---------- Demo de transformación 3 fases ----------
+
+function TransformationDemo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-80px" });
+  const [phase, setPhase] = useState(0); // 0: raw photo, 1: processing, 2: output
+
+  useEffect(() => {
+    if (!inView) return;
+    const t1 = setTimeout(() => setPhase(1), 1400);
+    const t2 = setTimeout(() => setPhase(2), 2800);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [inView]);
+
+  return (
+    <div ref={ref} className="relative w-full max-w-[340px] mx-auto md:mx-0 md:ml-auto">
+      {/* Glow detrás */}
+      <div className="absolute -inset-8 bg-brand/10 blur-3xl rounded-[3rem] -z-10 pointer-events-none" />
+
+      {/* Marco tipo teléfono */}
+      <div className="relative rounded-[2.5rem] border border-white/10 bg-card p-3 shadow-2xl rotate-[-3deg] hover:rotate-0 transition-transform duration-700">
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-1.5 bg-foreground/10 rounded-full z-20" />
+
+        <div className="relative aspect-[9/16] w-full rounded-[1.8rem] overflow-hidden bg-background">
+          <AnimatePresence mode="wait">
+            {/* FASE A — Foto cruda */}
+            {phase === 0 && (
+              <motion.div
+                key="raw"
+                className="absolute inset-0 flex flex-col"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4 }}
+              >
+                <div className="bg-black/40 px-4 py-3 flex items-center justify-between text-[10px] text-white/70 font-mono">
+                  <span>09:42</span>
+                  <span>Cámara</span>
+                </div>
+                <div className="flex-1 relative bg-gradient-to-br from-amber-200/20 via-amber-100/10 to-yellow-300/20 flex items-center justify-center">
+                  <div className="relative">
+                    <div className="text-7xl rotate-[8deg] opacity-90 blur-[0.5px]">🍰</div>
+                    <div className="absolute -inset-12 bg-yellow-400/10 blur-2xl -z-10" />
+                  </div>
+                  <div className="absolute top-6 left-6 w-6 h-6 border-t-2 border-l-2 border-white/40" />
+                  <div className="absolute top-6 right-6 w-6 h-6 border-t-2 border-r-2 border-white/40" />
+                  <div className="absolute bottom-6 left-6 w-6 h-6 border-b-2 border-l-2 border-white/40" />
+                  <div className="absolute bottom-6 right-6 w-6 h-6 border-b-2 border-r-2 border-white/40" />
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[9px] text-white/60 font-mono">FOTO CRUDA · CELULAR</div>
+                </div>
+                <div className="bg-black/60 py-4 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-full border-4 border-white/80 bg-white/20" />
+                </div>
+              </motion.div>
+            )}
+
+            {/* FASE B — Procesando */}
+            {phase === 1 && (
+              <motion.div
+                key="processing"
+                className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-brand/10 via-background to-marketing/10 gap-5 px-6"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4 }}
+              >
+                <motion.div
+                  className="w-16 h-16 rounded-3xl bg-brand/20 border border-brand/40 flex items-center justify-center"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 2.5, repeat: Infinity, ease: "linear" }}
+                >
+                  <Sparkles className="w-7 h-7 text-brand" />
+                </motion.div>
+                <div className="text-center">
+                  <div className="text-foreground font-bold text-sm mb-1">Creando tu anuncio…</div>
+                  <div className="text-foreground/50 text-xs">La IA hace lo difícil</div>
+                </div>
+                <div className="w-full h-1.5 bg-foreground/5 rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-brand"
+                    initial={{ width: "0%" }}
+                    animate={{ width: "100%" }}
+                    transition={{ duration: 1.3, ease: "easeInOut" }}
+                  />
+                </div>
+              </motion.div>
+            )}
+
+            {/* FASE C — Output (estilo /p/[slug] real) */}
+            {phase === 2 && (
+              <motion.div
+                key="output"
+                className="absolute inset-0 flex flex-col bg-background"
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, ease }}
+              >
+                <div className="relative aspect-[4/5] w-full bg-gradient-to-br from-brand/30 via-marketing/15 to-success/10 flex items-center justify-center">
+                  <div className="text-6xl">🍰</div>
+                  <div className="absolute top-2 left-2 inline-flex items-center gap-1 bg-brand/90 text-white text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-wider">
+                    <Sparkles className="w-2.5 h-2.5" /> Verificado IA
+                  </div>
+                  <div className="absolute top-2 right-2 bg-foreground text-background text-[10px] font-black px-2 py-1 rounded-md">$450</div>
+                </div>
+                <div className="flex-1 px-3 py-3 flex flex-col gap-2">
+                  <div className="text-[11px] font-bold text-foreground leading-tight">Tres leches familiar — Pastelería Ana</div>
+                  <TypedLine
+                    text="Recién horneado hoy. Esponjoso, cremoso. Pídelo por WhatsApp."
+                    className="text-[9px] text-foreground/55 italic leading-snug"
+                  />
+                  <div className="mt-auto flex items-center gap-2">
+                    <div className="flex-1 bg-[#25D366] text-white text-[10px] font-black px-3 py-2 rounded-xl text-center flex items-center justify-center gap-1.5">
+                      <MessageCircle className="w-3 h-3" /> Comprar por WhatsApp
+                    </div>
+                    <div className="w-8 h-8 rounded-lg bg-foreground/5 border border-foreground/10 flex items-center justify-center">
+                      <QrCode className="w-4 h-4 text-foreground/70" />
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
-      <main className="relative z-10 container mx-auto px-6 py-24 md:py-32 flex flex-col items-center text-center max-w-5xl">
+      {/* Label fase actual */}
+      <div className="mt-5 text-center">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={phase}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.3 }}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-[11px] font-bold"
+          >
+            {phase === 0 && <><Camera className="w-3 h-3 text-foreground/60" /><span className="text-foreground/70">1. Subes la foto</span></>}
+            {phase === 1 && <><Sparkles className="w-3 h-3 text-brand" /><span className="text-foreground/70">2. La IA trabaja</span></>}
+            {phase === 2 && <><Globe className="w-3 h-3 text-success" /><span className="text-foreground/70">3. Tu página lista</span></>}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
 
-        {/* Header Ribbon */}
-        <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold mb-12">
-          <Sparkles className="w-4 h-4 text-brand" />
-          <span className="text-white/80 tracking-wide">Tu negocio en internet, fácil y rápido</span>
+// Type-on effect para copy del output
+function TypedLine({ text, className }: { text: string; className?: string }) {
+  const [shown, setShown] = useState("");
+  useEffect(() => {
+    let i = 0;
+    const id = setInterval(() => {
+      i++;
+      setShown(text.slice(0, i));
+      if (i >= text.length) clearInterval(id);
+    }, 22);
+    return () => clearInterval(id);
+  }, [text]);
+  return <p className={className}>{shown}<span className="opacity-60">|</span></p>;
+}
+
+// ---------- Steps ----------
+
+const STEPS = [
+  {
+    icon: <Camera className="w-7 h-7 text-brand" />,
+    iconBg: "bg-brand/10",
+    iconBorder: "border-brand/20",
+    label: "Tú",
+    labelColor: "text-brand",
+    title: "Foto del producto",
+    desc: "Con la cámara del celular. Aunque la foto no sea perfecta — la IA la mejora.",
+  },
+  {
+    icon: <Sparkles className="w-7 h-7 text-marketing" />,
+    iconBg: "bg-marketing/10",
+    iconBorder: "border-marketing/20",
+    label: "La IA",
+    labelColor: "text-marketing",
+    title: "La IA hace lo difícil",
+    desc: "Mejora la imagen, escribe la descripción, arma tu página de venta. Tú no tocas nada.",
+  },
+  {
+    icon: <Globe className="w-7 h-7 text-success" />,
+    iconBg: "bg-success/10",
+    iconBorder: "border-success/20",
+    label: "Listo",
+    labelColor: "text-success",
+    title: "Tu link para vender",
+    desc: "Compártelo por WhatsApp, Facebook o Instagram. Los clientes te escriben directo.",
+  },
+];
+
+function AnimatedSteps() {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-60px" });
+
+  return (
+    <motion.ol
+      ref={ref}
+      className="grid md:grid-cols-3 gap-6 md:gap-8 w-full text-left list-none"
+      initial="hidden"
+      animate={inView ? "show" : "hidden"}
+      variants={{
+        hidden: {},
+        show: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
+      }}
+    >
+      {STEPS.map((s, i) => (
+        <motion.li
+          key={s.label}
+          className={`premium-card p-7 md:p-9 flex flex-col group ${i === 1 ? "md:-translate-y-4" : ""}`}
+          variants={{
+            hidden: { opacity: 0, y: 22 },
+            show: { opacity: 1, y: i === 1 ? -16 : 0, transition: { duration: 0.6, ease } },
+          }}
+        >
+          <div className={`relative w-12 h-12 ${s.iconBg} rounded-2xl flex items-center justify-center mb-5 border ${s.iconBorder}`}>
+            {s.icon}
+          </div>
+          <div className={`${s.labelColor} font-bold text-[10px] uppercase tracking-widest mb-2`}>Paso {i + 1} · {s.label}</div>
+          <h3 className="text-lg font-bold text-foreground mb-2">{s.title}</h3>
+          <p className="text-foreground/55 leading-relaxed text-sm">{s.desc}</p>
+        </motion.li>
+      ))}
+    </motion.ol>
+  );
+}
+
+// ---------- Antes vs Ahora ----------
+
+function BeforeAfter() {
+  return (
+    <motion.section
+      className="w-full mt-24 grid md:grid-cols-2 gap-5"
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.7, ease }}
+    >
+      <div className="rounded-3xl border border-foreground/10 p-7 bg-foreground/[0.015]">
+        <div className="flex items-center gap-2 mb-4">
+          <Clock className="w-4 h-4 text-foreground/40" />
+          <span className="text-[11px] font-bold text-foreground/45 uppercase tracking-widest">Antes</span>
         </div>
+        <div className="text-foreground/50 text-sm space-y-2 mb-5 leading-relaxed">
+          <div>Editar foto en Canva.</div>
+          <div>Escribir descripción.</div>
+          <div>Hacer página en Wix.</div>
+          <div>Configurar WhatsApp Business.</div>
+          <div>Mandar todo por separado.</div>
+        </div>
+        <div className="inline-block px-3 py-1.5 rounded-full bg-foreground/[0.04] text-foreground/55 text-xs font-bold">
+          2-3 horas por producto
+        </div>
+      </div>
 
-        {/* Hero Title */}
-        <h1 className="text-5xl sm:text-7xl md:text-[8rem] font-black tracking-tighter mb-8 leading-[0.85] italic uppercase text-glow-brand">
-            <span className="text-white">Vende</span>
-            <br />
-            <span className="text-brand">Más.</span>
-        </h1>
-
-        <p className="text-lg md:text-2xl text-white/50 max-w-2xl mb-6 font-medium leading-relaxed">
-          Toma una foto de tu producto y <span className="text-white font-bold">nosotros hacemos el resto</span>: creamos tu anuncio, tu página web y tu link de venta.
-        </p>
-
-        {/* Simple steps row */}
-        <div className="flex flex-wrap items-center justify-center gap-4 mb-16 text-sm text-white/40">
-          <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-success" />
-            <span>Sin conocimientos técnicos</span>
+      <div className="rounded-3xl border border-brand/30 p-7 bg-brand/[0.04] relative overflow-hidden">
+        <div className="absolute -top-10 -right-10 w-40 h-40 bg-brand/10 blur-3xl rounded-full" />
+        <div className="relative">
+          <div className="flex items-center gap-2 mb-4">
+            <Sparkles className="w-4 h-4 text-brand" />
+            <span className="text-[11px] font-bold text-brand uppercase tracking-widest">Ahora con AI-Link</span>
           </div>
-          <div className="w-1 h-1 rounded-full bg-white/20 hidden sm:block" />
-          <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-success" />
-            <span>Listo en segundos</span>
+          <div className="text-foreground text-sm space-y-2 mb-5 leading-relaxed font-medium">
+            <div className="flex items-center gap-2"><CheckCircle className="w-3.5 h-3.5 text-success shrink-0" /> Tomas la foto.</div>
+            <div className="flex items-center gap-2"><CheckCircle className="w-3.5 h-3.5 text-success shrink-0" /> Le pones precio.</div>
+            <div className="flex items-center gap-2"><CheckCircle className="w-3.5 h-3.5 text-success shrink-0" /> Compartes el link.</div>
           </div>
-          <div className="w-1 h-1 rounded-full bg-white/20 hidden sm:block" />
-          <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-success" />
-            <span>100% gratis para empezar</span>
+          <div className="inline-block px-3 py-1.5 rounded-full bg-brand text-white text-xs font-black">
+            30 segundos
           </div>
         </div>
+      </div>
+    </motion.section>
+  );
+}
 
-        {/* Call to Action */}
-        <div className="flex flex-col sm:flex-row items-center gap-8 mb-32">
-          <Link href="/login" className="marketing-button-primary scale-110 sm:scale-125 hover:scale-[1.35] transition-transform duration-500 py-6 px-14 group">
-            EMPEZAR AHORA
-            <ArrowRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
-          </Link>
-          <div className="flex flex-col items-start gap-1">
-            <div className="flex -space-x-3">
-                 {[1,2,3,4].map(i => <div key={i} className="w-8 h-8 rounded-full border-2 border-black bg-brand/20" />)}
+// ---------- Testimonial ----------
+
+function Testimonial() {
+  return (
+    <motion.section
+      className="w-full mt-24 max-w-3xl mx-auto"
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.7, ease }}
+    >
+      <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-8 md:p-10 flex flex-col md:flex-row gap-6 items-start">
+        <div className="shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-brand/30 to-marketing/20 flex items-center justify-center text-2xl font-black text-foreground border border-foreground/10">
+          AL
+        </div>
+        <div className="flex-1 text-left">
+          <p className="text-foreground text-lg md:text-xl leading-relaxed mb-5 font-medium">
+            &ldquo;Antes pasaba 2 horas en Canva. Ahora subo la foto, le pongo precio, y ya tengo el link para mandar por WhatsApp.&rdquo;
+          </p>
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <div className="font-bold text-foreground text-sm">Ana López</div>
+              <div className="text-foreground/55 text-xs">Pastelería La Espiga · Guadalajara</div>
             </div>
-            <p className="text-[10px] font-black text-white/30 uppercase tracking-widest">+500 negocios ya lo usan</p>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success/10 border border-success/20 text-success text-xs font-bold">
+              <span>3×</span> más mensajes esta semana
+            </div>
           </div>
         </div>
+      </div>
+    </motion.section>
+  );
+}
 
-        {/* How it Works - Simple 3-step */}
-        <div className="w-full mb-16">
-          <h2 className="text-2xl md:text-3xl font-black tracking-tighter italic uppercase text-center mb-4">
-            ¿Cómo <span className="text-brand">funciona</span>?
+// ---------- FAQ ----------
+
+const FAQS = [
+  { q: "¿Necesito saber de computadoras?", a: "No. Si sabes usar WhatsApp, sabes usar AI-Link." },
+  { q: "¿Cuánto cuesta?", a: "Gratis para empezar. No pedimos tarjeta." },
+  { q: "¿Y si mi foto no se ve bien?", a: "La IA mejora la imagen automáticamente: fondo, luz, encuadre." },
+];
+
+function FAQ() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  return (
+    <motion.section
+      className="w-full mt-20 max-w-3xl mx-auto"
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.7, ease }}
+    >
+      <h2 className="text-2xl font-black text-foreground mb-6 text-center">Dudas comunes</h2>
+      <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.015] p-2 md:p-3 space-y-2 md:space-y-3 shadow-[0_18px_60px_rgba(0,0,0,0.04)]">
+        {FAQS.map((f, i) => (
+          <motion.div
+            key={i}
+            className="group rounded-2xl border border-foreground/10 bg-background/70 overflow-hidden backdrop-blur-sm"
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.45, ease, delay: i * 0.08 }}
+            whileHover={{ y: -1 }}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenIndex(current => (current === i ? null : i))}
+              className="w-full flex items-center justify-between px-5 py-5 md:px-6 md:py-6 text-left hover:bg-foreground/[0.02] transition-colors"
+              aria-expanded={openIndex === i}
+            >
+              <span className="font-bold text-foreground text-sm md:text-base pr-3">{f.q}</span>
+              <motion.span
+                animate={{ rotate: openIndex === i ? 180 : 0 }}
+                transition={{ duration: 0.28, ease }}
+                className="shrink-0 ml-3"
+              >
+                <ChevronDown className="w-4 h-4 text-foreground/40" />
+              </motion.span>
+            </button>
+            <AnimatePresence initial={false} mode="wait">
+              {openIndex === i && (
+                <motion.div
+                  key="faq-answer"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.32, ease }}
+                  className="overflow-hidden"
+                >
+                  <div className="px-5 pb-5 md:px-6 md:pb-6 text-foreground/60 text-sm md:text-[15px] leading-relaxed">
+                    {f.a}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        ))}
+      </div>
+    </motion.section>
+  );
+}
+
+// ---------- Sticky CTA móvil ----------
+
+function StickyMobileCTA({ href, label }: { href: string; label: string }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 320);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          className="md:hidden fixed bottom-0 inset-x-0 z-50 safe-area-bottom"
+          initial={{ y: 80, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 80, opacity: 0 }}
+          transition={{ duration: 0.3, ease }}
+        >
+          <div className="mx-3 mb-3 rounded-2xl bg-card/95 backdrop-blur-md border border-white/10 shadow-2xl p-2.5">
+            <Link
+              href={href}
+              className="flex items-center justify-center gap-2 w-full bg-brand text-white font-black text-sm uppercase tracking-wide py-3.5 rounded-xl"
+            >
+              {label} <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+// ---------- Auth helpers ----------
+
+type SessionLike = { user?: { email?: string | null } } | null;
+
+function firstName(session: SessionLike): string | null {
+  const email = session?.user?.email;
+  if (!email) return null;
+  const local = email.split("@")[0];
+  const part = local.split(/[.\-_]/)[0];
+  if (!part) return null;
+  return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+}
+
+// ---------- Página ----------
+
+export default function Landing() {
+  const [session, setSession] = useState<SessionLike>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    // Guard: mock client (lib/supabase.ts:8-14) no tiene getSession
+    const auth = (supabase as unknown as {
+      auth?: {
+        getSession?: () => Promise<{ data: { session: SessionLike } }>;
+        onAuthStateChange?: (cb: (e: string, s: SessionLike) => void) => { data: { subscription: { unsubscribe: () => void } } };
+      };
+    }).auth;
+    if (!auth?.getSession) {
+      // mock client — defer to avoid synchronous setState-in-effect lint error
+      const id = setTimeout(() => setAuthChecked(true), 0);
+      return () => clearTimeout(id);
+    }
+    let mounted = true;
+    auth.getSession()
+      .then(({ data }) => {
+        if (mounted) {
+          setSession(data.session);
+          setAuthChecked(true);
+        }
+      })
+      .catch(() => mounted && setAuthChecked(true));
+
+    const sub = auth.onAuthStateChange?.((_, s) => { if (mounted) setSession(s); });
+    return () => {
+      mounted = false;
+      sub?.data?.subscription?.unsubscribe?.();
+    };
+  }, []);
+
+  const loggedIn = !!session;
+  const name = firstName(session);
+
+  const ctaHref = loggedIn ? "/dashboard" : "/login";
+  const ctaLabel = loggedIn ? "Subir otro producto" : "Crear mi primer producto";
+  const headerHref = loggedIn ? "/dashboard" : "/login";
+  const headerLabel = loggedIn ? "Ir a mi dashboard" : "Iniciar sesión";
+
+  return (
+    <div className="min-h-screen bg-background text-foreground font-sans flex flex-col relative overflow-hidden">
+
+      {/* Blobs fondo */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <motion.div
+          className="absolute -top-[20%] right-[10%] w-[55%] h-[55%] rounded-full bg-brand/8 blur-[150px]"
+          animate={{ scale: [1, 1.06, 1], opacity: [0.6, 0.9, 0.6] }}
+          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          className="absolute top-[45%] -left-[10%] w-[45%] h-[45%] rounded-full bg-marketing/8 blur-[150px]"
+          animate={{ scale: [1, 1.08, 1], opacity: [0.4, 0.7, 0.4] }}
+          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut", delay: 3 }}
+        />
+      </div>
+
+      {/* Productos flotantes LATAM */}
+      <div className="fixed inset-0 pointer-events-none z-5 overflow-hidden">
+        {LATAM_PRODUCTS.map((p) => (
+          <FloatingProductCard key={p.tag} {...p} />
+        ))}
+      </div>
+
+      {/* Header */}
+      <header className="relative z-20 w-full px-6 py-4 flex items-center justify-between max-w-7xl mx-auto">
+        <Link href="/" className="flex items-center gap-2">
+          <Image src="/logo.png" alt="AI-Link" width={44} height={44} className="w-10 h-10 object-contain" />
+          <span className="font-black text-lg tracking-tight">AI-Link</span>
+        </Link>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          {authChecked && (
+            <Link
+              href={headerHref}
+              className="text-sm font-semibold rounded-xl px-4 py-2 border border-foreground/10 hover:bg-foreground/5 transition flex items-center gap-1.5"
+            >
+              {headerLabel}
+              {loggedIn && <ArrowRight className="w-3.5 h-3.5" />}
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <main className="relative z-10 container mx-auto px-6 pt-6 pb-24 md:pt-12 md:pb-32 max-w-6xl flex-1">
+
+        {/* Hero — grid asimétrico */}
+        <section className="grid md:grid-cols-[1.1fr_0.9fr] gap-10 md:gap-14 items-center mb-20 md:mb-28">
+          <motion.div
+            className="text-center md:text-left"
+            initial="hidden"
+            animate="show"
+            variants={{
+              hidden: {},
+              show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+            }}
+          >
+            {loggedIn && name && (
+              <motion.div
+                variants={{
+                  hidden: { opacity: 0, y: 12 },
+                  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease } },
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-xs font-bold mb-5"
+              >
+                👋 Hola de nuevo, {name}
+              </motion.div>
+            )}
+
+            {!loggedIn && (
+              <motion.div
+                variants={{
+                  hidden: { opacity: 0, y: 12 },
+                  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease } },
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-foreground/5 border border-foreground/10 text-xs font-bold mb-5"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-brand" />
+                <span className="text-foreground/75 tracking-wide">Hecho para tiendas pequeñas de LATAM</span>
+              </motion.div>
+            )}
+
+            <motion.h1
+              variants={{
+                hidden: { opacity: 0, y: 18 },
+                show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } },
+              }}
+              className="display text-4xl sm:text-6xl md:text-[5.5rem] mb-5 leading-[0.92]"
+            >
+              Foto del producto.
+              <br />
+              <span className="text-brand">Página de venta.</span>
+              <br />
+              <span className="text-foreground/85">30 segundos.</span>
+            </motion.h1>
+
+            <motion.p
+              variants={{
+                hidden: { opacity: 0, y: 14 },
+                show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
+              }}
+              className="text-base md:text-lg text-foreground/65 max-w-xl mb-3 leading-relaxed mx-auto md:mx-0"
+            >
+              {loggedIn
+                ? "Sube otra foto. La IA arma el anuncio, la descripción y el link para WhatsApp."
+                : "Para María de la pastelería, Carlos del taller y para ti. Toma la foto, ponle precio — nosotros hacemos el resto."}
+            </motion.p>
+
+            <motion.p
+              variants={{
+                hidden: { opacity: 0, y: 14 },
+                show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
+              }}
+              className="text-sm text-foreground/45 mb-7 mx-auto md:mx-0 max-w-md"
+            >
+              Sin computadora. Sin Canva. Sin instalar nada.
+            </motion.p>
+
+            <motion.div
+              variants={{
+                hidden: { opacity: 0, y: 14 },
+                show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
+              }}
+              className="flex flex-col sm:flex-row items-center md:items-start gap-3 mb-5"
+            >
+              <Link
+                href={ctaHref}
+                className="marketing-button-primary text-sm py-4 px-7 group w-full sm:w-auto"
+              >
+                {ctaLabel}
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+              {loggedIn && (
+                <Link
+                  href="/inventory"
+                  className="text-sm font-semibold rounded-xl px-5 py-3.5 border border-foreground/10 hover:bg-foreground/5 transition w-full sm:w-auto text-center"
+                >
+                  Ver mis productos
+                </Link>
+              )}
+              {!loggedIn && (
+                <a
+                  href="#como-funciona"
+                  className="text-xs font-semibold text-foreground/55 hover:text-foreground/80 transition py-3 flex items-center gap-1"
+                >
+                  ↓ Ver cómo funciona
+                </a>
+              )}
+            </motion.div>
+
+            {!loggedIn && (
+              <motion.div
+                variants={{
+                  hidden: { opacity: 0, y: 14 },
+                  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
+                }}
+                className="flex flex-wrap justify-center md:justify-start gap-2 text-[11px]"
+              >
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-foreground/65 font-semibold">
+                  <Wallet className="w-3 h-3 text-success" /> Gratis para empezar
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-foreground/65 font-semibold">
+                  <CreditCard className="w-3 h-3" /> Sin tarjeta
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-foreground/65 font-semibold">
+                  <Download className="w-3 h-3" /> Sin instalar
+                </div>
+              </motion.div>
+            )}
+
+            <motion.div
+              variants={{
+                hidden: { opacity: 0 },
+                show: { opacity: 1, transition: { duration: 0.6, ease, delay: 0.2 } },
+              }}
+              className="mt-6 flex items-center justify-center md:justify-start gap-2 text-xs text-foreground/50"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
+              <span>Tus clientes te escriben directo a tu WhatsApp.</span>
+            </motion.div>
+          </motion.div>
+
+          {/* Demo transformación */}
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, ease, delay: 0.3 }}
+          >
+            <TransformationDemo />
+          </motion.div>
+        </section>
+
+        {/* Cómo funciona */}
+        <section id="como-funciona" className="w-full scroll-mt-24">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.6, ease }}
+          >
+            <h2 className="display text-3xl md:text-5xl text-center mb-3">
+              ¿Cómo <span className="text-brand">funciona</span>?
+            </h2>
+            <p className="text-foreground/55 text-center mb-12 max-w-lg mx-auto text-sm md:text-base">
+              Tres pasos. Sin manuales, sin tutoriales.
+            </p>
+          </motion.div>
+
+          <AnimatedSteps />
+        </section>
+
+        <Testimonial />
+
+        <BeforeAfter />
+
+        <FAQ />
+
+        {/* CTA final */}
+        <motion.section
+          className="mt-24 text-center max-w-2xl mx-auto"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.7, ease }}
+        >
+          <h2 className="text-3xl md:text-4xl font-black mb-4 leading-tight">
+            Tu próximo cliente <span className="text-brand">está esperando un link</span>.
           </h2>
-          <p className="text-white/40 text-center mb-12 max-w-lg mx-auto">Solo 3 pasos. Sin complicaciones.</p>
-        </div>
-
-        {/* Platform Pillars */}
-        <div className="grid md:grid-cols-3 gap-8 w-full">
-
-          <div className="premium-card p-10 flex flex-col items-center md:items-start text-center md:text-left group">
-            <div className="w-16 h-16 bg-brand/10 rounded-3xl flex items-center justify-center mb-8 border border-brand/20 group-hover:scale-110 transition-transform">
-              <Camera className="w-8 h-8 text-brand" />
-            </div>
-            <div className="text-brand font-black text-xs uppercase tracking-widest mb-2">Paso 1</div>
-            <h3 className="text-2xl font-black text-white mb-4 italic uppercase tracking-tighter">Sube una Foto</h3>
-            <p className="text-white/40 leading-relaxed font-medium">
-              Toma una foto de tu producto con tu celular. No importa si no es profesional, nuestra IA la mejora automáticamente.
-            </p>
-          </div>
-
-          <div className="premium-card p-10 flex flex-col items-center md:items-start text-center md:text-left group">
-            <div className="w-16 h-16 bg-marketing/10 rounded-3xl flex items-center justify-center mb-8 border border-marketing/20 group-hover:scale-110 transition-transform">
-              <Sparkles className="w-8 h-8 text-marketing" />
-            </div>
-            <div className="text-marketing font-black text-xs uppercase tracking-widest mb-2">Paso 2</div>
-            <h3 className="text-2xl font-black text-white mb-4 italic uppercase tracking-tighter">La IA lo Crea Todo</h3>
-            <p className="text-white/40 leading-relaxed font-medium">
-              Generamos automáticamente: una imagen profesional de anuncio, una descripción persuasiva y una página web para tu producto.
-            </p>
-          </div>
-
-          <div className="premium-card p-10 flex flex-col items-center md:items-start text-center md:text-left group">
-            <div className="w-16 h-16 bg-success/10 rounded-3xl flex items-center justify-center mb-8 border border-success/20 group-hover:scale-110 transition-transform">
-              <Globe className="w-8 h-8 text-success" />
-            </div>
-            <div className="text-success font-black text-xs uppercase tracking-widest mb-2">Paso 3</div>
-            <h3 className="text-2xl font-black text-white mb-4 italic uppercase tracking-tighter">Comparte y Vende</h3>
-            <p className="text-white/40 leading-relaxed font-medium">
-              Comparte tu link en WhatsApp, Facebook o Instagram. Tus clientes ven el producto y te contactan directo para comprar.
-            </p>
-          </div>
-
-        </div>
-
-        {/* Trust section */}
-        <div className="mt-24 w-full max-w-2xl mx-auto">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-8 text-white/30 text-sm">
-            <div className="flex items-center gap-2">
-              <Shield className="w-5 h-5" />
-              <span>Tus datos están protegidos</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Star className="w-5 h-5" />
-              <span>Tecnología de Google AI</span>
-            </div>
-          </div>
-        </div>
+          <p className="text-foreground/55 text-sm md:text-base mb-8">
+            Tarda menos en crearlo que en escribir este párrafo.
+          </p>
+          <Link
+            href={ctaHref}
+            className="marketing-button-primary text-sm py-4 px-8 group inline-flex"
+          >
+            {ctaLabel}
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </Link>
+        </motion.section>
 
       </main>
 
-      <footer className="relative z-10 py-8 border-t border-white/10 w-full text-center text-white/30 text-sm">
-        Hecho con ❤️ por AI-Link © {new Date().getFullYear()}
+      <footer className="relative z-10 py-8 border-t border-foreground/10 w-full text-center text-foreground/40 text-xs">
+        AI-Link · Hecho en México · © {new Date().getFullYear()}
       </footer>
+
+      <StickyMobileCTA href={ctaHref} label={ctaLabel} />
     </div>
   );
 }

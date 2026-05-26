@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useCallback, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
@@ -154,10 +154,10 @@ export default function BulkUpload() {
         toast.success("Procesamiento masivo finalizado.");
     };
 
-    if (loadingInitial) return <div className="min-h-screen bg-black flex items-center justify-center"><Loader2 className="animate-spin text-brand" /></div>;
+    if (loadingInitial) return <div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-brand" /></div>;
 
     return (
-        <div className="min-h-screen bg-black text-white flex flex-col md:flex-row">
+        <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
             <Sidebar profile={profile} user={user} />
             <main className="flex-1 p-6 md:p-12 overflow-y-auto">
                 <div className="max-w-5xl mx-auto">
@@ -166,7 +166,7 @@ export default function BulkUpload() {
                             <PackagePlus className="w-3 h-3" /> Modo Industrial
                         </div>
                         <h1 className="text-5xl md:text-7xl font-black tracking-tighter italic uppercase">Carga <span className="text-brand">Masiva IA</span></h1>
-                        <p className="text-white/40 mt-4 max-w-xl">Sube decenas de productos a la vez. Nuestra IA procesará cada uno, quitará el fondo, generará el copy y creará la landing page automáticamente.</p>
+                        <p className="text-foreground/55 mt-4 max-w-xl">Sube decenas de productos a la vez. Nuestra IA procesará cada uno, quitará el fondo, generará el copy y creará la landing page automáticamente.</p>
                     </header>
 
                     <div className="grid lg:grid-cols-3 gap-8">
@@ -174,25 +174,25 @@ export default function BulkUpload() {
                         <div className="lg:col-span-1 space-y-6">
                             <div 
                                 {...getRootProps()} 
-                                className={`border-2 border-dashed rounded-[2.5rem] p-12 text-center transition-all cursor-pointer ${isDragActive ? 'border-brand bg-brand/5' : 'border-white/10 hover:border-white/20'}`}
+                                className={`border-2 border-dashed rounded-[2.5rem] p-12 text-center transition-all cursor-pointer ${isDragActive ? 'border-brand bg-brand/5' : 'border-foreground/10 hover:border-foreground/15'}`}
                             >
                                 <input {...getInputProps()} />
-                                <Upload className="w-12 h-12 text-white/20 mx-auto mb-4" />
+                                <Upload className="w-12 h-12 text-foreground/35 mx-auto mb-4" />
                                 <p className="font-bold uppercase italic tracking-tighter">Arrastra tus fotos</p>
-                                <p className="text-xs text-white/30 mt-2">Soporta JPG, PNG y WEBP</p>
+                                <p className="text-xs text-foreground/45 mt-2">Soporta JPG, PNG y WEBP</p>
                             </div>
 
                             <div className="premium-card p-8 space-y-6 rounded-[2rem]">
                                 <div>
-                                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-3 block">Precio Base para todos</label>
+                                    <label className="text-[10px] font-black text-foreground/55 uppercase tracking-widest mb-3 block">Precio Base para todos</label>
                                     <div className="relative">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 font-bold">$</span>
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/45 font-bold">$</span>
                                         <input 
                                             type="text" 
                                             value={globalPrice}
                                             onChange={(e) => setGlobalPrice(e.target.value)}
                                             placeholder="0.00"
-                                            className="w-full bg-black/40 border border-white/10 rounded-2xl py-4 pl-10 pr-4 text-white font-bold outline-none focus:border-brand/50 transition-all font-mono"
+                                            className="w-full bg-black/40 border border-foreground/10 rounded-2xl py-4 pl-10 pr-4 text-foreground font-bold outline-none focus:border-brand/50 transition-all font-mono"
                                         />
                                     </div>
                                 </div>
@@ -222,7 +222,7 @@ export default function BulkUpload() {
                         <div className="lg:col-span-2">
                             <div className="space-y-4">
                                 {queue.length === 0 ? (
-                                    <div className="h-64 rounded-[2.5rem] border border-white/5 bg-white/[0.01] flex flex-col items-center justify-center text-white/10 italic">
+                                    <div className="h-64 rounded-[2.5rem] border border-foreground/5 bg-foreground/[0.02] flex flex-col items-center justify-center text-foreground/25 italic">
                                         <LayoutGrid className="w-12 h-12 mb-4" />
                                         <p>La cola de carga está vacía</p>
                                     </div>
@@ -240,7 +240,7 @@ export default function BulkUpload() {
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-sm truncate">{item.file.name}</p>
                                                 <div className="flex items-center gap-2 mt-2">
-                                                    {item.status === 'pending' && <span className="text-[10px] bg-white/5 text-white/40 px-2 py-1 rounded-md uppercase font-bold tracking-widest">En espera</span>}
+                                                    {item.status === 'pending' && <span className="text-[10px] bg-foreground/5 text-foreground/55 px-2 py-1 rounded-md uppercase font-bold tracking-widest">En espera</span>}
                                                     {item.status === 'processing' && <span className="text-[10px] bg-brand/20 text-brand px-2 py-1 rounded-md uppercase font-bold tracking-widest flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Analizando...</span>}
                                                     {item.status === 'completed' && <span className="text-[10px] bg-success/20 text-success px-2 py-1 rounded-md uppercase font-bold tracking-widest flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Listado</span>}
                                                     {item.status === 'error' && <span className="text-[10px] bg-red-500/20 text-red-400 px-2 py-1 rounded-md uppercase font-bold tracking-widest flex items-center gap-1"><AlertCircle className="w-3 h-3" /> Error</span>}
@@ -248,7 +248,7 @@ export default function BulkUpload() {
                                             </div>
                                             <button 
                                                 onClick={() => removeItem(i)}
-                                                className="p-3 text-white/20 hover:text-red-500 transition-colors"
+                                                className="p-3 text-foreground/35 hover:text-red-500 transition-colors"
                                             >
                                                 <X className="w-5 h-5" />
                                             </button>
