@@ -23,14 +23,18 @@ export default function BuyButton({
             return;
         }
 
-        // 1. UI Effects
+        // 1. UI Effects (safe try-catch for confetti)
         setLoading(true);
-        confetti({
-            particleCount: 100,
-            spread: 70,
-            origin: { y: 0.6 },
-            colors: ['#25D366', '#128C7E', '#ffffff']
-        });
+        try {
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#25D366', '#128C7E', '#ffffff']
+            });
+        } catch (e) {
+            console.warn("Confetti effect unavailable (Safari/iOS compatibility):", e);
+        }
 
         try {
             // 2. Track Origin
@@ -41,7 +45,7 @@ export default function BuyButton({
             await supabase.from("metricas_clicks").insert([
                 {
                     inventario_id: inventarioId,
-                    navegador: navigator.userAgent,
+                    navegador: navigator?.userAgent || 'unknown',
                     canal_origen: canal,
                     ip_address: 'IP protegida',
                     pais: 'Detectando...',
