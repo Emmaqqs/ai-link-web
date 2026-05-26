@@ -2,6 +2,18 @@ import { NextResponse } from 'next/server';
 
 export async function POST(req: Request) {
     try {
+        if (!process.env.GEMINI_API_KEY) {
+            console.warn("⚠️ GEMINI_API_KEY not configured - returning mock script");
+            return NextResponse.json({ 
+                opciones: [
+                    { "label": "GANCHO AGRESIVO", "text": "[V: Primer plano del producto] ¡MIRA ESTO! [0-5s] Este producto te va a enamorar. [V: Efecto de zoom] Solo por hoy. [5-10s] ¿Esperas qué? [V: Call to action] Link en bio. [10-15s]" },
+                    { "label": "PROBLEMA / SOLUCIÓN", "text": "[V: Problema relatable] ¿Cansado de esto? [0-5s] Existe una solución. [V: Revelar producto] Este es nuestro producto. [5-10s] Cambia tu vida hoy. [V: Link] Link en bio. [10-15s]" },
+                    { "label": "NARRACIÓN ESTÉTICA", "text": "[V: Ambiente elegante] Un momento especial requiere algo especial. [0-5s] [V: Producto en acción] Descubre la calidad. [5-10s] [V: Transición suave] Solo para ti. [10-15s]" }
+                ],
+                mock: true
+            });
+        }
+
         const { productName, price, businessName, location, aiContext, description } = await req.json();
 
         const [bizContext, targetPersona] = (aiContext || "").split(' | ');

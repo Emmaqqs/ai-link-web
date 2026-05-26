@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
 
-const apiKey = process.env.GEMINI_API_KEY || '';
-
 export async function POST(req: Request) {
     try {
+        if (!process.env.GEMINI_API_KEY) {
+            console.warn("⚠️ GEMINI_API_KEY not configured - returning mock post");
+            return NextResponse.json({ 
+                opciones: [
+                    { "label": "DIRECTO (Hard Sell)", "text": "🔥 ¡ESTO Es Increíble!\n\nEste producto es exactamente lo que necesitabas. Con un precio de $[price], es una oportunidad que no puedes dejar pasar.\n\nNo es solo un producto, es la solución a tu problema.\n\n🛍️ ¡Cómpralo ahora! [Link]" },
+                    { "label": "STORYTELLING", "text": "✨ ¿Sabes qué pasó cuando descubrí este producto?\n\nCambie mi vida. No exagero. Desde el primer momento supe que esto era lo que faltaba.\n\nAhora lo quiero compartir contigo. Solo por [price].\n\n→ Haz clic aquí [Link]" },
+                    { "label": "BENEFICIOS", "text": "💪 3 razones por las que NECESITAS esto:\n\n✅ Te va a ahorrar tiempo\n✅ Mejora tu calidad de vida\n✅ El mejor precio del mercado: solo [price]\n\nNo esperes más. Tu futuro agradecido te está esperando.\n\n[Link] 🎁" }
+                ],
+                mock: true
+            });
+        }
+
         const { imageUrl, price, productName, businessName, location, aiContext, slug, origin } = await req.json();
 
         if (!imageUrl) {
@@ -47,7 +57,7 @@ REGLAS PARA CADA POST:
 
 IMPORTANTE: Devuelve ÚNICAMENTE el código JSON, sin decoradores como \`\`\`json.`;
 
-        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

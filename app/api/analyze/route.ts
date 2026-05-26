@@ -1,13 +1,35 @@
 import { GoogleGenAI } from '@google/genai';
 import { NextResponse } from 'next/server';
 
-const apiKey = process.env.GEMINI_API_KEY || '';
-const ai = new GoogleGenAI({ apiKey });
+let ai: any = null;
+
+// Lazy load GoogleGenAI only when needed
+function getAIClient() {
+    if (!process.env.GEMINI_API_KEY) {
+        return null;
+    }
+    if (!ai) {
+        ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    }
+    return ai;
+}
 
 export async function POST(req: Request) {
-    if (!process.env.GEMINI_API_KEY) {
-        return NextResponse.json({ error: 'GEMINI_API_KEY no está configurada en el servidor.' }, { status: 500 });
+    const aiClient = getAIClient();
+    
+    if (!aiClient) {
+        console.warn("⚠️ GEMINI_API_KEY not configured - returning mock response");
+        return NextResponse.json({ 
+            error: 'GEMINI_API_KEY no está configurada en el servidor.',
+            mock: true,
+            mockData: {
+                titulo: "Producto increíble [MOCK]",
+                descripcion: "Esta es una descripción de ejemplo generada por el mock del sistema.",
+                palabras_clave: ["producto", "mock", "demo"]
+            }
+        }, { status: 200 });
     }
+    
     try {
         const { imageUrl, price, productName, productDescription, businessContext } = await req.json();
 
@@ -42,7 +64,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con este formato exacto (sin mar
 {"nombre":"<nombre del producto>","descripcion":"<descripción del producto>","color_hex":"<código hex, ej: #FF5733>"}`;
 
 
-        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

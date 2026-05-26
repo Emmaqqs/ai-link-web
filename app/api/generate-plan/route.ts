@@ -1,9 +1,23 @@
 import { NextResponse } from 'next/server';
 
-const apiKey = process.env.GEMINI_API_KEY || '';
-
 export async function POST(req: Request) {
     try {
+        if (!process.env.GEMINI_API_KEY) {
+            console.warn("⚠️ GEMINI_API_KEY not configured - returning mock plan");
+            return NextResponse.json({ 
+                plan: [
+                    { "dia": "Lunes", "titulo": "Presentación de producto", "formato": "Post", "objetivo": "Branding", "preparar": "Foto del producto" },
+                    { "dia": "Martes", "titulo": "Tutorial rápido", "formato": "Reel", "objetivo": "Engagement", "preparar": "Video corto" },
+                    { "dia": "Miércoles", "titulo": "Oferta especial", "formato": "Post", "objetivo": "Venta", "preparar": "Texto promocional" },
+                    { "dia": "Jueves", "titulo": "Combo recomendado", "formato": "Combo", "objetivo": "Venta", "preparar": "Pack de 2 productos" },
+                    { "dia": "Viernes", "titulo": "Reseña cliente", "formato": "Post", "objetivo": "Social Proof", "preparar": "Testimonio" },
+                    { "dia": "Sábado", "titulo": "Guión educativo", "formato": "Reel", "objetivo": "Engagement", "preparar": "Contenido educativo" },
+                    { "dia": "Domingo", "titulo": "Resumen semanal", "formato": "Post", "objetivo": "Branding", "preparar": "Recap visual" }
+                ],
+                mock: true
+            });
+        }
+
         const { inventory, businessName, aiContext } = await req.json();
 
         const [bizContext, targetPersona] = (aiContext || "").split(' | ');
@@ -37,7 +51,7 @@ REGLAS:
 - Máximo 1 Oferta agresiva.
 - Tono adaptado al Público Objetivo.`;
 
-        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

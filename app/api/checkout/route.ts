@@ -1,11 +1,24 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import type Stripe from "stripe";
 
-// Initialize Stripe (requires STRIPE_SECRET_KEY in .env.local)
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-    apiVersion: "2025-02-24.acacia" as any,
-});
+let StripeClient: any;
+
+// Lazy load Stripe only when needed
+async function getStripeClient() {
+    if (!StripeClient) {
+        const stripeModule = await import("stripe");
+        StripeClient = stripeModule.default;
+    }
+    
+    if (!process.env.STRIPE_SECRET_KEY) {
+        return null;
+    }
+
+    return new StripeClient(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: "2025-02-24.acacia" as any,
+    });
+}
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || "",
@@ -14,6 +27,19 @@ const supabaseAdmin = createClient(
 
 export async function POST(req: Request) {
     try {
+        // Initialize Stripe lazily
+        const stripe = await getStripeClient();
+        
+        if (!stripe) {
+            console.warn("⚠️ Stripe not configured - returning mock success for testing");
+            // Mock response for development/testing
+            return NextResponse.json({ 
+                url: `${req.headers.get("origin")}/store?mock=payment&success=true`,
+                mock: true,
+                message: "Mock payment - configure STRIPE_SECRET_KEY for real payments"
+            });
+        }
+
         const body = await req.json();
         const { items, negocioId, customerName, customerContact } = body;
 

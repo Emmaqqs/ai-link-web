@@ -1,9 +1,15 @@
 import { NextResponse } from 'next/server';
 
-const apiKey = process.env.GEMINI_API_KEY || '';
-
 export async function POST(req: Request) {
     try {
+        if (!process.env.GEMINI_API_KEY) {
+            console.warn("⚠️ GEMINI_API_KEY not configured - returning mock insights");
+            return NextResponse.json({ 
+                insights: "📊 Análisis Mock:\n\n1. Tus productos más populares son los que generan más engagement.\n2. Considera hacer una oferta en los productos lentos.\n3. Combina productos complementarios para aumentar ticket promedio.\n\n(Configure GEMINI_API_KEY para análisis reales)",
+                mock: true
+            });
+        }
+
         const { inventory, businessName, location, aiContext, range } = await req.json();
 
         if (!inventory || inventory.length === 0) {
@@ -38,7 +44,7 @@ ESTILO:
 - Respuesta estrictamente en Markdown.
 - No incluyas explicaciones de por qué lo haces, ve al grano.`;
 
-        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
