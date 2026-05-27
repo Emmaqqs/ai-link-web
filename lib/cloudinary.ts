@@ -24,5 +24,5 @@ export function buildProductImageUrl({ imageUrl, price, businessName, logoUrl }:
     watermarkLayer = `co_white,o_30,l_text:Arial_36_bold:${encoded}/fl_layer_apply,g_center`;
   }
 
-  return `https://res.cloudinary.com/${cloudName}/image/fetch/w_1024,f_webp,q_auto/${priceLayer}/${watermarkLayer}/${imageUrl}`;
+  return `https://res.cloudinary.com/${cloudName}/image/fetch/w_1080,h_1080,c_pad,b_white,e_improve,f_webp,q_auto/${priceLayer}/${watermarkLayer}/${imageUrl}`;
 }

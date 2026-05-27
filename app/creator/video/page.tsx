@@ -10,7 +10,7 @@ import { Video, Play, Pause, RefreshCcw, Loader2, CheckCircle2, ArrowLeft, Plus,
 import Image from "next/image";
 import { toast } from "sonner";
 import Link from "next/link";
-import { toCanvas } from "html-to-image";
+
 import { Watermark } from "@/components/Watermark";
 
 export default function VideoCreator() {
@@ -33,76 +33,314 @@ export default function VideoCreator() {
         style: "Flash"
     });
 
+    const loadProxiedImage = (src: string): Promise<HTMLImageElement> =>
+        new Promise((resolve, reject) => {
+            const img = document.createElement("img");
+            img.crossOrigin = "anonymous";
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = `/api/proxy-image?url=${encodeURIComponent(src)}`;
+        });
+
+    const drawImageCover = (
+        ctx: CanvasRenderingContext2D,
+        img: HTMLImageElement,
+        x: number, y: number, w: number, h: number
+    ) => {
+        const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        const sw = img.naturalWidth * scale;
+        const sh = img.naturalHeight * scale;
+        ctx.drawImage(img, x + (w - sw) / 2, y + (h - sh) / 2, sw, sh);
+    };
+
+    // ctx.roundRect not supported in all browsers — manual fallback
+    const fillRoundRect = (
+        ctx: CanvasRenderingContext2D,
+        x: number, y: number, w: number, h: number, r: number
+    ) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.arcTo(x + w, y, x + w, y + r, r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+        ctx.lineTo(x + r, y + h);
+        ctx.arcTo(x, y + h, x, y + h - r, r);
+        ctx.lineTo(x, y + r);
+        ctx.arcTo(x, y, x + r, y, r);
+        ctx.closePath();
+        ctx.fill();
+    };
+
     const startRecording = async () => {
         if (!videoRef.current || selectedProducts.length === 0) return;
 
         setIsRecording(true);
         setExportProgress(0);
-        setCurrentSlide(0);
-        setIsPlaying(true);
+        setIsPlaying(false);
 
         try {
-            // 1. Crear canvas de captura oculto
+            const W = 1080;
+            const H = 1920;
             const captureCanvas = document.createElement("canvas");
+            captureCanvas.width = W;
+            captureCanvas.height = H;
             const ctx = captureCanvas.getContext("2d");
             if (!ctx) return;
 
-            // Medidas del video vertical
-            captureCanvas.width = 1080;
-            captureCanvas.height = 1920;
+            toast("Cargando imágenes...");
+
+            // Preload all product images through proxy (avoids CORS)
+            const productImages: (HTMLImageElement | null)[] = await Promise.all(
+                selectedProducts.map(async (prod) => {
+                    const url = prod.asset_renderizado_url || prod.imagen_original_url;
+                    try { return await loadProxiedImage(url); } catch { return null; }
+                })
+            );
+
+            let logoImg: HTMLImageElement | null = null;
+            if (profile?.logo_url) {
+                try { logoImg = await loadProxiedImage(profile.logo_url); } catch { /* ignore */ }
+            }
+
+            const slideMs = config.music === "Energetic" ? 2500 : config.music === "Chill" ? 4500 : 3500;
+            const closingMs = 2500;
+            const productsTotalMs = selectedProducts.length * slideMs;
+            const totalMs = productsTotalMs + closingMs;
 
             const chunks: Blob[] = [];
-            const stream = captureCanvas.captureStream(30); // 30 FPS
-            const mediaRecorder = new MediaRecorder(stream, {
-                mimeType: 'video/webm;codecs=vp9'
-            });
+            const stream = captureCanvas.captureStream(30);
+            const mediaRecorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9" });
 
-            mediaRecorder.ondataavailable = (e) => {
-                if (e.data.size > 0) chunks.push(e.data);
-            };
-
+            mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
             mediaRecorder.onstop = () => {
-                const blob = new Blob(chunks, { type: 'video/webm' });
+                const blob = new Blob(chunks, { type: "video/webm" });
                 const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
+                const a = document.createElement("a");
                 a.href = url;
                 a.download = `video-ad-${Date.now()}.webm`;
                 a.click();
                 setIsRecording(false);
                 setExportProgress(0);
-                setIsPlaying(false);
             };
 
             mediaRecorder.start();
-
-            // 2. Loop de captura fotograma por fotograma
-            const totalDuration = selectedProducts.length * 3000;
             const startTime = Date.now();
 
-            const captureFrame = async () => {
-                const elapsed = Date.now() - startTime;
-                const progress = Math.min((elapsed / totalDuration) * 100, 100);
-                setExportProgress(progress);
+            const drawClosingSlide = () => {
+                // Dark background with brand gradient
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+                bgGrad.addColorStop(0, "#0a0a0a");
+                bgGrad.addColorStop(1, "#1a0800");
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, W, H);
 
-                if (elapsed >= totalDuration) {
-                    mediaRecorder.stop();
-                    return;
+                // Subtle brand glow circle behind logo
+                const glowGrad = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, 340);
+                glowGrad.addColorStop(0, "rgba(255,77,0,0.18)");
+                glowGrad.addColorStop(1, "rgba(255,77,0,0)");
+                ctx.fillStyle = glowGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Logo centered (large circle)
+                if (logoImg && logoImg.naturalWidth > 0) {
+                    const r = 160;
+                    const cx = W / 2;
+                    const cy = H / 2 - 80;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.strokeStyle = "rgba(255,77,0,0.6)";
+                    ctx.lineWidth = 8;
+                    ctx.stroke();
+                    ctx.clip();
+                    ctx.drawImage(logoImg, cx - r, cy - r, r * 2, r * 2);
+                    ctx.restore();
                 }
 
-                // Capturar el elemento HTML y dibujarlo en el canvas
-                const frameCanvas = await toCanvas(videoRef.current!, {
-                    width: 340, // Match viewport width for better scaling
-                    height: 604,
-                    style: { transform: 'scale(1)', transformOrigin: 'top left' }
-                });
+                // Business name
+                const bizName = (profile?.nombre_negocio || "").toUpperCase();
+                ctx.save();
+                ctx.font = "900 88px Arial, sans-serif";
+                ctx.fillStyle = "#ffffff";
+                ctx.textAlign = "center";
+                ctx.shadowColor = "rgba(255,77,0,0.5)";
+                ctx.shadowBlur = 30;
+                ctx.fillText(bizName, W / 2, H / 2 + 140);
+                ctx.restore();
 
-                ctx.clearRect(0, 0, captureCanvas.width, captureCanvas.height);
-                ctx.drawImage(frameCanvas, 0, 0, captureCanvas.width, captureCanvas.height);
+                // Farewell line
+                const farewell = "¡VISÍTANOS Y ENCUENTRA TU FAVORITO!";
+                ctx.save();
+                ctx.font = "bold 48px Arial, sans-serif";
+                ctx.fillStyle = "#FF4D00";
+                ctx.textAlign = "center";
+                ctx.shadowColor = "rgba(0,0,0,0.8)";
+                ctx.shadowBlur = 10;
+                ctx.fillText(farewell, W / 2, H / 2 + 240);
+                ctx.restore();
 
-                requestAnimationFrame(captureFrame);
+                // WhatsApp hint if available
+                if (profile?.whatsapp_contacto) {
+                    ctx.save();
+                    ctx.font = "bold 44px Arial, sans-serif";
+                    ctx.fillStyle = "rgba(255,255,255,0.5)";
+                    ctx.textAlign = "center";
+                    ctx.fillText(`WhatsApp: ${profile.whatsapp_contacto}`, W / 2, H / 2 + 330);
+                    ctx.restore();
+                }
             };
 
-            captureFrame();
+            let lastSlideIdx = -1;
+            let frameCount = 0;
+            const easeOut = (t: number) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
+
+            const intervalId = setInterval(() => {
+                try {
+                    const elapsed = Date.now() - startTime;
+
+                    if (frameCount % 10 === 0) {
+                        setExportProgress(Math.min((elapsed / totalMs) * 100, 100));
+                    }
+                    frameCount++;
+
+                    if (elapsed >= totalMs) {
+                        clearInterval(intervalId);
+                        mediaRecorder.stop();
+                        return;
+                    }
+
+                    // Closing slide
+                    if (elapsed >= productsTotalMs) {
+                        drawClosingSlide();
+                        return;
+                    }
+
+                    const slideIdx = Math.min(Math.floor(elapsed / slideMs), selectedProducts.length - 1);
+                    if (slideIdx !== lastSlideIdx) {
+                        lastSlideIdx = slideIdx;
+                        setCurrentSlide(slideIdx);
+                    }
+
+                    const prod = selectedProducts[slideIdx];
+                    const img = productImages[slideIdx];
+                    const slideElapsed = elapsed - slideIdx * slideMs; // ms into this slide
+                    const t = slideElapsed / slideMs;                  // 0..1 progress
+
+                    // Global fade in (first 250ms) + fade out (last 300ms)
+                    const fadeInA  = easeOut(slideElapsed / 250);
+                    const fadeOutA = slideElapsed >= slideMs - 300 ? easeOut((slideMs - slideElapsed) / 300) : 1;
+                    const globalA  = Math.min(fadeInA, fadeOutA);
+
+                    // ── Background
+                    ctx.fillStyle = "#000000";
+                    ctx.fillRect(0, 0, W, H);
+
+                    // ── Product image — Ken Burns (zooms out slowly over slide)
+                    if (img && img.naturalWidth > 0) {
+                        const baseScale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+                        const kbScale   = baseScale * (1 + 0.06 * (1 - t));
+                        const sw = img.naturalWidth  * kbScale;
+                        const sh = img.naturalHeight * kbScale;
+                        ctx.save();
+                        ctx.globalAlpha = globalA;
+                        ctx.drawImage(img, (W - sw) / 2, (H - sh) / 2, sw, sh);
+                        ctx.restore();
+                    }
+
+                    // ── Gradient overlay (always full alpha)
+                    const grad = ctx.createLinearGradient(0, H * 0.35, 0, H);
+                    grad.addColorStop(0, "rgba(0,0,0,0)");
+                    grad.addColorStop(1, "rgba(0,0,0,0.88)");
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, W, H);
+
+                    // ── Product name — slides up from 250px below (0ms delay, 600ms)
+                    const nombre = (prod.metadata_ia?.nombre_producto || "").toUpperCase();
+                    if (nombre) {
+                        const nameP   = easeOut(slideElapsed / 600);
+                        const nameOff = (1 - nameP) * 250;
+                        ctx.save();
+                        ctx.globalAlpha = globalA * nameP;
+                        ctx.font = "900 72px Arial, sans-serif";
+                        const nw = ctx.measureText(nombre).width;
+                        ctx.translate(108, H - 560 + nameOff);
+                        ctx.transform(1, 0, -0.21, 1, 0, 0);
+                        ctx.fillStyle = "#FF4D00";
+                        fillRoundRect(ctx, -20, -68, nw + 40, 92, 18);
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillText(nombre, 0, 0);
+                        ctx.restore();
+                    }
+
+                    // ── Price — slides up (150ms delay, 600ms)
+                    const priceP   = easeOut(Math.max(slideElapsed - 150, 0) / 600);
+                    const priceOff = (1 - priceP) * 250;
+                    const precio   = `$${prod.precio_original}`;
+                    ctx.save();
+                    ctx.globalAlpha = globalA * priceP;
+                    ctx.font = "900 128px Arial, sans-serif";
+                    const pw = ctx.measureText(precio).width;
+                    ctx.translate(108, H - 420 + priceOff);
+                    ctx.transform(1, 0, -0.21, 1, 0, 0);
+                    ctx.fillStyle = "#ffffff";
+                    fillRoundRect(ctx, -20, -110, pw + 40, 140, 18);
+                    ctx.fillStyle = "#000000";
+                    ctx.fillText(precio, 0, 0);
+                    ctx.restore();
+
+                    // ── Copy text — fades in (300ms delay, 400ms)
+                    const copyA  = easeOut(Math.max(slideElapsed - 300, 0) / 400);
+                    const copy   = (prod.copy_generado || "Consíguelo ahora en nuestra tienda.").toUpperCase();
+                    ctx.save();
+                    ctx.globalAlpha = globalA * copyA;
+                    ctx.font = "bold 46px Arial, sans-serif";
+                    ctx.fillStyle = "#ffffff";
+                    ctx.shadowColor = "rgba(0,0,0,0.9)";
+                    ctx.shadowBlur = 14;
+                    const maxW = W - 216;
+                    const words = copy.split(" ");
+                    let line = "";
+                    let lineY = H - 260;
+                    for (const word of words) {
+                        const test = line + word + " ";
+                        if (ctx.measureText(test).width > maxW && line) {
+                            ctx.fillText(line.trim(), 108, lineY);
+                            line = word + " ";
+                            lineY += 58;
+                        } else { line = test; }
+                    }
+                    if (line.trim()) ctx.fillText(line.trim(), 108, lineY);
+                    ctx.restore();
+
+                    // ── Logo (top-left) — fades in over 300ms
+                    if (logoImg && logoImg.naturalWidth > 0) {
+                        const logoA = easeOut(slideElapsed / 300);
+                        ctx.save();
+                        ctx.globalAlpha = logoA;
+                        ctx.beginPath();
+                        ctx.arc(108 + 44, 108 + 44, 44, 0, Math.PI * 2);
+                        ctx.clip();
+                        ctx.drawImage(logoImg, 108, 108, 88, 88);
+                        ctx.restore();
+                    }
+
+                    // ── Progress bar
+                    const barPct = slideElapsed / slideMs;
+                    ctx.fillStyle = "rgba(255,255,255,0.25)";
+                    ctx.fillRect(108, H - 90, W - 216, 8);
+                    ctx.fillStyle = "#FF4D00";
+                    ctx.fillRect(108, H - 90, (W - 216) * barPct, 8);
+
+                } catch (frameErr) {
+                    console.error("renderFrame error:", frameErr);
+                    clearInterval(intervalId);
+                    try { mediaRecorder.stop(); } catch { /* ignore */ }
+                    setIsRecording(false);
+                    setExportProgress(0);
+                    toast.error("Error al renderizar frame. Intenta de nuevo.");
+                }
+            }, 1000 / 30); // 30 fps
             toast.success("Generando video de alta calidad...");
 
         } catch (err) {
@@ -263,7 +501,7 @@ export default function VideoCreator() {
                                     <div className="absolute inset-0 transition-all duration-700 ease-in-out">
                                         <Image
                                             key={selectedProducts[currentSlide]?.id}
-                                            src={selectedProducts[currentSlide]?.imagen_original_url}
+                                            src={selectedProducts[currentSlide]?.asset_renderizado_url || selectedProducts[currentSlide]?.imagen_original_url}
                                             alt={selectedProducts[currentSlide]?.metadata_ia?.nombre_producto || "Producto"}
                                             fill
                                             className="object-cover animate-in fade-in zoom-in duration-1000"
