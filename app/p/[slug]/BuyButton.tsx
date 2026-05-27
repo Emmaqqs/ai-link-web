@@ -10,11 +10,13 @@ export default function BuyButton({
     whatsappUrl,
     disabled = false,
     disabledMessage = "La tienda no está disponible en este momento.",
+    isService = false,
 }: {
     inventarioId: string;
     whatsappUrl: string;
     disabled?: boolean;
     disabledMessage?: string;
+    isService?: boolean;
 }) {
     const [loading, setLoading] = useState(false);
 
@@ -68,8 +70,8 @@ export default function BuyButton({
             <button
                 onClick={handleTrackClick}
                 disabled={loading || disabled}
-                aria-label={disabled ? disabledMessage : "Comprar por WhatsApp"}
-                className="touch-target w-full bg-[#25D366] text-white rounded-2xl py-5 font-bold text-lg flex items-center justify-center gap-3 hover:bg-[#128C7E] transition-all duration-300 shadow-lg shadow-green-500/20 hover:shadow-green-500/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-80 disabled:cursor-not-allowed"
+                aria-label={disabled ? disabledMessage : (isService ? "Reservar por WhatsApp" : "Comprar por WhatsApp")}
+                className="touch-target w-full bg-[#25D366] text-black rounded-2xl py-5 font-bold text-lg flex items-center justify-center gap-3 hover:bg-[#128C7E] hover:text-white transition-all duration-300 shadow-lg shadow-green-500/20 hover:shadow-green-500/40 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-80 disabled:cursor-not-allowed"
                 title={disabled ? disabledMessage : undefined}
             >
                 {loading ? (
@@ -77,10 +79,10 @@ export default function BuyButton({
                 ) : (
                     <MessageCircle className="w-6 h-6" />
                 )}
-                {disabled ? "No disponible ahora" : loading ? "Abriendo WhatsApp…" : "Comprar por WhatsApp"}
+                {disabled ? "No disponible ahora" : loading ? "Abriendo WhatsApp…" : (isService ? "Reservar por WhatsApp" : "Comprar por WhatsApp")}
             </button>
             {!disabled && (
-                <p className="text-xs text-center mt-2 text-foreground/55">
+                <p className="text-xs text-center mt-2 text-gray-500 dark:text-white/55">
                     Te abriremos WhatsApp con el mensaje listo para enviar.
                 </p>
             )}

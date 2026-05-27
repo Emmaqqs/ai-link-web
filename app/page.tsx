@@ -18,7 +18,14 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { motion, useInView, AnimatePresence } from "framer-motion";
+import {
+  motion,
+  useInView,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { supabase } from "@/lib/supabase";
 
 // ---------- Datos LATAM (productos flotantes + tipados de output) ----------
@@ -62,7 +69,7 @@ function FloatingProductCard({
       </div>
       <div className="flex flex-col gap-0.5 min-w-0">
         <div className="flex items-center gap-1">
-          <span className="text-[10px] font-bold text-foreground/55 uppercase tracking-wide truncate max-w-[110px]">{tag}</span>
+          <span className="text-[10px] font-bold text-gray-500 dark:text-white/55 uppercase tracking-wide truncate max-w-[110px]">{tag}</span>
           <Sparkles className="w-2.5 h-2.5 text-brand shrink-0" />
         </div>
         <span className="text-[11px] font-semibold text-foreground leading-none truncate max-w-[140px]">{product}</span>
@@ -72,132 +79,200 @@ function FloatingProductCard({
   );
 }
 
-// ---------- Demo de transformación 3 fases ----------
+// ---------- Demo de transformación 3 fases (loop + tilt 3D) ----------
+
+// Ciclo: fase 0 (2s) → fase 1 (2s) → fase 2 (4s) → repite
+const PHASE_TIMINGS = [2000, 2000, 4000] as const;
 
 function TransformationDemo() {
   const ref = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
-  const [phase, setPhase] = useState(0); // 0: raw photo, 1: processing, 2: output
 
+  const [phase, setPhase] = useState(0);
+  const [loopKey, setLoopKey] = useState(0); // re-monta TypedLine en cada ciclo
+
+  // ── Loop de fases ──────────────────────────────────────────────────
   useEffect(() => {
     if (!inView) return;
-    const t1 = setTimeout(() => setPhase(1), 1400);
-    const t2 = setTimeout(() => setPhase(2), 2800);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    let t1: ReturnType<typeof setTimeout>;
+    let t2: ReturnType<typeof setTimeout>;
+    let t3: ReturnType<typeof setTimeout>;
+
+    const cycle = () => {
+      setPhase(0);
+      t1 = setTimeout(() => setPhase(1), PHASE_TIMINGS[0]);
+      t2 = setTimeout(() => setPhase(2), PHASE_TIMINGS[0] + PHASE_TIMINGS[1]);
+      t3 = setTimeout(() => {
+        setLoopKey((k) => k + 1);
+        cycle();
+      }, PHASE_TIMINGS[0] + PHASE_TIMINGS[1] + PHASE_TIMINGS[2]);
+    };
+
+    cycle();
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [inView]);
 
+  // ── Tilt 3D con mouse ──────────────────────────────────────────────
+  const rawX = useMotionValue(0); // -0.5 … 0.5
+  const rawY = useMotionValue(0);
+  const rotateY = useSpring(useTransform(rawX, [-0.5, 0.5], [-12, 12]), { stiffness: 140, damping: 18 });
+  const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [8, -8]), { stiffness: 140, damping: 18 });
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!phoneRef.current) return;
+    const r = phoneRef.current.getBoundingClientRect();
+    rawX.set((e.clientX - r.left) / r.width - 0.5);
+    rawY.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const handleMouseLeave = () => { rawX.set(0); rawY.set(0); };
+
   return (
-    <div ref={ref} className="relative w-full max-w-[340px] mx-auto md:mx-0 md:ml-auto">
+    <div ref={ref} className="relative w-full max-w-[310px] mx-auto md:mx-0 md:ml-auto select-none">
       {/* Glow detrás */}
       <div className="absolute -inset-8 bg-brand/10 blur-3xl rounded-[3rem] -z-10 pointer-events-none" />
 
-      {/* Marco tipo teléfono */}
-      <div className="relative rounded-[2.5rem] border border-white/10 bg-card p-3 shadow-2xl rotate-[-3deg] hover:rotate-0 transition-transform duration-700">
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-1.5 bg-foreground/10 rounded-full z-20" />
+      {/* Float + rotateZ auto */}
+      <motion.div
+        animate={{ y: [0, -10, 0], rotateZ: [-3, -1, -3] }}
+        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+      >
+        {/* Tilt 3D con mouse — perspective en el padre */}
+        <div
+          ref={phoneRef}
+          style={{ perspective: 900 }}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          className="cursor-default"
+        >
+          <motion.div
+            style={{ rotateX, rotateY, willChange: "transform" }}
+            className="relative rounded-[2.5rem] border border-white/10 bg-card p-3 shadow-2xl"
+          >
+            {/* Notch */}
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-1.5 bg-gray-100 dark:bg-white/10 rounded-full z-20" />
 
-        <div className="relative aspect-[9/16] w-full rounded-[1.8rem] overflow-hidden bg-background">
-          <AnimatePresence mode="wait">
-            {/* FASE A — Foto cruda */}
-            {phase === 0 && (
-              <motion.div
-                key="raw"
-                className="absolute inset-0 flex flex-col"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.4 }}
-              >
-                <div className="bg-black/40 px-4 py-3 flex items-center justify-between text-[10px] text-white/70 font-mono">
-                  <span>09:42</span>
-                  <span>Cámara</span>
-                </div>
-                <div className="flex-1 relative bg-gradient-to-br from-amber-200/20 via-amber-100/10 to-yellow-300/20 flex items-center justify-center">
-                  <div className="relative">
-                    <div className="text-7xl rotate-[8deg] opacity-90 blur-[0.5px]">🍰</div>
-                    <div className="absolute -inset-12 bg-yellow-400/10 blur-2xl -z-10" />
-                  </div>
-                  <div className="absolute top-6 left-6 w-6 h-6 border-t-2 border-l-2 border-white/40" />
-                  <div className="absolute top-6 right-6 w-6 h-6 border-t-2 border-r-2 border-white/40" />
-                  <div className="absolute bottom-6 left-6 w-6 h-6 border-b-2 border-l-2 border-white/40" />
-                  <div className="absolute bottom-6 right-6 w-6 h-6 border-b-2 border-r-2 border-white/40" />
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[9px] text-white/60 font-mono">FOTO CRUDA · CELULAR</div>
-                </div>
-                <div className="bg-black/60 py-4 flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-full border-4 border-white/80 bg-white/20" />
-                </div>
-              </motion.div>
-            )}
+            {/* Pantalla */}
+            <div className="relative aspect-[9/16] w-full rounded-[1.8rem] overflow-hidden bg-background">
+              <AnimatePresence mode="wait">
 
-            {/* FASE B — Procesando */}
-            {phase === 1 && (
-              <motion.div
-                key="processing"
-                className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-brand/10 via-background to-marketing/10 gap-5 px-6"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.4 }}
-              >
-                <motion.div
-                  className="w-16 h-16 rounded-3xl bg-brand/20 border border-brand/40 flex items-center justify-center"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 2.5, repeat: Infinity, ease: "linear" }}
-                >
-                  <Sparkles className="w-7 h-7 text-brand" />
-                </motion.div>
-                <div className="text-center">
-                  <div className="text-foreground font-bold text-sm mb-1">Creando tu anuncio…</div>
-                  <div className="text-foreground/50 text-xs">La IA hace lo difícil</div>
-                </div>
-                <div className="w-full h-1.5 bg-foreground/5 rounded-full overflow-hidden">
+                {/* FASE A — Foto cruda */}
+                {phase === 0 && (
                   <motion.div
-                    className="h-full bg-brand"
-                    initial={{ width: "0%" }}
-                    animate={{ width: "100%" }}
-                    transition={{ duration: 1.3, ease: "easeInOut" }}
-                  />
-                </div>
-              </motion.div>
-            )}
+                    key={`raw-${loopKey}`}
+                    className="absolute inset-0 flex flex-col"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.35 }}
+                  >
+                    <div className="bg-black/40 px-4 py-3 flex items-center justify-between text-[10px] text-white/70 font-mono">
+                      <span>09:42</span><span>Cámara</span>
+                    </div>
+                    <div className="flex-1 relative bg-gradient-to-br from-amber-200/20 via-amber-100/10 to-yellow-300/20 flex items-center justify-center">
+                      <div className="text-7xl rotate-[8deg] opacity-90 blur-[0.5px]">🍰</div>
+                      <div className="absolute top-6 left-6 w-6 h-6 border-t-2 border-l-2 border-white/40" />
+                      <div className="absolute top-6 right-6 w-6 h-6 border-t-2 border-r-2 border-white/40" />
+                      <div className="absolute bottom-6 left-6 w-6 h-6 border-b-2 border-l-2 border-white/40" />
+                      <div className="absolute bottom-6 right-6 w-6 h-6 border-b-2 border-r-2 border-white/40" />
+                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[9px] text-white/60 font-mono">FOTO CRUDA · CELULAR</div>
+                    </div>
+                    <div className="bg-black/60 py-4 flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-full border-4 border-white/80 bg-white/20" />
+                    </div>
+                  </motion.div>
+                )}
 
-            {/* FASE C — Output (estilo /p/[slug] real) */}
-            {phase === 2 && (
-              <motion.div
-                key="output"
-                className="absolute inset-0 flex flex-col bg-background"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, ease }}
-              >
-                <div className="relative aspect-[4/5] w-full bg-gradient-to-br from-brand/30 via-marketing/15 to-success/10 flex items-center justify-center">
-                  <div className="text-6xl">🍰</div>
-                  <div className="absolute top-2 left-2 inline-flex items-center gap-1 bg-brand/90 text-white text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-wider">
-                    <Sparkles className="w-2.5 h-2.5" /> Verificado IA
-                  </div>
-                  <div className="absolute top-2 right-2 bg-foreground text-background text-[10px] font-black px-2 py-1 rounded-md">$450</div>
-                </div>
-                <div className="flex-1 px-3 py-3 flex flex-col gap-2">
-                  <div className="text-[11px] font-bold text-foreground leading-tight">Tres leches familiar — Pastelería Ana</div>
-                  <TypedLine
-                    text="Recién horneado hoy. Esponjoso, cremoso. Pídelo por WhatsApp."
-                    className="text-[9px] text-foreground/55 italic leading-snug"
-                  />
-                  <div className="mt-auto flex items-center gap-2">
-                    <div className="flex-1 bg-[#25D366] text-white text-[10px] font-black px-3 py-2 rounded-xl text-center flex items-center justify-center gap-1.5">
-                      <MessageCircle className="w-3 h-3" /> Comprar por WhatsApp
+                {/* FASE B — Procesando */}
+                {phase === 1 && (
+                  <motion.div
+                    key={`proc-${loopKey}`}
+                    className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-brand/10 via-background to-marketing/10 gap-5 px-6"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.35 }}
+                  >
+                    <motion.div
+                      className="w-16 h-16 rounded-3xl bg-brand/20 border border-brand/40 flex items-center justify-center"
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                    >
+                      <Sparkles className="w-7 h-7 text-brand" />
+                    </motion.div>
+                    <div className="text-center">
+                      <div className="text-foreground font-bold text-sm mb-1">Creando tu anuncio…</div>
+                      <div className="text-gray-500 dark:text-white/50 text-xs">La IA hace lo difícil</div>
                     </div>
-                    <div className="w-8 h-8 rounded-lg bg-foreground/5 border border-foreground/10 flex items-center justify-center">
-                      <QrCode className="w-4 h-4 text-foreground/70" />
+                    <div className="w-full h-1.5 bg-gray-100 dark:bg-white/5 rounded-full overflow-hidden">
+                      <motion.div
+                        className="h-full bg-brand"
+                        initial={{ width: "0%" }}
+                        animate={{ width: "100%" }}
+                        transition={{ duration: 1.6, ease: "easeInOut" }}
+                      />
                     </div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  </motion.div>
+                )}
+
+                {/* FASE C — Output real */}
+                {phase === 2 && (
+                  <motion.div
+                    key={`out-${loopKey}`}
+                    className="absolute inset-0 flex flex-col bg-background"
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.45, ease }}
+                  >
+                    <div className="relative aspect-[4/5] w-full bg-gradient-to-br from-brand/30 via-marketing/15 to-success/10 flex items-center justify-center">
+                      <div className="text-6xl">🍰</div>
+                      <div className="absolute top-2 left-2 inline-flex items-center gap-1 bg-brand/90 text-black text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-wider">
+                        <Sparkles className="w-2.5 h-2.5" /> Verificado IA
+                      </div>
+                      <div className="absolute top-2 right-2 dark:bg-white text-white dark:text-black text-[10px] font-black px-2 py-1 rounded-md">$450</div>
+                    </div>
+                    <div className="flex-1 px-3 py-3 flex flex-col gap-2">
+                      <div className="text-[11px] font-bold text-foreground leading-tight">Tres leches — Pastelería Ana</div>
+                      <TypedLine
+                        key={loopKey}
+                        text="Recién horneado hoy. Esponjoso, cremoso. Pídelo por WhatsApp."
+                        className="text-[9px] text-gray-500 dark:text-white/55 italic leading-snug"
+                      />
+                      <div className="mt-auto flex items-center gap-2">
+                        <div className="flex-1 bg-[#25D366] text-black text-[10px] font-black px-3 py-2 rounded-xl flex items-center justify-center gap-1.5">
+                          <MessageCircle className="w-3 h-3" /> Comprar por WhatsApp
+                        </div>
+                        <div className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 flex items-center justify-center">
+                          <QrCode className="w-4 h-4 text-gray-600 dark:text-white/70" />
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+              </AnimatePresence>
+            </div>
+
+            {/* Reflejo especular en borde — feedback visual del tilt */}
+            <motion.div
+              className="absolute inset-0 rounded-[2.5rem] pointer-events-none"
+              style={{
+                background: useTransform(
+                  rawX,
+                  [-0.5, 0, 0.5],
+                  [
+                    "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 60%)",
+                    "linear-gradient(135deg, rgba(255,255,255,0.02) 0%, transparent 60%)",
+                    "linear-gradient(315deg, rgba(255,255,255,0.06) 0%, transparent 60%)",
+                  ]
+                ),
+              }}
+            />
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Label fase actual */}
+      {/* Label fase */}
       <div className="mt-5 text-center">
         <AnimatePresence mode="wait">
           <motion.div
@@ -205,12 +280,12 @@ function TransformationDemo() {
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.3 }}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-[11px] font-bold"
+            transition={{ duration: 0.25 }}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full  dark:bg-white/[0.04] border border-gray-200 dark:border-white/10 text-[11px] font-bold"
           >
-            {phase === 0 && <><Camera className="w-3 h-3 text-foreground/60" /><span className="text-foreground/70">1. Subes la foto</span></>}
-            {phase === 1 && <><Sparkles className="w-3 h-3 text-brand" /><span className="text-foreground/70">2. La IA trabaja</span></>}
-            {phase === 2 && <><Globe className="w-3 h-3 text-success" /><span className="text-foreground/70">3. Tu página lista</span></>}
+            {phase === 0 && <><Camera className="w-3 h-3 text-gray-500 dark:text-white/60" /><span className="text-gray-600 dark:text-white/70">1. Subes la foto</span></>}
+            {phase === 1 && <><Sparkles className="w-3 h-3 text-brand" /><span className="text-gray-600 dark:text-white/70">2. La IA trabaja</span></>}
+            {phase === 2 && <><Globe className="w-3 h-3 text-success" /><span className="text-gray-600 dark:text-white/70">3. Tu página lista</span></>}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -294,7 +369,7 @@ function AnimatedSteps() {
           </div>
           <div className={`${s.labelColor} font-bold text-[10px] uppercase tracking-widest mb-2`}>Paso {i + 1} · {s.label}</div>
           <h3 className="text-lg font-bold text-foreground mb-2">{s.title}</h3>
-          <p className="text-foreground/55 leading-relaxed text-sm">{s.desc}</p>
+          <p className="text-gray-500 dark:text-white/55 leading-relaxed text-sm">{s.desc}</p>
         </motion.li>
       ))}
     </motion.ol>
@@ -312,19 +387,19 @@ function BeforeAfter() {
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.7, ease }}
     >
-      <div className="rounded-3xl border border-foreground/10 p-7 bg-foreground/[0.015]">
+      <div className="rounded-3xl border border-gray-200 dark:border-white/10 p-7  dark:bg-white/[0.015]">
         <div className="flex items-center gap-2 mb-4">
-          <Clock className="w-4 h-4 text-foreground/40" />
-          <span className="text-[11px] font-bold text-foreground/45 uppercase tracking-widest">Antes</span>
+          <Clock className="w-4 h-4 text-gray-500 dark:text-white/40" />
+          <span className="text-[11px] font-bold text-gray-500 dark:text-white/45 uppercase tracking-widest">Antes</span>
         </div>
-        <div className="text-foreground/50 text-sm space-y-2 mb-5 leading-relaxed">
+        <div className="text-gray-500 dark:text-white/50 text-sm space-y-2 mb-5 leading-relaxed">
           <div>Editar foto en Canva.</div>
           <div>Escribir descripción.</div>
           <div>Hacer página en Wix.</div>
           <div>Configurar WhatsApp Business.</div>
           <div>Mandar todo por separado.</div>
         </div>
-        <div className="inline-block px-3 py-1.5 rounded-full bg-foreground/[0.04] text-foreground/55 text-xs font-bold">
+        <div className="inline-block px-3 py-1.5 rounded-full  dark:bg-white/[0.04] text-gray-500 dark:text-white/55 text-xs font-bold">
           2-3 horas por producto
         </div>
       </div>
@@ -341,7 +416,7 @@ function BeforeAfter() {
             <div className="flex items-center gap-2"><CheckCircle className="w-3.5 h-3.5 text-success shrink-0" /> Le pones precio.</div>
             <div className="flex items-center gap-2"><CheckCircle className="w-3.5 h-3.5 text-success shrink-0" /> Compartes el link.</div>
           </div>
-          <div className="inline-block px-3 py-1.5 rounded-full bg-brand text-white text-xs font-black">
+          <div className="inline-block px-3 py-1.5 rounded-full bg-brand text-black text-xs font-black">
             30 segundos
           </div>
         </div>
@@ -361,8 +436,8 @@ function Testimonial() {
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.7, ease }}
     >
-      <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.02] p-8 md:p-10 flex flex-col md:flex-row gap-6 items-start">
-        <div className="shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-brand/30 to-marketing/20 flex items-center justify-center text-2xl font-black text-foreground border border-foreground/10">
+      <div className="rounded-3xl border border-gray-200 dark:border-white/10  dark:bg-white/[0.02] p-8 md:p-10 flex flex-col md:flex-row gap-6 items-start">
+        <div className="shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-brand/30 to-marketing/20 flex items-center justify-center text-2xl font-black text-foreground border border-gray-200 dark:border-white/10">
           AL
         </div>
         <div className="flex-1 text-left">
@@ -372,7 +447,7 @@ function Testimonial() {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
               <div className="font-bold text-foreground text-sm">Ana López</div>
-              <div className="text-foreground/55 text-xs">Pastelería La Espiga · Guadalajara</div>
+              <div className="text-gray-500 dark:text-white/55 text-xs">Pastelería La Espiga · Guadalajara</div>
             </div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success/10 border border-success/20 text-success text-xs font-bold">
               <span>3×</span> más mensajes esta semana
@@ -404,11 +479,11 @@ function FAQ() {
       transition={{ duration: 0.7, ease }}
     >
       <h2 className="text-2xl font-black text-foreground mb-6 text-center">Dudas comunes</h2>
-      <div className="rounded-3xl border border-foreground/10 bg-foreground/[0.015] p-2 md:p-3 space-y-2 md:space-y-3 shadow-[0_18px_60px_rgba(0,0,0,0.04)]">
+      <div className="rounded-3xl border border-gray-200 dark:border-white/10  dark:bg-white/[0.015] p-2 md:p-3 space-y-2 md:space-y-3 shadow-[0_18px_60px_rgba(0,0,0,0.04)]">
         {FAQS.map((f, i) => (
           <motion.div
             key={i}
-            className="group rounded-2xl border border-foreground/10 bg-background/70 overflow-hidden backdrop-blur-sm"
+            className="group rounded-2xl border border-gray-200 dark:border-white/10 bg-background/70 overflow-hidden backdrop-blur-sm"
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-40px" }}
@@ -418,7 +493,7 @@ function FAQ() {
             <button
               type="button"
               onClick={() => setOpenIndex(current => (current === i ? null : i))}
-              className="w-full flex items-center justify-between px-5 py-5 md:px-6 md:py-6 text-left hover:bg-foreground/[0.02] transition-colors"
+              className="w-full flex items-center justify-between px-5 py-5 md:px-6 md:py-6 text-left hover: dark:bg-white/[0.02] transition-colors"
               aria-expanded={openIndex === i}
             >
               <span className="font-bold text-foreground text-sm md:text-base pr-3">{f.q}</span>
@@ -427,7 +502,7 @@ function FAQ() {
                 transition={{ duration: 0.28, ease }}
                 className="shrink-0 ml-3"
               >
-                <ChevronDown className="w-4 h-4 text-foreground/40" />
+                <ChevronDown className="w-4 h-4 text-gray-500 dark:text-white/40" />
               </motion.span>
             </button>
             <AnimatePresence initial={false} mode="wait">
@@ -440,7 +515,7 @@ function FAQ() {
                   transition={{ duration: 0.32, ease }}
                   className="overflow-hidden"
                 >
-                  <div className="px-5 pb-5 md:px-6 md:pb-6 text-foreground/60 text-sm md:text-[15px] leading-relaxed">
+                  <div className="px-5 pb-5 md:px-6 md:pb-6 text-gray-500 dark:text-white/60 text-sm md:text-[15px] leading-relaxed">
                     {f.a}
                   </div>
                 </motion.div>
@@ -475,7 +550,7 @@ function StickyMobileCTA({ href, label }: { href: string; label: string }) {
           <div className="mx-3 mb-3 rounded-2xl bg-card/95 backdrop-blur-md border border-white/10 shadow-2xl p-2.5">
             <Link
               href={href}
-              className="flex items-center justify-center gap-2 w-full bg-brand text-white font-black text-sm uppercase tracking-wide py-3.5 rounded-xl"
+              className="flex items-center justify-center gap-2 w-full bg-brand text-black font-black text-sm uppercase tracking-wide py-3.5 rounded-xl"
             >
               {label} <ArrowRight className="w-4 h-4" />
             </Link>
@@ -578,7 +653,7 @@ export default function Landing() {
           {authChecked && (
             <Link
               href={headerHref}
-              className="text-sm font-semibold rounded-xl px-4 py-2 border border-foreground/10 hover:bg-foreground/5 transition flex items-center gap-1.5"
+              className="text-sm font-semibold rounded-xl px-4 py-2 border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5 transition flex items-center gap-1.5"
             >
               {headerLabel}
               {loggedIn && <ArrowRight className="w-3.5 h-3.5" />}
@@ -618,10 +693,10 @@ export default function Landing() {
                   hidden: { opacity: 0, y: 12 },
                   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease } },
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-foreground/5 border border-foreground/10 text-xs font-bold mb-5"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-xs font-bold mb-5"
               >
                 <Sparkles className="w-3.5 h-3.5 text-brand" />
-                <span className="text-foreground/75 tracking-wide">Hecho para tiendas pequeñas de LATAM</span>
+                <span className="text-gray-600 dark:text-white/75 tracking-wide">Hecho para tiendas pequeñas de LATAM</span>
               </motion.div>
             )}
 
@@ -634,9 +709,9 @@ export default function Landing() {
             >
               Foto del producto.
               <br />
-              <span className="text-brand">Página de venta.</span>
+              <span className="text-brand">Marketing con IA.</span>
               <br />
-              <span className="text-foreground/85">30 segundos.</span>
+              <span className="text-gray-800 dark:text-white/85">Listo en 30 segundos.</span>
             </motion.h1>
 
             <motion.p
@@ -644,11 +719,11 @@ export default function Landing() {
                 hidden: { opacity: 0, y: 14 },
                 show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
               }}
-              className="text-base md:text-lg text-foreground/65 max-w-xl mb-3 leading-relaxed mx-auto md:mx-0"
+              className="text-base md:text-lg text-gray-600 dark:text-white/65 max-w-xl mb-3 leading-relaxed mx-auto md:mx-0"
             >
               {loggedIn
                 ? "Sube otra foto. La IA arma el anuncio, la descripción y el link para WhatsApp."
-                : "Para María de la pastelería, Carlos del taller y para ti. Toma la foto, ponle precio — nosotros hacemos el resto."}
+                : "Para tu producto o tu servicio. María de la pastelería, Carlos del taller, Tania que da clases de yoga. Toma la foto, ponle precio — nosotros hacemos el resto."}
             </motion.p>
 
             <motion.p
@@ -656,9 +731,9 @@ export default function Landing() {
                 hidden: { opacity: 0, y: 14 },
                 show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
               }}
-              className="text-sm text-foreground/45 mb-7 mx-auto md:mx-0 max-w-md"
+              className="text-sm text-gray-500 dark:text-white/45 mb-7 mx-auto md:mx-0 max-w-md"
             >
-              Sin computadora. Sin Canva. Sin instalar nada.
+              Sin computadora. Sin Canva. Sin instalar nada. Análisis de zona, diagnóstico y estrategia incluidos.
             </motion.p>
 
             <motion.div
@@ -675,18 +750,16 @@ export default function Landing() {
                 {ctaLabel}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
-              {loggedIn && (
-                <Link
-                  href="/inventory"
-                  className="text-sm font-semibold rounded-xl px-5 py-3.5 border border-foreground/10 hover:bg-foreground/5 transition w-full sm:w-auto text-center"
-                >
-                  Ver mis productos
-                </Link>
-              )}
+              <Link
+                href="/mapa"
+                className="text-sm font-semibold rounded-xl px-5 py-3.5 border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5 transition w-full sm:w-auto text-center flex items-center justify-center gap-2"
+              >
+                🗺️ Explorar negocios cerca
+              </Link>
               {!loggedIn && (
                 <a
                   href="#como-funciona"
-                  className="text-xs font-semibold text-foreground/55 hover:text-foreground/80 transition py-3 flex items-center gap-1"
+                  className="text-xs font-semibold text-gray-500 dark:text-white/55 hover:text-gray-700 dark:text-white/80 transition py-3 flex items-center gap-1"
                 >
                   ↓ Ver cómo funciona
                 </a>
@@ -701,13 +774,13 @@ export default function Landing() {
                 }}
                 className="flex flex-wrap justify-center md:justify-start gap-2 text-[11px]"
               >
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-foreground/65 font-semibold">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full  dark:bg-white/[0.04] border border-gray-200 dark:border-white/10 text-gray-600 dark:text-white/65 font-semibold">
                   <Wallet className="w-3 h-3 text-success" /> Gratis para empezar
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-foreground/65 font-semibold">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full  dark:bg-white/[0.04] border border-gray-200 dark:border-white/10 text-gray-600 dark:text-white/65 font-semibold">
                   <CreditCard className="w-3 h-3" /> Sin tarjeta
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground/[0.04] border border-foreground/10 text-foreground/65 font-semibold">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full  dark:bg-white/[0.04] border border-gray-200 dark:border-white/10 text-gray-600 dark:text-white/65 font-semibold">
                   <Download className="w-3 h-3" /> Sin instalar
                 </div>
               </motion.div>
@@ -718,7 +791,7 @@ export default function Landing() {
                 hidden: { opacity: 0 },
                 show: { opacity: 1, transition: { duration: 0.6, ease, delay: 0.2 } },
               }}
-              className="mt-6 flex items-center justify-center md:justify-start gap-2 text-xs text-foreground/50"
+              className="mt-6 flex items-center justify-center md:justify-start gap-2 text-xs text-gray-500 dark:text-white/50"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
               <span>Tus clientes te escriben directo a tu WhatsApp.</span>
@@ -746,7 +819,7 @@ export default function Landing() {
             <h2 className="display text-3xl md:text-5xl text-center mb-3">
               ¿Cómo <span className="text-brand">funciona</span>?
             </h2>
-            <p className="text-foreground/55 text-center mb-12 max-w-lg mx-auto text-sm md:text-base">
+            <p className="text-gray-500 dark:text-white/55 text-center mb-12 max-w-lg mx-auto text-sm md:text-base">
               Tres pasos. Sin manuales, sin tutoriales.
             </p>
           </motion.div>
@@ -771,7 +844,7 @@ export default function Landing() {
           <h2 className="text-3xl md:text-4xl font-black mb-4 leading-tight">
             Tu próximo cliente <span className="text-brand">está esperando un link</span>.
           </h2>
-          <p className="text-foreground/55 text-sm md:text-base mb-8">
+          <p className="text-gray-500 dark:text-white/55 text-sm md:text-base mb-8">
             Tarda menos en crearlo que en escribir este párrafo.
           </p>
           <Link
@@ -785,7 +858,7 @@ export default function Landing() {
 
       </main>
 
-      <footer className="relative z-10 py-8 border-t border-foreground/10 w-full text-center text-foreground/40 text-xs">
+      <footer className="relative z-10 py-8 border-t border-gray-200 dark:border-white/10 w-full text-center text-gray-500 dark:text-white/40 text-xs">
         AI-Link · Hecho en México · © {new Date().getFullYear()}
       </footer>
 

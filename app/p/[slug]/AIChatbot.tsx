@@ -26,9 +26,10 @@ interface AIChatbotProps {
     productName: string;
     metadata: ProductMetadata;
     brandColor: string;
+    businessContext?: string;
 }
 
-export default function AIChatbot({ productName, metadata, brandColor }: AIChatbotProps) {
+export default function AIChatbot({ productName, metadata, brandColor, businessContext }: AIChatbotProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState("");
@@ -58,6 +59,7 @@ export default function AIChatbot({ productName, metadata, brandColor }: AIChatb
                     message: userMsg,
                     productName,
                     metadata,
+                    businessContext,
                     conversationHistory: messages,
                 }),
             });

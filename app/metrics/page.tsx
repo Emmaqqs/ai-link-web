@@ -3,15 +3,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { 
-  Sparkles, Loader2, TrendingUp, Clock, BrainCircuit, 
-  MapPin, Globe, Share2, MousePointer2, Award, Info
+import {
+    Sparkles, Loader2, TrendingUp, Clock, BrainCircuit,
+    MapPin, Globe, Share2, MousePointer2, Award, Info
 } from "lucide-react";
 import { subWeeks, subMonths, isAfter, format, startOfDay, eachDayOfInterval, startOfISOWeek, endOfISOWeek } from "date-fns";
 import { toast } from "sonner";
-import { 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar
+import {
+    LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+    AreaChart, Area, PieChart, Pie, Cell, BarChart, Bar
 } from "recharts";
 
 import Image from "next/image";
@@ -33,10 +33,10 @@ export default function Metrics() {
     const [loadingInsights, setLoadingInsights] = useState(false);
     const [leadsCount, setLeadsCount] = useState(0);
 
-    const { 
-        history, 
+    const {
+        history,
         fetchHistory,
-        handleFlashSale 
+        handleFlashSale
     } = useInventory(profile?.id);
 
     useEffect(() => {
@@ -61,23 +61,30 @@ export default function Metrics() {
 
     const loadProfile = async (userId: string) => {
         try {
-            const { data } = await supabase
+            const { data, error } = await supabase
                 .from("perfiles_negocio")
                 .select("*")
                 .eq("owner_id", userId)
-                .single();
+                .order("created_at", { ascending: true })
+                .limit(1);
 
-            if (data) {
-                setProfile(data);
+            if (error) throw error;
+
+            if (data?.[0]) {
+                setProfile(data[0]);
                 // Contar leads reales para la métrica de conversión
                 const { count } = await supabase
                     .from("leads")
                     .select("*", { count: "exact", head: true })
-                    .eq("negocio_id", data.id);
+                    .eq("negocio_id", data[0].id);
                 setLeadsCount(count ?? 0);
+            } else {
+                router.push("/dashboard");
+                return;
             }
         } catch (err: any) {
             console.error(err);
+            router.push("/dashboard");
         } finally {
             setLoadingInitial(false);
         }
@@ -106,7 +113,7 @@ export default function Metrics() {
         // 1. Trend Data for Recharts
         const now = new Date();
         let interval: { start: Date; end: Date };
-        
+
         if (timeRange === "day") {
             interval = { start: startOfDay(now), end: now };
         } else if (timeRange === "week") {
@@ -139,8 +146,8 @@ export default function Metrics() {
 
         const COLORS = ['#FF4D00', '#FFC400', '#00FF94', '#FF0033', '#FFFFFF'];
         const sourceData = Object.entries(sources)
-            .map(([name, value], i) => ({ 
-                name: name.toUpperCase(), 
+            .map(([name, value], i) => ({
+                name: name.toUpperCase(),
                 value,
                 color: COLORS[i % COLORS.length]
             }))
@@ -181,6 +188,7 @@ export default function Metrics() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    negocio_id: profile?.id,
                     inventory: filteredHistory,
                     businessName: profile?.nombre_negocio,
                     location: profile?.ubicacion,
@@ -210,23 +218,23 @@ export default function Metrics() {
 
             <main className="flex-1 overflow-y-auto relative p-6 md:p-12 mb-20 md:mb-0">
                 <div className="absolute top-0 right-0 w-1/3 h-1/3 bg-brand/5 blur-[120px] pointer-events-none" />
-                
+
                 <div className="max-w-7xl mx-auto relative z-10">
                     <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-8 mb-16">
                         <div className="space-y-2">
-                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand/10 border border-brand/20 text-[10px] font-black uppercase tracking-widest text-brand mb-2">
                                 <Sparkles className="w-3 h-3" /> Dashboard de Analítica Avanzada
                             </div>
                             <h1 className="text-5xl font-black tracking-tighter italic uppercase text-foreground">Centro de <span className="text-brand">Mando IA</span></h1>
-                            <p className="text-foreground/55 font-medium max-w-lg">Analiza el comportamiento de tus clientes y optimiza tus ventas con inteligencia artificial.</p>
+                            <p className="text-gray-500 dark:text-white/55 font-medium max-w-lg">Analiza el comportamiento de tus clientes y optimiza tus ventas con inteligencia artificial.</p>
                         </div>
-                        
-                        <div className="flex bg-foreground/5 border border-foreground/10 p-1.5 rounded-2xl backdrop-blur-xl">
+
+                        <div className="flex bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 p-1.5 rounded-2xl backdrop-blur-xl">
                             {(["day", "week", "month"] as const).map((r) => (
                                 <button
                                     key={r}
                                     onClick={() => setTimeRange(r)}
-                                    className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${timeRange === r ? "bg-white text-black shadow-2xl scale-105" : "text-foreground/55 hover:text-foreground"}`}
+                                    className={`px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${timeRange === r ? "bg-white text-black shadow-2xl scale-105" : "text-gray-500 dark:text-white/55 hover:text-gray-900 dark:hover:text-white"}`}
                                 >
                                     {r === "day" ? "24H" : r === "week" ? "7D" : "30D"}
                                 </button>
@@ -237,34 +245,34 @@ export default function Metrics() {
                     {/* Quick Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
                         <InfoBox className="border-brand/10 hover:border-brand/30 transition-colors">
-                            <p className="text-[10px] font-black text-foreground/45 uppercase tracking-[0.2em] mb-4">Alcance Total</p>
+                            <p className="text-[10px] font-black text-gray-500 dark:text-white/45 uppercase tracking-[0.2em] mb-4">Alcance Total</p>
                             <div className="flex items-end gap-3">
                                 <span className="text-5xl font-black italic tracking-tighter text-foreground">{dashboardData.totalClicks}</span>
                                 <span className="text-[10px] font-black text-brand mb-2 uppercase tracking-widest">Clicks</span>
                             </div>
                         </InfoBox>
                         <InfoBox className="border-brand/10 hover:border-brand/30 transition-colors">
-                            <p className="text-[10px] font-black text-foreground/45 uppercase tracking-[0.2em] mb-4">Producto Estrella</p>
+                            <p className="text-[10px] font-black text-gray-500 dark:text-white/45 uppercase tracking-[0.2em] mb-4">Producto Estrella</p>
                             <div className="flex items-center gap-4">
                                 <Award className="w-8 h-8 text-brand shrink-0" />
                                 <div className="min-w-0">
                                     <p className="text-sm font-black truncate text-foreground uppercase italic">{dashboardData.top3[0]?.metadata_ia?.nombre_producto || 'Sin datos'}</p>
-                                    <p className="text-[10px] font-bold text-foreground/45 tracking-tight">{dashboardData.top3[0]?.filtered_clicks.length || 0} visitas este periodo</p>
+                                    <p className="text-[10px] font-bold text-gray-500 dark:text-white/45 tracking-tight">{dashboardData.top3[0]?.filtered_clicks.length || 0} visitas este periodo</p>
                                 </div>
                             </div>
                         </InfoBox>
                         <InfoBox className="border-success/10 hover:border-success/30 transition-colors">
-                            <p className="text-[10px] font-black text-foreground/45 uppercase tracking-[0.2em] mb-4">Canal Principal</p>
+                            <p className="text-[10px] font-black text-gray-500 dark:text-white/45 uppercase tracking-[0.2em] mb-4">Canal Principal</p>
                             <div className="flex items-center gap-4">
                                 <Share2 className="w-8 h-8 text-success shrink-0" />
                                 <div>
                                     <p className="text-sm font-black text-foreground uppercase italic">{dashboardData.sourceData[0]?.name || '---'}</p>
-                                    <p className="text-[10px] font-bold text-foreground/45 tracking-tight">Mayor fuente de tráfico</p>
+                                    <p className="text-[10px] font-bold text-gray-500 dark:text-white/45 tracking-tight">Mayor fuente de tráfico</p>
                                 </div>
                             </div>
                         </InfoBox>
                         <InfoBox className="border-marketing/10 hover:border-marketing/30 transition-colors">
-                            <p className="text-[10px] font-black text-foreground/45 uppercase tracking-[0.2em] mb-4">Leads Recibidos</p>
+                            <p className="text-[10px] font-black text-gray-500 dark:text-white/45 uppercase tracking-[0.2em] mb-4">Leads Recibidos</p>
                             <div className="flex items-end gap-3">
                                 <span className="text-5xl font-black italic tracking-tighter text-foreground">{leadsCount}</span>
                                 <span className="text-[10px] font-black text-marketing mb-2 uppercase tracking-widest">Contactos</span>
@@ -280,42 +288,42 @@ export default function Metrics() {
                                 <h3 className="text-lg font-black italic tracking-tighter flex items-center gap-3">
                                     <Clock className="w-5 h-5 text-brand" /> TENDENCIA DE VISITAS
                                 </h3>
-                                <div className="text-[10px] font-black text-foreground/35 uppercase tracking-[0.2em] bg-foreground/5 px-4 py-2 rounded-full border border-foreground/5">Actualizado en tiempo real</div>
+                                <div className="text-[10px] font-black text-gray-400 dark:text-white/35 uppercase tracking-[0.2em] bg-gray-100 dark:bg-white/5 px-4 py-2 rounded-full border border-gray-100 dark:border-white/5">Actualizado en tiempo real</div>
                             </div>
-                            
+
                             <div className="h-[300px] w-full">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <AreaChart data={dashboardData.trendData}>
                                         <defs>
                                             <linearGradient id="colorClicks" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#FF4D00" stopOpacity={0.3}/>
-                                                <stop offset="95%" stopColor="#FF4D00" stopOpacity={0}/>
+                                                <stop offset="5%" stopColor="#FF4D00" stopOpacity={0.3} />
+                                                <stop offset="95%" stopColor="#FF4D00" stopOpacity={0} />
                                             </linearGradient>
                                         </defs>
                                         <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
-                                        <XAxis 
-                                            dataKey="name" 
-                                            axisLine={false} 
-                                            tickLine={false} 
-                                            tick={{ fill: '#ffffff30', fontSize: 10, fontWeight: 'bold' }} 
+                                        <XAxis
+                                            dataKey="name"
+                                            axisLine={false}
+                                            tickLine={false}
+                                            tick={{ fill: '#ffffff30', fontSize: 10, fontWeight: 'bold' }}
                                             dy={10}
                                         />
-                                        <YAxis 
-                                            axisLine={false} 
-                                            tickLine={false} 
-                                            tick={{ fill: '#ffffff30', fontSize: 10, fontWeight: 'bold' }} 
+                                        <YAxis
+                                            axisLine={false}
+                                            tickLine={false}
+                                            tick={{ fill: '#ffffff30', fontSize: 10, fontWeight: 'bold' }}
                                         />
-                                        <Tooltip 
+                                        <Tooltip
                                             contentStyle={{ backgroundColor: '#000', border: '1px solid #ffffff10', borderRadius: '16px', fontSize: '12px', fontWeight: '900' }}
                                             itemStyle={{ color: '#FF4D00' }}
                                         />
-                                        <Area 
-                                            type="monotone" 
-                                            dataKey="clicks" 
-                                            stroke="#FF4D00" 
+                                        <Area
+                                            type="monotone"
+                                            dataKey="clicks"
+                                            stroke="#FF4D00"
                                             strokeWidth={4}
-                                            fillOpacity={1} 
-                                            fill="url(#colorClicks)" 
+                                            fillOpacity={1}
+                                            fill="url(#colorClicks)"
                                             animationDuration={1500}
                                         />
                                     </AreaChart>
@@ -324,11 +332,11 @@ export default function Metrics() {
                         </div>
 
                         {/* Traffic Sources Chart */}
-                        <div className="glass border-foreground/5 p-8 rounded-[2.5rem] flex flex-col">
+                        <div className="glass border-gray-100 dark:border-white/5 p-8 rounded-[2.5rem] flex flex-col">
                             <h3 className="text-lg font-black italic tracking-tighter flex items-center gap-2 mb-8">
                                 <Globe className="w-5 h-5 text-green-500" /> FUENTES DE TRÁFICO
                             </h3>
-                            
+
                             <div className="flex-1 flex flex-col justify-center">
                                 {dashboardData.sourceData.length > 0 ? (
                                     <div className="space-y-6">
@@ -339,14 +347,14 @@ export default function Metrics() {
                                                         <div className="w-2 h-2 rounded-full" style={{ backgroundColor: src.color }} />
                                                         {src.name}
                                                     </span>
-                                                    <span className="text-foreground/55">{Math.round((src.value / dashboardData.totalClicks) * 100)}%</span>
+                                                    <span className="text-gray-500 dark:text-white/55">{Math.round((src.value / dashboardData.totalClicks) * 100)}%</span>
                                                 </div>
-                                                <div className="h-1.5 w-full bg-foreground/5 rounded-full overflow-hidden">
-                                                    <div 
+                                                <div className="h-1.5 w-full bg-gray-100 dark:bg-white/5 rounded-full overflow-hidden">
+                                                    <div
                                                         className="h-full rounded-full transition-all duration-1000"
-                                                        style={{ 
+                                                        style={{
                                                             width: `${(src.value / dashboardData.totalClicks) * 100}%`,
-                                                            backgroundColor: src.color 
+                                                            backgroundColor: src.color
                                                         }}
                                                     />
                                                 </div>
@@ -369,19 +377,19 @@ export default function Metrics() {
                             <Award className="w-6 h-6 text-yellow-500" />
                             <h2 className="text-2xl font-black italic tracking-tighter uppercase">Ranking de Ganadores</h2>
                         </div>
-                        
+
                         {dashboardData.top3.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-end">
                                 {/* 2nd Place */}
                                 {dashboardData.top3[1] && (
                                     <div className="order-2 md:order-1 flex flex-col items-center">
                                         <div className="relative group transition-all duration-500 mb-6">
-                                            <div className="absolute -inset-2 bg-gradient-to-t from-gray-400/20 to-transparent blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                                            <Image src={dashboardData.top3[1].asset_renderizado_url} alt={dashboardData.top3[1].metadata_ia?.nombre_producto || "Producto"} width={160} height={160} className="w-32 h-32 md:w-40 md:h-40 object-cover rounded-[2rem] border-2 border-foreground/10 shadow-2xl relative z-10" />
-                                            <div className="absolute -bottom-3 -right-3 w-10 h-10 bg-gray-400 text-black font-black flex items-center justify-center rounded-xl shadow-xl z-20 text-lg italic">2</div>
+                                            <div className="absolute -inset-2 bg-gradient-to-t from-gray-300 dark:from-white/20 to-transparent blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            <Image src={dashboardData.top3[1].asset_renderizado_url} alt={dashboardData.top3[1].metadata_ia?.nombre_producto || "Producto"} width={160} height={160} className="w-32 h-32 md:w-40 md:h-40 object-cover rounded-[2rem] border-2 border-gray-200 dark:border-white/10 shadow-2xl relative z-10" />
+                                            <div className="absolute -bottom-3 -right-3 w-10 h-10 bg-gray-300 dark:bg-white/30 text-background font-black flex items-center justify-center rounded-xl shadow-xl z-20 text-lg italic">2</div>
                                         </div>
                                         <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[1].metadata_ia?.nombre_producto}</p>
-                                        <p className="text-xs font-bold text-foreground/45 uppercase tracking-widest">{dashboardData.top3[1].filtered_clicks.length} visitas</p>
+                                        <p className="text-xs font-bold text-gray-500 dark:text-white/45 uppercase tracking-widest">{dashboardData.top3[1].filtered_clicks.length} visitas</p>
                                     </div>
                                 )}
 
@@ -405,18 +413,18 @@ export default function Metrics() {
                                 {dashboardData.top3[2] && (
                                     <div className="order-3 flex flex-col items-center">
                                         <div className="relative group transition-all duration-500 mb-6">
-                                            <Image src={dashboardData.top3[2].asset_renderizado_url} alt={dashboardData.top3[2].metadata_ia?.nombre_producto || "Producto"} width={128} height={128} className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-[1.5rem] border-2 border-foreground/10 shadow-xl relative z-10" />
+                                            <Image src={dashboardData.top3[2].asset_renderizado_url} alt={dashboardData.top3[2].metadata_ia?.nombre_producto || "Producto"} width={128} height={128} className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-[1.5rem] border-2 border-gray-200 dark:border-white/10 shadow-xl relative z-10" />
                                             <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-amber-700 text-foreground font-black flex items-center justify-center rounded-lg shadow-xl z-20 text-sm italic">3</div>
                                         </div>
                                         <p className="text-sm font-black text-center uppercase tracking-tighter truncate w-full px-4 mb-1 italic">{dashboardData.top3[2].metadata_ia?.nombre_producto}</p>
-                                        <p className="text-xs font-bold text-foreground/45 uppercase tracking-widest">{dashboardData.top3[2].filtered_clicks.length} visitas</p>
+                                        <p className="text-xs font-bold text-gray-500 dark:text-white/45 uppercase tracking-widest">{dashboardData.top3[2].filtered_clicks.length} visitas</p>
                                     </div>
                                 )}
                             </div>
                         ) : (
-                            <div className="py-20 glass border-foreground/5 border-dashed border-2 rounded-[3rem] text-center">
-                                <MousePointer2 className="w-12 h-12 text-foreground/25 mx-auto mb-4" />
-                                <p className="text-foreground/35 font-black uppercase tracking-widest text-[10px]">Sin actividad ganadora detectada aún</p>
+                            <div className="py-20 glass border-gray-100 dark:border-white/5 border-dashed border-2 rounded-[3rem] text-center">
+                                <MousePointer2 className="w-12 h-12 text-gray-400 dark:text-white/25 mx-auto mb-4" />
+                                <p className="text-gray-400 dark:text-white/35 font-black uppercase tracking-widest text-[10px]">Sin actividad ganadora detectada aún</p>
                             </div>
                         )}
                     </div>
@@ -426,7 +434,7 @@ export default function Metrics() {
                         <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-1000">
                             <BrainCircuit className="w-64 h-64 text-brand" />
                         </div>
-                        
+
                         <div className="relative z-10">
                             <div className="flex flex-col lg:flex-row items-center gap-12">
                                 <div className="flex-1 text-center lg:text-left">
@@ -434,7 +442,7 @@ export default function Metrics() {
                                         <Sparkles className="w-3 h-3" /> AI STRATEGIST CO-PILOT
                                     </div>
                                     <h2 className="text-4xl md:text-5xl font-black text-foreground mb-6 italic tracking-tighter">TRANSFORMA DATOS EN VENTAS</h2>
-                                    <p className="text-xl text-foreground/55 max-w-2xl leading-relaxed font-semibold">
+                                    <p className="text-xl text-gray-500 dark:text-white/55 max-w-2xl leading-relaxed font-semibold">
                                         Nuestra IA analiza los picos de tráfico para darte el momento exacto donde un descuento o un video ad duplicaría tu conversión.
                                     </p>
                                 </div>
@@ -442,12 +450,12 @@ export default function Metrics() {
                                 <button
                                     onClick={handleGetInsights}
                                     disabled={loadingInsights || history.length === 0}
-                                    className="bg-white text-black hover:bg-brand hover:text-foreground hover:scale-105 active:scale-95 transition-all font-black px-12 py-6 rounded-[2rem] text-lg flex items-center gap-4 shadow-[0_20px_50px_rgba(255,255,255,0.1)] shadow-brand/10 disabled:opacity-30 disabled:grayscale group"
+                                    className="bg-white text-black hover:bg-brand hover:text-gray-900 dark:hover:text-white hover:scale-105 active:scale-95 transition-all font-black px-12 py-6 rounded-[2rem] text-lg flex items-center gap-4 shadow-[0_20px_50px_rgba(255,255,255,0.1)] shadow-brand/10 disabled:opacity-30 disabled:grayscale group"
                                 >
                                     {loadingInsights ? <Loader2 className="w-6 h-6 animate-spin" /> : (
                                         <>
                                             REVELAR ESTRATEGIA
-                                            <Sparkles className="w-6 h-6 text-brand group-hover:text-foreground transition-colors" />
+                                            <Sparkles className="w-6 h-6 text-brand group-hover:text-gray-900 dark:hover:text-white transition-colors" />
                                         </>
                                     )}
                                 </button>
@@ -462,9 +470,9 @@ export default function Metrics() {
                                                     <Info className="w-6 h-6 text-brand" />
                                                 </div>
                                                 <h4 className="text-xl font-black mb-3 italic tracking-tight">{rec.title}</h4>
-                                                <p className="text-foreground/55 text-sm font-bold leading-relaxed mb-8">{rec.desc}</p>
+                                                <p className="text-gray-500 dark:text-white/55 text-sm font-bold leading-relaxed mb-8">{rec.desc}</p>
                                             </div>
-                                            <button 
+                                            <button
                                                 onClick={() => handleApplyAction(rec)}
                                                 className="marketing-button-secondary w-full py-4 text-xs font-black"
                                             >
@@ -476,19 +484,19 @@ export default function Metrics() {
                             )}
 
                             {smartInsights && (
-                                <div className="mt-12 bg-black/80 border border-brand/20 rounded-[3rem] p-8 md:p-12 backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-12 duration-700 shadow-2xl shadow-brand/10">
-                                    <div className="prose prose-invert max-w-none text-foreground/85">
+                                <div className="mt-12 bg-white dark:bg-[#080808] border border-brand/20 rounded-[3rem] p-8 md:p-12 backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-12 duration-700 shadow-2xl shadow-brand/10">
+                                    <div className="prose prose-invert max-w-none text-gray-800 dark:text-white/85">
                                         <div dangerouslySetInnerHTML={{
                                             __html: smartInsights
                                                 .replace(/\*\*(.*?)\*\*/g, '<strong class="text-foreground font-black">$1</strong>')
                                                 .replace(/\n\n/g, '<br/><br/>')
                                                 .replace(/## (.*?)\n/g, '<h3 class="text-2xl font-black text-brand mt-8 mb-4 uppercase tracking-tighter italic border-b border-brand/20 pb-2">$1</h3>')
-                                                .replace(/- (.*?)\n/g, '<li class="ml-4 mb-2 list-none flex gap-3 text-foreground/65 font-bold"><div class="w-2 h-2 rounded-full bg-brand shrink-0 mt-1.5 shadow-[0_0_10px_rgba(255,77,0,0.5)]" />$1</li>')
+                                                .replace(/- (.*?)\n/g, '<li class="ml-4 mb-2 list-none flex gap-3 text-gray-600 dark:text-white/65 font-bold"><div class="w-2 h-2 rounded-full bg-brand shrink-0 mt-1.5 shadow-[0_0_10px_rgba(255,77,0,0.5)]" />$1</li>')
                                         }} />
                                     </div>
-                                    <button 
-                                        onClick={() => setSmartInsights(null)} 
-                                        className="mt-12 text-[10px] font-black text-foreground/35 hover:text-brand uppercase tracking-[0.3em] transition-all"
+                                    <button
+                                        onClick={() => setSmartInsights(null)}
+                                        className="mt-12 text-[10px] font-black text-gray-400 dark:text-white/35 hover:text-brand uppercase tracking-[0.3em] transition-all"
                                     >
                                         CERRAR ANÁLISIS
                                     </button>

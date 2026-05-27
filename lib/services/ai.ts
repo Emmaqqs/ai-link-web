@@ -11,6 +11,7 @@ export const aiService = {
     price: string;
     productName: string;
     productDescription: string;
+    tipo?: 'producto' | 'servicio';
     businessContext: any;
   }): Promise<AnalysisResult> {
     const res = await fetch("/api/analyze", {

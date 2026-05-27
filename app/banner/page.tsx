@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { Loader2, Download, CheckCircle2, Copy, ArrowLeft, Palette, Sparkles, Zap, Award, Save } from "lucide-react";
 import { toJpeg, toBlob } from "html-to-image";
 import Link from "next/link";
+import { Watermark } from "@/components/Watermark";
 
 function BannerInner() {
     const searchParams = useSearchParams();
@@ -13,6 +14,7 @@ function BannerInner() {
     const [style, setStyle] = useState(searchParams.get('style') || 'modern');
 
     const [product, setProduct] = useState<any>(null);
+    const [businessProfile, setBusinessProfile] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -39,7 +41,15 @@ function BannerInner() {
             .select("*")
             .eq("id", productId)
             .single();
-        if (data) setProduct(data);
+        if (data) {
+            setProduct(data);
+            const { data: prof } = await supabase
+                .from("perfiles_negocio")
+                .select("nombre_negocio, logo_url")
+                .eq("id", data.negocio_id)
+                .single();
+            if (prof) setBusinessProfile(prof);
+        }
         setLoading(false);
     };
 
@@ -129,7 +139,7 @@ function BannerInner() {
     };
 
     if (loading) return <div className="h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
-    if (!product) return <div className="p-10 text-white bg-black h-screen">Producto no encontrado.</div>;
+    if (!product) return <div className="p-10 text-foreground bg-background h-screen">Producto no encontrado.</div>;
 
     const currentPrice = product.metadata_ia?.flash_sale_active ? product.metadata_ia.flash_sale_price : product.precio_original;
 
@@ -149,11 +159,11 @@ function BannerInner() {
                         </Link>
                         <div>
                             <h1 className="text-6xl font-black tracking-tighter italic uppercase leading-none">Creative <span className="text-brand">Studio</span></h1>
-                            <p className="text-white/30 text-xs font-bold uppercase tracking-widest mt-2 px-1">Diseño de activos de conversión para Social Ads.</p>
+                            <p className="text-gray-400 dark:text-white/30 text-xs font-bold uppercase tracking-widest mt-2 px-1">Diseño de activos de conversión para Social Ads.</p>
                         </div>
                     </div>
 
-                    <div className="bg-white/5 backdrop-blur-3xl p-2 rounded-[2.5rem] flex gap-1 border border-white/10 shadow-2xl">
+                    <div className="bg-gray-100 dark:bg-white/5 backdrop-blur-3xl p-2 rounded-[2.5rem] flex gap-1 border border-gray-200 dark:border-white/10 shadow-2xl">
                         {[
                             { id: 'modern', label: 'LUXE', color: 'bg-brand text-white shadow-xl shadow-brand/20' },
                             { id: 'minimal', label: 'ESSENTIAL', color: 'bg-white text-black' },
@@ -162,7 +172,7 @@ function BannerInner() {
                             <button
                                 key={s.id}
                                 onClick={() => setStyle(s.id)}
-                                className={`px-8 py-4 rounded-[2rem] text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-500 ${style === s.id ? `${s.color} shadow-[0_10px_30px_rgba(0,0,0,0.3)] scale-105` : 'text-white/30 hover:text-white hover:bg-white/5'}`}
+                                className={`px-8 py-4 rounded-[2rem] text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-500 ${style === s.id ? `${s.color} shadow-[0_10px_30px_rgba(0,0,0,0.3)] scale-105` : 'text-gray-400 dark:text-white/30 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:bg-white/5'}`}
                             >
                                 {s.label}
                             </button>
@@ -173,14 +183,13 @@ function BannerInner() {
                 <div className="flex-1 grid lg:grid-cols-2 gap-16 items-start">
                     {/* Preview Section */}
                     <div className="flex flex-col items-center">
-                        <div className="relative p-8 rounded-[4rem] bg-gradient-to-br from-white/10 to-white/5 border border-white/10 shadow-[0_100px_100px_rgba(0,0,0,0.5)] group/canvas">
+                        <div className="relative p-8 rounded-[4rem] bg-gradient-to-br from-gray-200 dark:from-white/10 to-gray-100 dark:to-white/5 border border-gray-200 dark:border-white/10 shadow-[0_100px_100px_rgba(0,0,0,0.5)] group/canvas">
                             {/* Decorative Grid Background */}
                             <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-                            
-                            <div className={`w-full max-w-[420px] aspect-[4/5] rounded-[2.5rem] overflow-hidden relative shadow-2xl transition-all duration-700 bg-black ${
-                                style === 'modern' ? 'shadow-brand/30 border-brand/20' :
-                                style === 'minimal' ? 'shadow-white/10' : 'shadow-red-500/30 border-red-500/20'
-                            }`}>
+
+                            <div className={`w-full max-w-[420px] aspect-[4/5] rounded-[2.5rem] overflow-hidden relative shadow-2xl transition-all duration-700 bg-black ${style === 'modern' ? 'shadow-brand/30 border-brand/20' :
+                                    style === 'minimal' ? 'shadow-white/10' : 'shadow-red-500/30 border-red-500/20'
+                                }`}>
                                 <div ref={canvasRef} className="w-full h-full relative flex flex-col bg-black overflow-hidden font-sans select-none">
                                     {/* STYLE: LUXE (Advanced Dark) */}
                                     {style === 'modern' && (
@@ -236,7 +245,7 @@ function BannerInner() {
                                                     {editedName || "Minimal Object"}
                                                 </h2>
                                             </div>
-                                            
+
                                             <div className="flex-1 w-full relative group">
                                                 <div className="absolute inset-0 bg-slate-100/50 rounded-[3rem] scale-95 opacity-0 group-hover:opacity-100 transition-all duration-700"></div>
                                                 <img
@@ -295,7 +304,7 @@ function BannerInner() {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                    
+
                                                     <div className="bg-yellow-400 text-black font-black py-6 rounded-[1rem] text-center border-4 border-black text-xl tracking-widest shadow-[8px_8px_0_rgba(0,0,0,1)] hover:translate-x-1 hover:-translate-y-1 transition-all active:scale-95 cursor-pointer">
                                                         COMPRAR AHORA
                                                     </div>
@@ -303,45 +312,51 @@ function BannerInner() {
                                             </div>
                                         </>
                                     )}
+                                    {businessProfile && (
+                                        <Watermark
+                                            businessName={businessProfile.nombre_negocio}
+                                            logoUrl={businessProfile.logo_url}
+                                        />
+                                    )}
                                 </div>
                             </div>
                         </div>
-                        <p className="mt-8 text-white/20 text-[10px] font-black uppercase tracking-[0.5em]">PREVIEW AD (4:5)</p>
+                        <p className="mt-8 text-gray-400 dark:text-white/20 text-[10px] font-black uppercase tracking-[0.5em]">PREVIEW AD (4:5)</p>
                     </div>
 
                     {/* Sidebar Controls */}
                     <div className="space-y-8 lg:mt-8">
-                        <section className="bg-white/[0.03] border border-white/10 rounded-[3rem] p-10 space-y-8 backdrop-blur-3xl shadow-2xl relative overflow-hidden">
+                        <section className="bg-white dark:bg-[#080808] border border-gray-200 dark:border-white/10 rounded-[3rem] p-10 space-y-8 backdrop-blur-3xl shadow-2xl relative overflow-hidden">
                             <div className="absolute top-0 right-0 p-8 opacity-10">
                                 <Palette className="w-16 h-16" />
                             </div>
-                            
+
                             <div className="relative space-y-8">
                                 <div className="flex items-center gap-3">
                                     <div className="w-1.5 h-6 bg-brand rounded-full"></div>
                                     <h3 className="text-xl font-black tracking-tighter uppercase italic">Configuración</h3>
                                 </div>
-                                
+
                                 <div className="space-y-6">
                                     <div className="space-y-3">
-                                        <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] px-1">Título del Anuncio</label>
+                                        <label className="text-[10px] font-black text-gray-400 dark:text-white/30 uppercase tracking-[0.3em] px-1">Título del Anuncio</label>
                                         <input
                                             type="text"
                                             value={editedName}
                                             onChange={(e) => setEditedName(e.target.value)}
-                                            className="w-full bg-white/5 p-6 rounded-[1.5rem] border border-white/10 text-xl font-black text-white focus:outline-none focus:border-brand/50 transition-all placeholder:text-white/10"
+                                            className="w-full bg-gray-100 dark:bg-white/5 p-6 rounded-[1.5rem] border border-gray-200 dark:border-white/10 text-xl font-black text-foreground focus:outline-none focus:border-brand/50 transition-all placeholder:text-gray-300 dark:text-white/10"
                                             placeholder="Introduce el nombre"
                                         />
                                     </div>
                                     <div className="space-y-3">
-                                        <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] px-1">Precio Principal</label>
+                                        <label className="text-[10px] font-black text-gray-400 dark:text-white/30 uppercase tracking-[0.3em] px-1">Precio Principal</label>
                                         <div className="relative group">
-                                            <span className="absolute left-6 top-1/2 -translate-y-1/2 text-2xl font-black text-white/20 group-focus-within:text-green-400 transition-colors">$</span>
+                                            <span className="absolute left-6 top-1/2 -translate-y-1/2 text-2xl font-black text-gray-400 dark:text-white/20 group-focus-within:text-green-400 transition-colors">$</span>
                                             <input
                                                 type="text"
                                                 value={editedPrice}
                                                 onChange={(e) => setEditedPrice(e.target.value)}
-                                                className="w-full bg-white/5 pl-12 pr-6 py-6 rounded-[1.5rem] border border-white/10 text-4xl font-black text-green-400 focus:outline-none focus:border-green-500/50 transition-all tracking-tighter"
+                                                className="w-full bg-gray-100 dark:bg-white/5 pl-12 pr-6 py-6 rounded-[1.5rem] border border-gray-200 dark:border-white/10 text-4xl font-black text-green-400 focus:outline-none focus:border-green-500/50 transition-all tracking-tighter"
                                             />
                                         </div>
                                     </div>
@@ -361,9 +376,8 @@ function BannerInner() {
                             <button
                                 onClick={handleCopyImage}
                                 disabled={downloading || saving}
-                                className={`font-black py-7 rounded-[2rem] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all text-[10px] uppercase tracking-[0.2em] border-2 ${
-                                    copySuccess ? 'bg-green-600 border-green-500 text-white shadow-[0_0_30px_rgba(22,163,74,0.4)]' : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
-                                }`}
+                                className={`font-black py-7 rounded-[2rem] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all text-[10px] uppercase tracking-[0.2em] border-2 ${copySuccess ? 'bg-green-600 border-green-500 text-white shadow-[0_0_30px_rgba(22,163,74,0.4)]' : 'bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/10 text-foreground hover:bg-gray-100 dark:bg-white/10'
+                                    }`}
                             >
                                 {copySuccess ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5 stroke-[2]" />}
                                 {copySuccess ? '¡COPIADO!' : 'COPIAR ASSET'}

@@ -1,43 +1,49 @@
 import { NextResponse } from 'next/server';
+import { llmComplete, safeJsonParse } from '@/lib/services/llm';
+import { brainFromPayload, brainToPrompt } from '@/lib/services/brain';
+
+const MOCK = {
+    opciones: [
+        { label: "DIRECTO (Hard Sell)", text: "🔥 ¡ESTO Es Increíble!\n\nEste producto es exactamente lo que necesitabas. Con un precio de $[price], es una oportunidad que no puedes dejar pasar.\n\n🛍️ ¡Cómpralo ahora! [Link]" },
+        { label: "STORYTELLING", text: "✨ ¿Sabes qué pasó cuando descubrí este producto?\n\nCambió mi vida. No exagero. Solo por [price].\n\n→ Haz clic aquí [Link]" },
+        { label: "BENEFICIOS", text: "💪 3 razones por las que NECESITAS esto:\n\n✅ Te va a ahorrar tiempo\n✅ Mejora tu calidad de vida\n✅ El mejor precio del mercado: solo [price]\n\n[Link] 🎁" }
+    ],
+    mock: true as const,
+};
 
 export async function POST(req: Request) {
     try {
-        if (!process.env.GEMINI_API_KEY) {
-            console.warn("⚠️ GEMINI_API_KEY not configured - returning mock post");
-            return NextResponse.json({ 
-                opciones: [
-                    { "label": "DIRECTO (Hard Sell)", "text": "🔥 ¡ESTO Es Increíble!\n\nEste producto es exactamente lo que necesitabas. Con un precio de $[price], es una oportunidad que no puedes dejar pasar.\n\nNo es solo un producto, es la solución a tu problema.\n\n🛍️ ¡Cómpralo ahora! [Link]" },
-                    { "label": "STORYTELLING", "text": "✨ ¿Sabes qué pasó cuando descubrí este producto?\n\nCambie mi vida. No exagero. Desde el primer momento supe que esto era lo que faltaba.\n\nAhora lo quiero compartir contigo. Solo por [price].\n\n→ Haz clic aquí [Link]" },
-                    { "label": "BENEFICIOS", "text": "💪 3 razones por las que NECESITAS esto:\n\n✅ Te va a ahorrar tiempo\n✅ Mejora tu calidad de vida\n✅ El mejor precio del mercado: solo [price]\n\nNo esperes más. Tu futuro agradecido te está esperando.\n\n[Link] 🎁" }
-                ],
-                mock: true
-            });
-        }
-
-        const { imageUrl, price, productName, businessName, location, aiContext, slug, origin } = await req.json();
+        const body = await req.json();
+        const { imageUrl, price, productName, slug, origin, plannerContext, targetNetwork } = body;
+        const brain = brainFromPayload(body);
 
         if (!imageUrl) {
             return NextResponse.json({ error: 'Image URL is required' }, { status: 400 });
         }
 
-        // 1. Fetch the image and convert it to base64
         const imageResp = await fetch(imageUrl);
         if (!imageResp.ok) throw new Error('Failed to fetch image from Storage');
-
         const imageBuffer = await imageResp.arrayBuffer();
         const base64Image = Buffer.from(imageBuffer).toString('base64');
         const mimeType = imageResp.headers.get('content-type') || 'image/jpeg';
 
-        // 2. Query Gemini API
-        const nameContext = productName ? `El producto u oferta es: "${productName}". ` : '';
-        const businessContext = businessName ? `Mi negocio se llama "${businessName}"${location ? ` y está ubicado en ${location}` : ''}. ` : '';
-        
-        const [bizContext, targetPersona] = (aiContext || "").split(' | ');
-        const extraContext = bizContext ? `Contexto del negocio: ${bizContext}. ` : '';
-        const personaContext = targetPersona ? `TU PÚBLICO OBJETIVO ES: ${targetPersona}. Adapta el lenguaje a ellos. ` : '';
+        const nameContext = productName ? `El artículo es: "${productName}". ` : '';
         const linkStr = (slug && origin) ? `${origin}/p/${slug}` : '[Link de la tienda]';
+        const brainBlock = brainToPrompt(brain);
+        const plannerBlock = plannerContext
+            ? `Plan del día: ${plannerContext.dia || ''} / ${plannerContext.titulo || ''}
+Formato: ${plannerContext.formato || ''}
+Objetivo: ${plannerContext.objetivo || ''}
+Material a preparar: ${plannerContext.preparar || ''}
+Red social objetivo: ${targetNetwork || 'instagram'}`
+            : `Red social objetivo: ${targetNetwork || 'instagram'}`;
 
-        const prompt = `${businessContext}${nameContext}${extraContext}${personaContext}Eres un experto Copywriter en Redes Sociales.
+        const prompt = `${brainBlock}
+${nameContext}
+
+${plannerBlock}
+
+Eres un experto Copywriter en Redes Sociales.
 Basado en la imagen adjunta y en los detalles proporcionados (precio: ${price}), escribe 3 opciones de Post de venta diferentes.
 
 ESTRUCTURA DE RESPUESTA REQUERIDA (JSON STRING):
@@ -54,38 +60,25 @@ REGLAS PARA CADA POST:
 2. Mencionar el precio (${price}).
 3. Incluir el link: ${linkStr}
 4. Máximo 4 párrafos.
+5. Adapta el tono al público objetivo y al tono de marca declarados.
 
 IMPORTANTE: Devuelve ÚNICAMENTE el código JSON, sin decoradores como \`\`\`json.`;
 
-        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [
-                        { text: prompt },
-                        { inlineData: { data: base64Image, mimeType } }
-                    ]
-                }]
-            })
+        const result = await llmComplete({
+            provider: 'gemini',
+            prompt,
+            image: { base64: base64Image, mime: mimeType },
+            json: true,
         });
 
-        const aiData = await aiResponse.json();
-        if (!aiResponse.ok) throw new Error(aiData.error?.message || "Error Gemini");
-
-        let rawText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        let result = { opciones: [] };
-        try {
-            const cleanJson = rawText.replace(/```json|```/g, '').trim();
-            result = JSON.parse(cleanJson);
-        } catch (e) {
-            result = { opciones: [{ label: "Post Generado", text: rawText }] } as any;
+        if (!result) {
+            return NextResponse.json(MOCK);
         }
 
-        return NextResponse.json({
-            success: true,
-            opciones: (result as any).opciones || result,
-        });
+        const parsed = safeJsonParse<{ opciones: any[] }>(result.text);
+        const opciones = parsed?.opciones || [{ label: "Post Generado", text: result.text }];
+
+        return NextResponse.json({ success: true, opciones, provider: result.provider });
     } catch (error: any) {
         console.error('API Error:', error);
         return NextResponse.json({ error: error.message }, { status: 500 });

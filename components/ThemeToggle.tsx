@@ -66,7 +66,7 @@ export function ThemeToggle({
         aria-label={label}
         title={label}
         suppressHydrationWarning
-        className={`inline-flex items-center gap-2 rounded-xl border border-foreground/15 px-3 py-2 text-sm text-foreground/80 hover:bg-foreground/5 transition ${className}`}
+        className={`inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/15 px-3 py-2 text-sm text-gray-700 dark:text-white/80 hover:bg-gray-100 dark:hover:bg-white/5 transition ${className}`}
       >
         {mounted && isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         <span>{mounted ? (isDark ? "Modo claro" : "Modo oscuro") : "Tema"}</span>
@@ -81,7 +81,7 @@ export function ThemeToggle({
       aria-label={label}
       title={label}
       suppressHydrationWarning
-      className={`touch-target inline-flex items-center justify-center rounded-xl border border-foreground/15 text-foreground/70 hover:bg-foreground/5 transition ${className}`}
+      className={`touch-target inline-flex items-center justify-center rounded-xl border border-gray-200 dark:border-white/15 text-gray-600 dark:text-white/70 hover:bg-gray-100 dark:hover:bg-white/5 transition ${className}`}
     >
       {mounted && isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
     </button>

@@ -39,13 +39,13 @@ export class ErrorBoundary extends Component<Props, State> {
                         </div>
                         <div className="space-y-2">
                             <h2 className="text-2xl font-bold">Algo no salió como esperábamos</h2>
-                            <p className="text-foreground/60 text-sm leading-relaxed">
+                            <p className="text-gray-500 dark:text-white/60 text-sm leading-relaxed">
                                 Hubo un error inesperado. La mayoría de las veces se arregla recargando la página.
                             </p>
                             {this.state.message && (
                                 <details className="mt-4 text-left">
-                                    <summary className="text-xs text-foreground/45 cursor-pointer hover:text-foreground/70">Detalles técnicos</summary>
-                                    <p className="text-xs text-red-400/80 font-mono bg-foreground/5 px-4 py-2 rounded-xl mt-2 break-all">
+                                    <summary className="text-xs text-gray-500 dark:text-white/45 cursor-pointer hover:text-gray-600 dark:text-white/70">Detalles técnicos</summary>
+                                    <p className="text-xs text-red-400/80 font-mono bg-gray-100 dark:bg-white/5 px-4 py-2 rounded-xl mt-2 break-all">
                                         {this.state.message}
                                     </p>
                                 </details>

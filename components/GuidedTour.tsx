@@ -52,6 +52,11 @@ export const SIDEBAR_TOUR_STEPS: TourStep[] = [
     content: "¿Tienes muchos productos? Súbelos todos de una sola vez con nuestra herramienta de carga masiva.",
   },
   {
+    targetId: "tour-marketing",
+    title: "📣 Marketing IA",
+    content: "Analiza tu zona, diagnostica ventas, genera insights y convierte tu calendario en acciones de contenido para redes.",
+  },
+  {
     targetId: "tour-planner",
     title: "🗓️ Planificador",
     content: "Planifica tus publicaciones semanales. Mantén tu negocio activo sin tener que improvisar cada día.",
@@ -70,6 +75,11 @@ export const SIDEBAR_TOUR_STEPS: TourStep[] = [
     targetId: "tour-leads",
     title: "👥 Clientes",
     content: "Todos los contactos que han llegado a través de tus productos. ¡Tu lista de clientes interesados!",
+  },
+  {
+    targetId: "tour-opiniones",
+    title: "⭐ Opiniones",
+    content: "Revisa reseñas, responde a clientes y usa la prueba social para mejorar la confianza de tus productos.",
   },
   {
     targetId: "tour-settings",
@@ -291,7 +301,7 @@ export const GuidedTour = forwardRef<GuidedTourRef, Props>(
                   )}
                   <button
                     onClick={next}
-                    className="px-4 py-1.5 rounded-xl bg-brand text-white text-sm font-bold flex items-center gap-1 hover:brightness-110 active:scale-95 transition-all"
+                    className="px-4 py-1.5 rounded-xl bg-brand text-black text-sm font-bold flex items-center gap-1 hover:brightness-110 active:scale-95 transition-all"
                   >
                     {currentStep === steps.length - 1 ? "¡Listo!" : "Siguiente"}
                     <ChevronRight className="w-3.5 h-3.5" />

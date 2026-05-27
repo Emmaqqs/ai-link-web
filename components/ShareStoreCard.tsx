@@ -88,10 +88,10 @@ export function ShareStoreCard({ profile }: ShareStoreCardProps) {
           </div>
           <div className="text-left">
             <p className="font-black text-sm uppercase tracking-widest text-foreground">Compartir mi tienda</p>
-            <p className="text-xs text-foreground/50 font-medium mt-0.5">QR imprimible · link directo · descarga PNG</p>
+            <p className="text-xs text-gray-500 dark:text-white/50 font-medium mt-0.5">QR imprimible · link directo · descarga PNG</p>
           </div>
         </div>
-        <ExternalLink className="w-4 h-4 text-foreground/30 group-hover:text-brand transition-colors shrink-0" />
+        <ExternalLink className="w-4 h-4 text-gray-400 dark:text-white/30 group-hover:text-brand transition-colors shrink-0" />
       </button>
 
       {/* Modal — rendered in portal to escape backdrop-filter stacking context */}
@@ -102,22 +102,22 @@ export function ShareStoreCard({ profile }: ShareStoreCardProps) {
         >
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className="relative bg-card border border-foreground/10 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="relative bg-card border border-gray-200 dark:border-white/10 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
             {/* Close */}
             <button
               onClick={() => setIsOpen(false)}
               aria-label="Cerrar"
-              className="absolute top-4 right-4 w-8 h-8 z-10 rounded-full bg-foreground/10 flex items-center justify-center text-foreground/60 hover:bg-foreground/20 hover:text-foreground transition-colors text-sm font-bold"
+              className="absolute top-4 right-4 w-8 h-8 z-10 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-500 dark:text-white/60 hover:bg-gray-200 dark:hover:bg-white/20 hover:text-gray-900 dark:hover:text-white transition-colors text-sm font-bold"
             >
               ✕
             </button>
 
             {/* Header */}
-            <div className="px-6 pt-6 pb-4 border-b border-foreground/10">
+            <div className="px-6 pt-6 pb-4 border-b border-gray-200 dark:border-white/10">
               <h2 className="text-xl font-black italic uppercase tracking-tighter text-foreground">Compartir mi tienda</h2>
-              <p className="text-sm text-foreground/50 font-medium mt-1">Imprime o comparte tu código QR</p>
+              <p className="text-sm text-gray-500 dark:text-white/50 font-medium mt-1">Imprime o comparte tu código QR</p>
             </div>
 
             <div className="p-6 space-y-4">
@@ -197,14 +197,14 @@ export function ShareStoreCard({ profile }: ShareStoreCardProps) {
               </div>
 
               {/* Copyable URL */}
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-foreground/5 border border-foreground/10">
-                <p className="flex-1 text-xs text-foreground/70 font-mono truncate">{storeUrl}</p>
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10">
+                <p className="flex-1 text-xs text-gray-600 dark:text-white/70 font-mono truncate">{storeUrl}</p>
                 <button
                   onClick={handleCopy}
                   aria-label="Copiar link"
-                  className="shrink-0 p-1.5 hover:bg-foreground/10 rounded-lg transition-colors"
+                  className="shrink-0 p-1.5 hover:bg-gray-200 dark:hover:bg-white/10 rounded-lg transition-colors"
                 >
-                  <Copy className="w-4 h-4 text-foreground/60" />
+                  <Copy className="w-4 h-4 text-gray-500 dark:text-white/60" />
                 </button>
               </div>
             </div>
@@ -213,7 +213,7 @@ export function ShareStoreCard({ profile }: ShareStoreCardProps) {
             <div className="px-6 pb-6 grid grid-cols-2 gap-3">
               <button
                 onClick={handlePrint}
-                className="flex items-center justify-center gap-2 py-4 rounded-2xl bg-foreground/5 border border-foreground/10 text-xs font-black uppercase tracking-widest text-foreground hover:bg-foreground/10 transition-colors"
+                className="flex items-center justify-center gap-2 py-4 rounded-2xl bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-xs font-black uppercase tracking-widest text-foreground hover:bg-gray-200 dark:hover:bg-white/10 transition-colors"
               >
                 <Printer className="w-4 h-4" /> Imprimir
               </button>
@@ -241,7 +241,7 @@ export function ShareStoreCard({ profile }: ShareStoreCardProps) {
                 href={storeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="col-span-2 flex items-center justify-center gap-2 py-3 text-xs font-black uppercase tracking-widest text-foreground/50 hover:text-foreground transition-colors"
+                className="col-span-2 flex items-center justify-center gap-2 py-3 text-xs font-black uppercase tracking-widest text-gray-500 dark:text-white/50 hover:text-gray-900 dark:hover:text-white transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" /> Ver mi tienda
               </a>

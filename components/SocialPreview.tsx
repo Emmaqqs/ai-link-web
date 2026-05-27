@@ -21,16 +21,16 @@ export function SocialPreview({ businessName, businessLogo, productImage, postTe
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-300">
       <div className="w-full max-w-lg flex flex-col gap-6">
         {/* Toggle Platform */}
-        <div className="flex bg-foreground/5 border border-foreground/10 p-1.5 rounded-2xl self-center backdrop-blur-xl">
+        <div className="flex bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 p-1.5 rounded-2xl self-center backdrop-blur-xl">
           <button 
             onClick={() => setPlatform("ig")}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${platform === "ig" ? "bg-white text-black shadow-2xl scale-105" : "text-foreground/55 hover:text-white"}`}
+            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${platform === "ig" ? "bg-white text-black shadow-2xl scale-105" : "text-gray-500 dark:text-white/55 hover:text-white"}`}
           >
             <Instagram className="w-4 h-4" /> Instagram
           </button>
           <button 
             onClick={() => setPlatform("fb")}
-            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${platform === "fb" ? "bg-white text-black shadow-2xl scale-105" : "text-foreground/55 hover:text-white"}`}
+            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${platform === "fb" ? "bg-white text-black shadow-2xl scale-105" : "text-gray-500 dark:text-white/55 hover:text-white"}`}
           >
             <Facebook className="w-4 h-4" /> Facebook
           </button>

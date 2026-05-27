@@ -1,33 +1,30 @@
 import { NextResponse } from 'next/server';
+import { llmComplete, safeJsonParse } from '@/lib/services/llm';
+import { brainFromPayload, brainToPrompt } from '@/lib/services/brain';
+
+const MOCK = {
+    opciones: [
+        { label: "GANCHO AGRESIVO", text: "[V: Primer plano] ¡MIRA ESTO! [0-5s] Te va a enamorar. [V: Zoom] Solo por hoy. [5-10s] Link en bio. [10-15s]" },
+        { label: "PROBLEMA / SOLUCIÓN", text: "[V: Problema] ¿Cansado de esto? [0-5s] [V: Revelar] La solución. [5-10s] [V: Link] Link en bio. [10-15s]" },
+        { label: "NARRACIÓN ESTÉTICA", text: "[V: Ambiente] Un momento especial. [0-5s] [V: Producto] Calidad. [5-10s] [V: Transición] Solo para ti. [10-15s]" }
+    ],
+    mock: true as const,
+};
 
 export async function POST(req: Request) {
     try {
-        if (!process.env.GEMINI_API_KEY) {
-            console.warn("⚠️ GEMINI_API_KEY not configured - returning mock script");
-            return NextResponse.json({ 
-                opciones: [
-                    { "label": "GANCHO AGRESIVO", "text": "[V: Primer plano del producto] ¡MIRA ESTO! [0-5s] Este producto te va a enamorar. [V: Efecto de zoom] Solo por hoy. [5-10s] ¿Esperas qué? [V: Call to action] Link en bio. [10-15s]" },
-                    { "label": "PROBLEMA / SOLUCIÓN", "text": "[V: Problema relatable] ¿Cansado de esto? [0-5s] Existe una solución. [V: Revelar producto] Este es nuestro producto. [5-10s] Cambia tu vida hoy. [V: Link] Link en bio. [10-15s]" },
-                    { "label": "NARRACIÓN ESTÉTICA", "text": "[V: Ambiente elegante] Un momento especial requiere algo especial. [0-5s] [V: Producto en acción] Descubre la calidad. [5-10s] [V: Transición suave] Solo para ti. [10-15s]" }
-                ],
-                mock: true
-            });
-        }
+        const body = await req.json();
+        const { productName, price, description } = body;
+        const brain = brainFromPayload(body);
+        const brainBlock = brainToPrompt(brain);
 
-        const { productName, price, businessName, location, aiContext, description } = await req.json();
-
-        const [bizContext, targetPersona] = (aiContext || "").split(' | ');
-        const personaContext = targetPersona ? `TU PÚBLICO OBJETIVO ES: ${targetPersona}. Adapta el tono a ellos. ` : '';
-
-        const prompt = `Actúa como un experto Director Creativo de TikTok y Reels. 
+        const prompt = `Actúa como un experto Director Creativo de TikTok y Reels.
 Escribe 3 opciones de GUIÓN de 15 segundos para vender este producto.
 
-${personaContext}
+${brainBlock}
 Producto: ${productName}
 Precio: $${price}
-Negocio: ${businessName} ${location ? `en ${location}` : ''}
-Contexto: ${bizContext}
-Descripción: ${description}
+Descripción: ${description || ''}
 
 ESTRUCTURA DE RESPUESTA REQUERIDA (JSON):
 {
@@ -42,33 +39,25 @@ REGLAS:
 - Incluye sugerencias visuales entre paréntesis [V: Graba el producto de cerca].
 - Indica los segundos aproximados.
 - Máximo 3 bloques por guion.
+- Adapta el tono al público objetivo y tono de marca.
 
 IMPORTANTE: Devuelve ÚNICAMENTE el JSON.`;
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }]
-            })
+        const result = await llmComplete({
+            provider: 'groq',
+            prompt,
+            json: true,
+            temperature: 0.8,
         });
 
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error?.message || "Error Gemini");
-
-        let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        let result = { opciones: [] };
-        try {
-            const cleanJson = rawText.replace(/```json|```/g, '').trim();
-            result = JSON.parse(cleanJson);
-        } catch (e) {
-            result = { opciones: [{ label: "Guion Generado", text: rawText }] } as any;
+        if (!result) {
+            return NextResponse.json(MOCK);
         }
 
-        return NextResponse.json({ 
-            success: true,
-            opciones: (result as any).opciones || result
-        });
+        const parsed = safeJsonParse<{ opciones: any[] }>(result.text);
+        const opciones = parsed?.opciones || [{ label: "Guion Generado", text: result.text }];
+
+        return NextResponse.json({ success: true, opciones, provider: result.provider });
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }

@@ -1,33 +1,39 @@
 import { NextResponse } from 'next/server';
+import { llmComplete, safeJsonParse } from '@/lib/services/llm';
+import { brainFromPayload, brainToPrompt } from '@/lib/services/brain';
+
+const MOCK = {
+    plan: [
+        { dia: "Lunes", titulo: "Presentación de producto", formato: "Post", objetivo: "Branding", preparar: "Foto del producto" },
+        { dia: "Martes", titulo: "Tutorial rápido", formato: "Reel", objetivo: "Engagement", preparar: "Video corto" },
+        { dia: "Miércoles", titulo: "Oferta especial", formato: "Post", objetivo: "Venta", preparar: "Texto promocional" },
+        { dia: "Jueves", titulo: "Combo recomendado", formato: "Combo", objetivo: "Venta", preparar: "Pack de 2 productos" },
+        { dia: "Viernes", titulo: "Reseña cliente", formato: "Post", objetivo: "Social Proof", preparar: "Testimonio" },
+        { dia: "Sábado", titulo: "Guión educativo", formato: "Reel", objetivo: "Engagement", preparar: "Contenido educativo" },
+        { dia: "Domingo", titulo: "Resumen semanal", formato: "Post", objetivo: "Branding", preparar: "Recap visual" }
+    ],
+    mock: true as const,
+};
 
 export async function POST(req: Request) {
     try {
-        if (!process.env.GEMINI_API_KEY) {
-            console.warn("⚠️ GEMINI_API_KEY not configured - returning mock plan");
-            return NextResponse.json({ 
-                plan: [
-                    { "dia": "Lunes", "titulo": "Presentación de producto", "formato": "Post", "objetivo": "Branding", "preparar": "Foto del producto" },
-                    { "dia": "Martes", "titulo": "Tutorial rápido", "formato": "Reel", "objetivo": "Engagement", "preparar": "Video corto" },
-                    { "dia": "Miércoles", "titulo": "Oferta especial", "formato": "Post", "objetivo": "Venta", "preparar": "Texto promocional" },
-                    { "dia": "Jueves", "titulo": "Combo recomendado", "formato": "Combo", "objetivo": "Venta", "preparar": "Pack de 2 productos" },
-                    { "dia": "Viernes", "titulo": "Reseña cliente", "formato": "Post", "objetivo": "Social Proof", "preparar": "Testimonio" },
-                    { "dia": "Sábado", "titulo": "Guión educativo", "formato": "Reel", "objetivo": "Engagement", "preparar": "Contenido educativo" },
-                    { "dia": "Domingo", "titulo": "Resumen semanal", "formato": "Post", "objetivo": "Branding", "preparar": "Recap visual" }
-                ],
-                mock: true
-            });
-        }
+        const body = await req.json();
+        const { inventory } = body;
+        const brain = brainFromPayload(body);
+        const brainBlock = brainToPrompt(brain);
 
-        const { inventory, businessName, aiContext } = await req.json();
+        const inventoryDigest = (inventory || []).map((i: any) => ({
+            name: i.metadata_ia?.nombre_producto,
+            tipo: i.tipo || 'producto',
+            price: i.precio_original
+        }));
 
-        const [bizContext, targetPersona] = (aiContext || "").split(' | ');
+        const prompt = `Eres un Director de Marketing experto.
 
-        const prompt = `Eres un Director de Marketing experto para el negocio "${businessName}".
-Contexto: ${bizContext}
-Público Objetivo: ${targetPersona}
+${brainBlock}
 
 DATOS DEL INVENTARIO:
-${JSON.stringify(inventory.map((i: any) => ({ name: i.metadata_ia?.nombre_producto, price: i.precio_original })))}
+${JSON.stringify(inventoryDigest)}
 
 INSTRUCCIÓN:
 Crea un CALENDARIO DE CONTENIDO estratégico de 7 días (Lunes a Domingo).
@@ -40,8 +46,7 @@ Para cada día indica:
 RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO CON ESTA ESTRUCTURA:
 {
   "plan": [
-    { "dia": "Lunes", "titulo": "...", "formato": "...", "objetivo": "...", "preparar": "..." },
-    ...
+    { "dia": "Lunes", "titulo": "...", "formato": "...", "objetivo": "...", "preparar": "..." }
   ]
 }
 
@@ -49,29 +54,21 @@ REGLAS:
 - Al menos 1 Combo a la semana.
 - Al menos 2 Reels/Guiones.
 - Máximo 1 Oferta agresiva.
-- Tono adaptado al Público Objetivo.`;
+- Tono adaptado al Público Objetivo y al Tono de Marca declarados.`;
 
-        const aiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }]
-            })
+        const result = await llmComplete({
+            provider: 'groq',
+            prompt,
+            json: true,
+            temperature: 0.7,
         });
 
-        const aiData = await aiResponse.json();
-        if (!aiResponse.ok) throw new Error("Error Gemini Plan");
-
-        const rawText = aiData.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        let result = { plan: [] };
-        try {
-            const cleanJson = rawText.replace(/```json|```/g, '').trim();
-            result = JSON.parse(cleanJson);
-        } catch (e) {
-            result = { plan: [] };
+        if (!result) {
+            return NextResponse.json(MOCK);
         }
 
-        return NextResponse.json({ success: true, plan: result.plan });
+        const parsed = safeJsonParse<{ plan: any[] }>(result.text);
+        return NextResponse.json({ success: true, plan: parsed?.plan || [], provider: result.provider });
 
     } catch (e: any) {
         return NextResponse.json({ error: e.message }, { status: 500 });

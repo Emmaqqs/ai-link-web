@@ -1,5 +1,22 @@
 import { supabase } from "@/lib/supabase";
 
+export type MarketplacePlatform = 'mercado_libre' | 'amazon' | 'shopee' | 'otro';
+
+export interface MarketplaceLink {
+  platform: MarketplacePlatform;
+  url: string;
+  label?: string;
+}
+
+export interface LayoutConfig {
+  sections: string[];
+  accent: string | null;
+  emphasis: 'price' | 'copy' | 'image';
+  density: 'compact' | 'spacious';
+  rubro: string;
+  generated_at: string;
+}
+
 export interface MetricaClick {
   id: string;
   inventario_id: string;
@@ -11,9 +28,13 @@ export interface MetricaClick {
   created_at: string;
 }
 
+export type InventarioTipo = 'producto' | 'servicio';
+export type ServicioModalidad = 'presencial' | 'domicilio' | 'online' | 'mixto';
+
 export interface Product {
   id: string;
   negocio_id: string;
+  tipo: InventarioTipo;
   imagen_original_url: string;
   precio_original: number;
   copy_generado: string;
@@ -35,9 +56,16 @@ export interface Product {
     descripcion_larga?: string;
     colors?: string[];
     detected_colors?: string[];
+    // Campos exclusivos de servicios
+    duracion_min?: number;
+    modalidad?: ServicioModalidad;
+    area_servicio?: string;
+    beneficios?: string[];
   };
   estado: string;
   created_at: string;
+  marketplace_links?: MarketplaceLink[];
+  layout_config?: LayoutConfig | null;
   metricas_clicks?: MetricaClick[];
 }
 
