@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Sidebar } from "@/components/Sidebar";
 import { MobileHeader } from "@/components/MobileHeader";
@@ -10,8 +11,10 @@ import Image from "next/image";
 import { toast } from "sonner";
 import Link from "next/link";
 import { toCanvas } from "html-to-image";
+import { Watermark } from "@/components/Watermark";
 
 export default function VideoCreator() {
+    const router = useRouter();
     const videoRef = useRef<HTMLDivElement>(null);
     const [profile, setProfile] = useState<any>(null);
     const [user, setUser] = useState<any>(null);
@@ -32,12 +35,12 @@ export default function VideoCreator() {
 
     const startRecording = async () => {
         if (!videoRef.current || selectedProducts.length === 0) return;
-        
+
         setIsRecording(true);
         setExportProgress(0);
         setCurrentSlide(0);
         setIsPlaying(true);
-        
+
         try {
             // 1. Crear canvas de captura oculto
             const captureCanvas = document.createElement("canvas");
@@ -75,7 +78,7 @@ export default function VideoCreator() {
             // 2. Loop de captura fotograma por fotograma
             const totalDuration = selectedProducts.length * 3000;
             const startTime = Date.now();
-            
+
             const captureFrame = async () => {
                 const elapsed = Date.now() - startTime;
                 const progress = Math.min((elapsed / totalDuration) * 100, 100);
@@ -92,7 +95,7 @@ export default function VideoCreator() {
                     height: 604,
                     style: { transform: 'scale(1)', transformOrigin: 'top left' }
                 });
-                
+
                 ctx.clearRect(0, 0, captureCanvas.width, captureCanvas.height);
                 ctx.drawImage(frameCanvas, 0, 0, captureCanvas.width, captureCanvas.height);
 
@@ -138,6 +141,7 @@ export default function VideoCreator() {
             const { data: { session }, error: sessionError } = await supabase.auth.getSession();
             if (!session || sessionError) {
                 console.warn("No session found for video creator");
+                router.push("/login");
                 setLoading(false);
                 clearTimeout(timeout);
                 return;
@@ -145,8 +149,10 @@ export default function VideoCreator() {
 
             // Fetch profile and inventory in parallel for speed
             setUser(session.user);
-            const { data: profData } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).single();
-            
+            const { data: profRows, error: profError } = await supabase.from("perfiles_negocio").select("*").eq("owner_id", session.user.id).order("created_at", { ascending: true }).limit(1);
+            if (profError) throw profError;
+            const profData = profRows?.[0] || null;
+
             if (profData) {
                 setProfile(profData);
                 const invRes = await supabase
@@ -154,18 +160,21 @@ export default function VideoCreator() {
                     .select("*")
                     .eq("negocio_id", profData.id)
                     .order('created_at', { ascending: false });
-                
+
                 if (invRes.data) {
                     setInventory(invRes.data);
                     if (invRes.data.length >= 3 && selectedProducts.length === 0) {
                         setSelectedProducts(invRes.data.slice(0, 3));
                     }
                 }
+            } else {
+                router.push("/dashboard");
             }
-            
+
             clearTimeout(timeout);
         } catch (error) {
             console.error("Critical error in loadData:", error);
+            router.push("/dashboard");
         } finally {
             setLoading(false);
         }
@@ -183,67 +192,67 @@ export default function VideoCreator() {
         }
     };
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
+    if (loading) return <div className="h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
 
     return (
-        <div className={`min-h-screen bg-black text-white flex flex-col md:flex-row font-sans transition-all ${isStudioMode ? 'cursor-none' : ''}`}>
+        <div className={`min-h-screen bg-background text-foreground flex flex-col md:flex-row font-sans transition-all ${isStudioMode ? 'cursor-none' : ''}`}>
             {!isStudioMode && <Sidebar profile={profile} user={user} />}
-            
+
             <main className={`flex-1 p-4 md:p-12 overflow-y-auto mb-20 md:mb-0 transition-all ${isStudioMode ? 'flex items-center justify-center p-0' : ''}`}>
                 <div className={`max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 ${isStudioMode ? 'lg:grid-cols-1 max-w-none w-full' : ''}`}>
-                    
+
                     {/* LEFT: Selection & Info */}
                     {!isStudioMode && (
                         <div className="space-y-8">
                             <div>
-                                <Link href="/inventory" className="text-white/40 hover:text-white flex items-center gap-2 text-xs font-bold mb-4">
+                                <Link href="/inventory" className="text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white flex items-center gap-2 text-xs font-bold mb-4">
                                     <ArrowLeft className="w-4 h-4" /> VOLVER
                                 </Link>
                                 <h1 className="text-4xl font-black italic tracking-tighter">VIDEO ADS IA</h1>
-                                <p className="text-white/40 mt-2 font-medium">Selecciona hasta 5 productos para generar un video automático.</p>
+                                <p className="text-gray-500 dark:text-white/40 mt-2 font-medium">Selecciona hasta 5 productos para generar un video automático.</p>
                             </div>
                             {/* ... more content ... */}
 
-                        <div className="grid grid-cols-3 gap-2">
-                            {inventory.map(prod => {
-                                const isSelected = selectedProducts.find(p => p.id === prod.id);
-                                return (
-                                    <button 
-                                        key={prod.id} 
-                                        onClick={() => toggleProduct(prod)}
-                                        className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${isSelected ? 'border-brand scale-95 shadow-xl shadow-brand/40' : 'border-white/5 opacity-40 hover:opacity-100'}`}
-                                    >
-                                        <Image src={prod.imagen_original_url} alt={prod.metadata_ia?.nombre_producto || "Producto"} fill className="object-cover" sizes="120px" />
-                                        {isSelected && (
-                                            <div className="absolute top-2 right-2 bg-brand rounded-full p-1 shadow-lg">
-                                                <CheckCircle2 className="w-3 h-3 text-white" />
-                                            </div>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-
-                        {!isStudioMode && (
-                            <div className="premium-card p-6 space-y-4">
-                                <h3 className="font-black uppercase italic text-xs tracking-widest flex items-center gap-2"><Plus className="w-4 h-4 text-brand" /> Configuración</h3>
-                                <div className="flex gap-4">
-                                    <button 
-                                        onClick={() => setConfig({...config, music: config.music === "Energetic" ? "Chill" : "Energetic"})}
-                                        className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.music === "Energetic" ? "bg-brand border-brand text-white shadow-lg shadow-brand/20" : "bg-white/5 border-white/10 text-white/40"}`}
-                                    >
-                                        Música: {config.music}
-                                    </button>
-                                    <button 
-                                        onClick={() => setConfig({...config, style: config.style === "Flash" ? "Smooth" : "Flash"})}
-                                        className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.style === "Flash" ? "bg-brand border-brand text-white shadow-lg shadow-brand/20" : "bg-white/5 border-white/10 text-white/40"}`}
-                                    >
-                                        Estilo: {config.style}
-                                    </button>
-                                </div>
+                            <div className="grid grid-cols-3 gap-2">
+                                {inventory.map(prod => {
+                                    const isSelected = selectedProducts.find(p => p.id === prod.id);
+                                    return (
+                                        <button
+                                            key={prod.id}
+                                            onClick={() => toggleProduct(prod)}
+                                            className={`relative aspect-square rounded-2xl overflow-hidden border-2 transition-all ${isSelected ? 'border-brand scale-95 shadow-xl shadow-brand/40' : 'border-white/5 opacity-40 hover:opacity-100'}`}
+                                        >
+                                            <Image src={prod.imagen_original_url} alt={prod.metadata_ia?.nombre_producto || "Producto"} fill className="object-cover" sizes="120px" />
+                                            {isSelected && (
+                                                <div className="absolute top-2 right-2 bg-brand rounded-full p-1 shadow-lg">
+                                                    <CheckCircle2 className="w-3 h-3 text-white" />
+                                                </div>
+                                            )}
+                                        </button>
+                                    );
+                                })}
                             </div>
-                        )}
-                    </div>
+
+                            {!isStudioMode && (
+                                <div className="premium-card p-6 space-y-4">
+                                    <h3 className="font-black uppercase italic text-xs tracking-widest flex items-center gap-2"><Plus className="w-4 h-4 text-brand" /> Configuración</h3>
+                                    <div className="flex gap-4">
+                                        <button
+                                            onClick={() => setConfig({ ...config, music: config.music === "Energetic" ? "Chill" : "Energetic" })}
+                                            className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.music === "Energetic" ? "bg-brand border-brand text-white shadow-lg shadow-brand/20" : "bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-400 dark:text-white/40"}`}
+                                        >
+                                            Música: {config.music}
+                                        </button>
+                                        <button
+                                            onClick={() => setConfig({ ...config, style: config.style === "Flash" ? "Smooth" : "Flash" })}
+                                            className={`flex-1 border py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${config.style === "Flash" ? "bg-brand border-brand text-white shadow-lg shadow-brand/20" : "bg-gray-100 dark:bg-white/5 border-gray-200 dark:border-white/10 text-gray-400 dark:text-white/40"}`}
+                                        >
+                                            Estilo: {config.style}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     )}
 
                     {/* RIGHT: Video Player */}
@@ -287,11 +296,17 @@ export default function VideoCreator() {
 
                                     {/* Bottom Progress */}
                                     <div className="absolute bottom-4 left-6 right-6 h-1 bg-white/20 rounded-full overflow-hidden">
-                                        <div 
+                                        <div
                                             className="h-full bg-brand shadow-[0_0_10px_rgba(255,77,0,1)] transition-all duration-3000 ease-linear"
                                             style={{ width: isPlaying ? '100%' : '0%' }}
                                         />
                                     </div>
+                                    {profile && (
+                                        <Watermark
+                                            businessName={profile.nombre_negocio}
+                                            logoUrl={profile.logo_url}
+                                        />
+                                    )}
                                 </>
                             ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center p-12 text-center text-white/20">
@@ -302,7 +317,7 @@ export default function VideoCreator() {
 
                             {/* Player Controls Overlay */}
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity bg-black/20 group">
-                                <button 
+                                <button
                                     onClick={() => setIsPlaying(!isPlaying)}
                                     className="w-20 h-20 bg-white text-black rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-2xl"
                                 >
@@ -312,17 +327,16 @@ export default function VideoCreator() {
                         </div>
 
                         <div className="mt-8 space-y-4 w-full max-w-[340px]">
-                            <button 
+                            <button
                                 onClick={isRecording ? stopRecordingManually : startRecording}
                                 disabled={selectedProducts.length === 0}
-                                className={`relative w-full font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl overflow-hidden active:scale-95 ${
-                                    isRecording 
-                                    ? "bg-brand/10 text-brand border border-brand/20" 
+                                className={`relative w-full font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl overflow-hidden active:scale-95 ${isRecording
+                                    ? "bg-brand/10 text-brand border border-brand/20"
                                     : "bg-brand text-white hover:brightness-110 shadow-brand/20"
-                                }`}
+                                    }`}
                             >
                                 {isRecording && (
-                                    <div 
+                                    <div
                                         className="absolute inset-y-0 left-0 bg-brand/20 transition-all duration-300 ease-linear"
                                         style={{ width: `${exportProgress}%` }}
                                     />
@@ -335,8 +349,8 @@ export default function VideoCreator() {
                                     )}
                                 </span>
                             </button>
-                            <p className="text-[10px] text-center text-white/30 font-bold uppercase tracking-[0.2em] leading-relaxed">
-                                Sin capturas de pantalla. Proceso 100% automático <br/> y en alta resolución.
+                            <p className="text-[10px] text-center text-gray-400 dark:text-white/30 font-bold uppercase tracking-[0.2em] leading-relaxed">
+                                Sin capturas de pantalla. Proceso 100% automático <br /> y en alta resolución.
                             </p>
                         </div>
                     </div>

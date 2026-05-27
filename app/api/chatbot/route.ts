@@ -6,13 +6,14 @@ export async function POST(req: Request) {
     }
 
     try {
-        const { message, productName, metadata, conversationHistory } = await req.json();
+        const { message, productName, metadata, businessContext, conversationHistory } = await req.json();
 
         if (!message?.trim()) {
             return NextResponse.json({ error: 'Mensaje vacío' }, { status: 400 });
         }
 
-        const systemContext = `Eres un asistente de ventas experto y amigable para el producto "${productName}".
+        const businessBlock = businessContext ? `\nInformación del negocio:\n${businessContext}\n` : '';
+        const systemContext = `Eres un asistente de ventas experto y amigable para el producto "${productName}".${businessBlock}
 Información del producto:
 - Nombre: ${productName}
 - Descripción: ${metadata?.descripcion || 'Producto de alta calidad'}

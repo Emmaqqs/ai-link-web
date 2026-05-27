@@ -9,6 +9,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { inventoryService, Product } from "@/lib/services/inventory";
 import { InfoBox } from "@/components/ui/InfoBox";
+import { Watermark } from "@/components/Watermark";
 
 function ComboInner() {
     const searchParams = useSearchParams();
@@ -31,11 +32,11 @@ function ComboInner() {
                 if (idArray.length < 2) return;
 
                 const prods = await inventoryService.getProductsByIds(idArray);
-                
+
                 if (prods && prods.length >= 2) {
                     setProducts(prods as Product[]);
                     const getPrice = (p: Product) => p.metadata_ia?.flash_sale_active ? p.metadata_ia?.flash_sale_price ?? p.precio_original : p.precio_original;
-                    const totalPrice = prods.reduce((sum, p) => sum + Number(getPrice(p)), 0);
+                    const totalPrice = (prods as Product[]).reduce((sum: number, p: Product) => sum + Number(getPrice(p)), 0);
                     setCustomPrice(totalPrice.toString());
 
                     const { data: prof } = await supabase
@@ -151,33 +152,33 @@ function ComboInner() {
 
     const [style, setStyle] = useState('modern');
 
-    if (loading) return <div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
-    if (products.length < 2) return <div className="p-10 text-white bg-black h-screen">Selecciona al menos 2 productos para el combo.</div>;
+    if (loading) return <div className="h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>;
+    if (products.length < 2) return <div className="p-10 text-foreground bg-background h-screen">Selecciona al menos 2 productos para el combo.</div>;
 
     return (
-        <div className="min-h-screen bg-black text-white p-6 md:p-12 flex flex-col items-center">
+        <div className="min-h-screen bg-background text-foreground p-6 md:p-12 flex flex-col items-center">
 
             <div className="w-full max-w-4xl flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
-                <Link href="/inventory" className="flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm font-medium">
+                <Link href="/inventory" className="flex items-center gap-2 text-gray-500 dark:text-white/50 hover:text-foreground transition-colors text-sm font-medium">
                     <ArrowLeft className="w-4 h-4" /> Volver al Inventario
                 </Link>
 
-                <div className="flex gap-2 bg-white/5 p-1 rounded-xl border border-white/10">
+                <div className="flex gap-2 bg-gray-100 dark:bg-white/5 p-1 rounded-xl border border-gray-200 dark:border-white/10">
                     <button
                         onClick={() => setStyle('modern')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'modern' ? 'bg-brand text-white shadow-lg shadow-brand/40' : 'text-white/40 hover:text-white'}`}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'modern' ? 'bg-brand text-white shadow-lg shadow-brand/40' : 'text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white'}`}
                     >
                         Moderno
                     </button>
                     <button
                         onClick={() => setStyle('grid')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'grid' ? 'bg-white text-black' : 'text-white/40 hover:text-white'}`}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'grid' ? 'bg-white text-black' : 'text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white'}`}
                     >
                         Cuadrícula
                     </button>
                     <button
                         onClick={() => setStyle('luxury')}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'luxury' ? 'bg-marketing text-black shadow-lg shadow-marketing/20' : 'text-white/40 hover:text-white'}`}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${style === 'luxury' ? 'bg-marketing text-black shadow-lg shadow-marketing/20' : 'text-gray-500 dark:text-white/40 hover:text-gray-900 dark:hover:text-white'}`}
                     >
                         Luxury
                     </button>
@@ -195,7 +196,7 @@ function ComboInner() {
                             type="text"
                             value={promoName}
                             onChange={e => setPromoName(e.target.value)}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:ring-2 focus:ring-brand transition-all font-medium"
+                            className="w-full bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl p-3 text-foreground focus:outline-none focus:ring-2 focus:ring-brand transition-all font-medium"
                             placeholder="Ej. Promo Regreso a Clases"
                         />
                     </div>
@@ -203,10 +204,9 @@ function ComboInner() {
             </div>
 
             {/* Canvas Container */}
-            <div className={`w-full max-w-[500px] aspect-square rounded-[2.5rem] overflow-hidden shadow-2xl border-4 mb-8 relative ${
-                style === 'modern' ? 'border-brand/30' : 
-                style === 'grid' ? 'border-white/10' : 'border-marketing/30'
-            }`}>
+            <div className={`w-full max-w-[500px] aspect-square rounded-[2.5rem] overflow-hidden shadow-2xl border-4 mb-8 relative ${style === 'modern' ? 'border-brand/30' :
+                    style === 'grid' ? 'border-gray-200 dark:border-white/10' : 'border-marketing/30'
+                }`}>
 
                 <div
                     ref={canvasRef}
@@ -268,9 +268,8 @@ function ComboInner() {
 
                     {/* Pricing Overlay (Unified) */}
                     <div className="absolute bottom-8 w-full flex justify-center z-20 pointer-events-auto">
-                        <div className={`px-8 py-4 rounded-[2rem] border-2 backdrop-blur-xl flex flex-col items-center shadow-2xl ${
-                            style === 'luxury' ? 'bg-black/80 border-marketing/50' : 'bg-black/80 border-white/20'
-                        }`}>
+                        <div className={`px-8 py-4 rounded-[2rem] border-2 backdrop-blur-xl flex flex-col items-center shadow-2xl ${style === 'luxury' ? 'bg-black/80 border-marketing/50' : 'bg-black/80 border-white/20'
+                            }`}>
                             <span className={`text-[10px] font-black tracking-widest ${style === 'luxury' ? 'text-marketing' : 'text-white/40'}`}>INVERSIÓN ESPECIAL</span>
                             <div className={`flex items-center text-5xl font-black ${style === 'luxury' ? 'text-marketing' : 'text-white'}`}>
                                 <span>$</span>
@@ -283,6 +282,12 @@ function ComboInner() {
                             </div>
                         </div>
                     </div>
+                    {profile && (
+                        <Watermark
+                            businessName={profile.nombre_negocio}
+                            logoUrl={profile.logo_url}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -319,7 +324,7 @@ function ComboInner() {
 
 export default function ComboGenerator() {
     return (
-        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
+        <Suspense fallback={<div className="h-screen bg-background flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-brand" /></div>}>
             <ComboInner />
         </Suspense>
     );

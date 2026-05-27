@@ -80,8 +80,8 @@ export default function ProductOpinions({
     const ratingDistribution = useMemo(() => {
         return [5, 4, 3, 2, 1].map(star => {
             const count = ratedOpinions.filter(op => {
-                const rating = op.rating || 0;
-                return rating >= star - 0.5 && rating < star + 0.5;
+                const r = op.rating || 0;
+                return r >= star - 0.5 && r < star + 0.5;
             }).length;
             return {
                 star,
@@ -121,56 +121,56 @@ export default function ProductOpinions({
     };
 
     return (
-        <section className="border-t border-white/10 p-6 space-y-5" style={{ backgroundColor: "#00000066" }}>
+        <section className="border-t border-gray-200 dark:border-white/10 p-6 space-y-5  dark:bg-white/[0.04]">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h3 className="text-lg font-black uppercase tracking-widest">Opiniones de este producto</h3>
-                    <p className="text-sm text-white/45 font-medium">Experiencias reales verificadas</p>
+                    <p className="text-sm text-gray-500 dark:text-white/50 font-medium">Experiencias reales verificadas</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-black/30 px-4 py-3 min-w-44">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">Calificación promedio</p>
+                <div className="rounded-2xl border border-gray-200 dark:border-white/10  dark:bg-white/[0.04] px-4 py-3 min-w-44">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-white/45 mb-1">Calificación promedio</p>
                     <div className="flex items-center gap-3">
                         <p className="text-3xl font-black tracking-tight">{averageRating.toFixed(1)}</p>
                         <div>
                             <StarRatingDisplay value={averageRating} />
-                            <p className="text-xs text-white/45 font-bold mt-1">{ratedOpinions.length} reseñas</p>
+                            <p className="text-xs text-gray-500 dark:text-white/50 font-bold mt-1">{ratedOpinions.length} reseñas</p>
                         </div>
                     </div>
                 </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-5">
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4 space-y-3">
+                <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-4 space-y-3">
                     {ratingDistribution.map(item => (
                         <div key={item.star} className="flex items-center gap-3">
-                            <div className="w-12 shrink-0 text-xs font-black text-white/70">{item.star}.0</div>
-                            <div className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden">
+                            <div className="w-12 shrink-0 text-xs font-black text-gray-600 dark:text-white/75">{item.star}.0</div>
+                            <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden">
                                 <div className="h-full rounded-full" style={{ width: `${item.pct}%`, backgroundColor: brandColor }} />
                             </div>
-                            <div className="w-8 text-right text-xs font-bold text-white/45">{item.count}</div>
+                            <div className="w-8 text-right text-xs font-bold text-gray-500 dark:text-white/50">{item.count}</div>
                         </div>
                     ))}
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-black/25 p-4 space-y-3">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Deja tu reseña</p>
+                <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 p-4 space-y-3">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 dark:text-white/45">Deja tu reseña</p>
                     <input
                         value={name}
                         onChange={event => setName(event.target.value)}
                         placeholder="Tu nombre"
-                        className="w-full bg-white/10 border border-white/15 rounded-2xl px-4 py-3 text-sm text-white font-bold outline-none"
+                        className="w-full  dark:bg-white/[0.08] border border-gray-200 dark:border-white/15 rounded-2xl px-4 py-3 text-sm text-foreground font-bold outline-none"
                     />
                     <StarRatingInput value={rating} onChange={setRating} />
                     <textarea
                         value={comment}
                         onChange={event => setComment(event.target.value)}
                         placeholder="Comparte tu experiencia"
-                        className="w-full h-24 bg-white/10 border border-white/15 rounded-2xl p-4 text-sm text-white outline-none resize-none"
+                        className="w-full h-24  dark:bg-white/[0.08] border border-gray-200 dark:border-white/15 rounded-2xl p-4 text-sm text-foreground outline-none resize-none"
                     />
                     <button
                         onClick={submitOpinion}
                         disabled={sending}
-                        className="px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-2 disabled:opacity-60"
+                        className="px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest text-[var(--brand-contrast,#0A0A0A)] flex items-center gap-2 disabled:opacity-60"
                         style={{ backgroundColor: brandColor }}
                     >
                         <Send className="w-4 h-4" /> {sending ? "Enviando..." : "Publicar opinión"}
@@ -179,16 +179,16 @@ export default function ProductOpinions({
             </div>
 
             {loading ? (
-                <p className="text-sm text-white/50">Cargando opiniones...</p>
+                <p className="text-sm text-gray-500 dark:text-white/55">Cargando opiniones...</p>
             ) : topLevel.length === 0 ? (
-                <p className="text-sm text-white/50">Aún no hay opiniones para este producto.</p>
+                <p className="text-sm text-gray-500 dark:text-white/55">Aún no hay opiniones para este producto.</p>
             ) : (
                 <div className="space-y-3">
                     {topLevel.map(opinion => (
-                        <article key={opinion.id} className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-3">
+                        <article key={opinion.id} className="rounded-xl border border-gray-200 dark:border-white/10  dark:bg-white/[0.04] p-4 space-y-3">
                             <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-xs font-black uppercase">
+                                    <div className="w-9 h-9 rounded-lg bg-gray-100 dark:bg-white/10 border border-gray-200 dark:border-white/15 flex items-center justify-center text-xs font-black uppercase">
                                         {opinion.autor_nombre.slice(0, 1)}
                                     </div>
                                     <div>
@@ -197,17 +197,17 @@ export default function ProductOpinions({
                                 </div>
                                 <div className="text-right">
                                     <StarRatingDisplay value={opinion.rating || 0} />
-                                    <p className="text-[11px] text-white/45 font-bold mt-1">{(opinion.rating || 0).toFixed(1)}</p>
+                                    <p className="text-[11px] text-gray-500 dark:text-white/50 font-bold mt-1">{(opinion.rating || 0).toFixed(1)}</p>
                                 </div>
                             </div>
-                            <p className="text-sm text-white/75">{opinion.comentario}</p>
+                            <p className="text-sm text-gray-600 dark:text-white/75">{opinion.comentario}</p>
 
                             {(repliesByParent[opinion.id] || []).map(reply => (
                                 <div key={reply.id} className="ml-4 rounded-lg border p-3" style={{ borderColor: `${brandColor}66`, backgroundColor: `${brandColor}22` }}>
                                     <p className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: brandColor }}>
                                         Respuesta de la tienda
                                     </p>
-                                    <p className="text-sm text-white">{reply.comentario}</p>
+                                    <p className="text-sm text-gray-800 dark:text-white/90">{reply.comentario}</p>
                                 </div>
                             ))}
                         </article>
@@ -226,7 +226,7 @@ function StarRatingDisplay({ value }: { value: number }) {
                 const step = index + 1;
                 if (clamped >= step) return <Star key={index} className="w-4 h-4 fill-current" />;
                 if (clamped >= step - 0.5) return <StarHalf key={index} className="w-4 h-4 fill-current" />;
-                return <Star key={index} className="w-4 h-4 text-white/25" />;
+                return <Star key={index} className="w-4 h-4 text-gray-400 dark:text-white/25" />;
             })}
         </div>
     );
@@ -234,7 +234,7 @@ function StarRatingDisplay({ value }: { value: number }) {
 
 function StarRatingInput({ value, onChange }: { value: number; onChange: (value: number) => void }) {
     return (
-        <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+        <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-white/5 px-3 py-2">
             <div className="flex items-center gap-1">
                 {Array.from({ length: 5 }).map((_, index) => {
                     const base = index + 1;
@@ -257,12 +257,12 @@ function StarRatingInput({ value, onChange }: { value: number; onChange: (value:
                             ) : value >= base - 0.5 ? (
                                 <StarHalf className="w-5 h-5 mt-1 mx-auto text-marketing fill-current" />
                             ) : (
-                                <Star className="w-5 h-5 mt-1 mx-auto text-white/25" />
+                                <Star className="w-5 h-5 mt-1 mx-auto text-gray-400 dark:text-white/25" />
                             )}
                         </div>
                     );
                 })}
-                <span className="text-xs font-black text-white/70 ml-1">{value.toFixed(1)}</span>
+                <span className="text-xs font-black text-gray-600 dark:text-white/70 ml-1">{value.toFixed(1)}</span>
             </div>
         </div>
     );
