@@ -152,11 +152,10 @@ export default function MapClient() {
               <button
                 key={r}
                 onClick={() => handleRadiusChange(r)}
-                className={`px-2.5 py-1.5 rounded-full text-xs font-black transition-all ${
-                  radius === r
+                className={`px-2.5 py-1.5 rounded-full text-xs font-black transition-all ${radius === r
                     ? "bg-brand text-black shadow-sm"
                     : "text-foreground/50 hover:text-foreground"
-                }`}
+                  }`}
               >
                 {r}km
               </button>
