@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
   Camera,
@@ -16,6 +17,10 @@ import {
   Clock,
   QrCode,
   ChevronDown,
+  BookOpen,
+  BarChart2,
+  ExternalLink,
+  Share2,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
@@ -81,8 +86,8 @@ function FloatingProductCard({
 
 // ---------- Demo de transformación 3 fases (loop + tilt 3D) ----------
 
-// Ciclo: fase 0 (2s) → fase 1 (2s) → fase 2 (4s) → repite
-const PHASE_TIMINGS = [2000, 2000, 4000] as const;
+// Ciclo: fase 0 (2s) → fase 1 (2s) → fase 2 (3s) → fase 3 (3s) → fase 4 (6s) → repite
+const PHASE_TIMINGS = [2000, 2000, 3000, 3000, 6000] as const;
 
 function TransformationDemo() {
   const ref = useRef<HTMLDivElement>(null);
@@ -95,22 +100,22 @@ function TransformationDemo() {
   // ── Loop de fases ──────────────────────────────────────────────────
   useEffect(() => {
     if (!inView) return;
-    let t1: ReturnType<typeof setTimeout>;
-    let t2: ReturnType<typeof setTimeout>;
-    let t3: ReturnType<typeof setTimeout>;
+    const timers: ReturnType<typeof setTimeout>[] = [];
 
     const cycle = () => {
       setPhase(0);
-      t1 = setTimeout(() => setPhase(1), PHASE_TIMINGS[0]);
-      t2 = setTimeout(() => setPhase(2), PHASE_TIMINGS[0] + PHASE_TIMINGS[1]);
-      t3 = setTimeout(() => {
+      timers.push(setTimeout(() => setPhase(1), PHASE_TIMINGS[0]));
+      timers.push(setTimeout(() => setPhase(2), PHASE_TIMINGS[0] + PHASE_TIMINGS[1]));
+      timers.push(setTimeout(() => setPhase(3), PHASE_TIMINGS[0] + PHASE_TIMINGS[1] + PHASE_TIMINGS[2]));
+      timers.push(setTimeout(() => setPhase(4), PHASE_TIMINGS[0] + PHASE_TIMINGS[1] + PHASE_TIMINGS[2] + PHASE_TIMINGS[3]));
+      timers.push(setTimeout(() => {
         setLoopKey((k) => k + 1);
         cycle();
-      }, PHASE_TIMINGS[0] + PHASE_TIMINGS[1] + PHASE_TIMINGS[2]);
+      }, PHASE_TIMINGS[0] + PHASE_TIMINGS[1] + PHASE_TIMINGS[2] + PHASE_TIMINGS[3] + PHASE_TIMINGS[4]));
     };
 
     cycle();
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+    return () => { timers.forEach(clearTimeout); };
   }, [inView]);
 
   // ── Tilt 3D con mouse ──────────────────────────────────────────────
@@ -250,6 +255,111 @@ function TransformationDemo() {
                   </motion.div>
                 )}
 
+                {/* FASE D — Catálogo digital */}
+                {phase === 3 && (
+                  <motion.div
+                    key={`catalog-${loopKey}`}
+                    className="absolute inset-0 flex flex-col bg-background"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.4, ease }}
+                  >
+                    <div className="bg-gradient-to-r from-marketing/80 to-brand/60 px-3 py-2.5 flex items-center gap-2">
+                      <BookOpen className="w-3 h-3 text-black" />
+                      <span className="text-[10px] font-black text-black uppercase tracking-wider">Catálogo Digital</span>
+                    </div>
+                    <div className="flex-1 overflow-hidden px-2 py-2 flex flex-col gap-1.5">
+                      {[
+                        { emoji: "🍰", name: "Tres leches familiar", price: "$450" },
+                        { emoji: "🧁", name: "Cupcakes x12", price: "$320" },
+                        { emoji: "🍫", name: "Pastel de chocolate", price: "$580" },
+                        { emoji: "🎂", name: "Pastel 3 pisos", price: "$1,200" },
+                      ].map((item, i) => (
+                        <motion.div
+                          key={item.name}
+                          className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/[0.06] dark:border-white/[0.08] px-2 py-1.5"
+                          initial={{ opacity: 0, x: -8 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: i * 0.1, duration: 0.3 }}
+                        >
+                          <span className="text-xl leading-none">{item.emoji}</span>
+                          <span className="text-[10px] font-semibold text-foreground flex-1 truncate">{item.name}</span>
+                          <span className="text-[10px] font-black text-brand shrink-0">{item.price}</span>
+                        </motion.div>
+                      ))}
+                    </div>
+                    <div className="px-3 pb-3 flex flex-col gap-1.5">
+                      <div className="flex items-center justify-center gap-1.5 bg-[#25D366] rounded-xl py-2">
+                        <Share2 className="w-3 h-3 text-black" />
+                        <span className="text-[10px] font-black text-black">Compartir catálogo</span>
+                      </div>
+                      <div className="text-[8px] text-center text-gray-400 dark:text-white/30 font-mono truncate">ailink.opa.codes/store/...</div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* FASE E — QR + link */}
+                {phase === 4 && (
+                  <motion.div
+                    key={`qr-${loopKey}`}
+                    className="absolute inset-0 flex flex-col items-center justify-center bg-background gap-4 px-5"
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.4, ease }}
+                  >
+                    <div className="text-center">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-white/40 mb-1">Comparte tu tienda</div>
+                      <div className="text-[13px] font-black text-foreground">Escanea o manda el link</div>
+                    </div>
+
+                    {/* QR real */}
+                    <motion.div
+                      className="rounded-2xl bg-white p-3 shadow-lg"
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ delay: 0.15, duration: 0.4, ease }}
+                    >
+                      <QRCodeSVG
+                        value="https://ailink.opa.codes"
+                        size={110}
+                        bgColor="#ffffff"
+                        fgColor="#111111"
+                        level="M"
+                      />
+                    </motion.div>
+
+                    {/* URL pill */}
+                    <motion.div
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand/10 border border-brand/30"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.3, duration: 0.35 }}
+                    >
+                      <Globe className="w-3 h-3 text-brand shrink-0" />
+                      <span className="text-[11px] font-black text-brand font-mono">ailink.opa.codes</span>
+                    </motion.div>
+
+                    {/* Botones */}
+                    <motion.div
+                      className="w-full flex flex-col gap-2"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.4, duration: 0.35 }}
+                    >
+                      <div className="flex items-center justify-center gap-1.5 bg-[#25D366] rounded-xl py-2.5">
+                        <MessageCircle className="w-3.5 h-3.5 text-black" />
+                        <span className="text-[11px] font-black text-black">Compartir por WhatsApp</span>
+                      </div>
+                      <div className="flex items-center justify-center gap-1.5 bg-white/[0.06] border border-white/10 rounded-xl py-2">
+                        <Share2 className="w-3 h-3 text-gray-400 dark:text-white/50" />
+                        <span className="text-[10px] font-semibold text-gray-500 dark:text-white/50">Copiar link</span>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )}
+
               </AnimatePresence>
             </div>
 
@@ -286,6 +396,8 @@ function TransformationDemo() {
             {phase === 0 && <><Camera className="w-3 h-3 text-gray-500 dark:text-white/60" /><span className="text-gray-600 dark:text-white/70">1. Subes la foto</span></>}
             {phase === 1 && <><Sparkles className="w-3 h-3 text-brand" /><span className="text-gray-600 dark:text-white/70">2. La IA trabaja</span></>}
             {phase === 2 && <><Globe className="w-3 h-3 text-success" /><span className="text-gray-600 dark:text-white/70">3. Tu página lista</span></>}
+            {phase === 3 && <><BookOpen className="w-3 h-3 text-marketing" /><span className="text-gray-600 dark:text-white/70">4. Catálogo digital</span></>}
+            {phase === 4 && <><QrCode className="w-3 h-3 text-brand" /><span className="text-gray-600 dark:text-white/70">5. QR + link listo</span></>}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -524,6 +636,101 @@ function FAQ() {
           </motion.div>
         ))}
       </div>
+    </motion.section>
+  );
+}
+
+// ---------- Features Showcase ----------
+
+const APP_FEATURES = [
+  {
+    emoji: "📸",
+    title: "Página de producto con IA",
+    desc: "Foto → anuncio listo con copy e imagen mejorada en 30 segundos.",
+  },
+  {
+    emoji: "📚",
+    title: "Catálogo digital",
+    desc: "Todos tus productos en una tienda con link propio para compartir.",
+  },
+  {
+    emoji: "📊",
+    title: "Métricas en tiempo real",
+    desc: "Clicks, visitas y leads por producto. Lo ves desde tu celular.",
+  },
+  {
+    emoji: "💬",
+    title: "Botón de WhatsApp",
+    desc: "Tus clientes te contactan directo al tocar el botón del producto.",
+  },
+  {
+    emoji: "🗺️",
+    title: "Mapa de negocios",
+    desc: "Aparece en el mapa de tu colonia o ciudad para nuevos clientes.",
+  },
+  {
+    emoji: "📱",
+    title: "QR para imprimir",
+    desc: "Genera un código QR al instante para poner en tu mostrador.",
+  },
+  {
+    emoji: "🤖",
+    title: "Estrategia de marketing IA",
+    desc: "La IA te da un diagnóstico y estrategia personalizada para tu zona.",
+  },
+  {
+    emoji: "🧾",
+    title: "Pedidos y leads",
+    desc: "Registra los pedidos e interesados sin salir de la plataforma.",
+  },
+];
+
+function FeaturesShowcase() {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-60px" });
+
+  return (
+    <motion.section
+      ref={ref}
+      className="w-full mt-24"
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.6, ease }}
+    >
+      <h2 className="display text-3xl md:text-5xl text-center mb-3">
+        Todo lo que <span className="text-brand">incluye</span>
+      </h2>
+      <p className="text-gray-500 dark:text-white/55 text-center mb-10 max-w-lg mx-auto text-sm md:text-base">
+        Una sola herramienta. Todo lo que necesitas para vender más desde el celular.
+      </p>
+
+      <motion.div
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        initial="hidden"
+        animate={inView ? "show" : "hidden"}
+        variants={{
+          hidden: {},
+          show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+        }}
+      >
+        {APP_FEATURES.map((f) => (
+          <motion.div
+            key={f.title}
+            className="premium-card p-6 flex flex-col gap-3 hover:-translate-y-1 transition-transform duration-200"
+            variants={{
+              hidden: { opacity: 0, y: 16 },
+              show: { opacity: 1, y: 0, transition: { duration: 0.5, ease } },
+            }}
+          >
+            <div className="text-2xl leading-none">{f.emoji}</div>
+            <div>
+              <h3 className="font-bold text-foreground text-sm mb-1.5">{f.title}</h3>
+              <p className="text-gray-500 dark:text-white/50 text-xs leading-relaxed">{f.desc}</p>
+            </div>
+          </motion.div>
+        ))}
+      </motion.div>
     </motion.section>
   );
 }
@@ -830,6 +1037,8 @@ export default function Landing() {
         <Testimonial />
 
         <BeforeAfter />
+
+        <FeaturesShowcase />
 
         <FAQ />
 
