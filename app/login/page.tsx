@@ -18,6 +18,9 @@ export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [emailNoticeSent, setEmailNoticeSent] = useState(false);
     const router = useRouter();
+    const authRedirectTo =
+        process.env.NEXT_PUBLIC_SITE_URL ||
+        (typeof window !== "undefined" ? window.location.origin : undefined);
 
     const getErrorMessage = (error: unknown) => {
         if (error instanceof Error && error.message) return error.message;
@@ -36,6 +39,9 @@ export default function Login() {
             const { error: resendError } = await supabase.auth.resend({
                 type: "signup",
                 email,
+                options: {
+                    emailRedirectTo: authRedirectTo,
+                },
             });
             if (resendError) throw resendError;
 
@@ -66,6 +72,9 @@ export default function Login() {
                 const { error: signUpError } = await supabase.auth.signUp({
                     email,
                     password,
+                    options: {
+                        emailRedirectTo: authRedirectTo,
+                    },
                 });
                 if (signUpError) throw signUpError;
                 toast.success("¡Cuenta creada!", {
