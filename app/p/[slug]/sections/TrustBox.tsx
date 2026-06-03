@@ -3,7 +3,7 @@ import type { SectionCtx } from "./types";
 
 export function TrustBox({ businessInfo, brandColor, isBusinessOpen }: Pick<SectionCtx, "businessInfo" | "brandColor" | "isBusinessOpen">) {
   return (
-    <div className="space-y-4 my-8 text-sm text-foreground/60 bg-foreground/5 backdrop-blur-md p-5 rounded-2xl border border-foreground/5">
+    <div className="space-y-4 my-8 text-sm text-foreground/60 bg-foreground/[0.06] p-5 rounded-2xl border border-foreground/5">
       <div className="flex items-center gap-3">
         <CheckCircle className="w-5 h-5" style={{ color: brandColor }} />
         <span>Producto oficial de <strong className="text-foreground">{businessInfo.nombre_negocio}</strong></span>

@@ -12,11 +12,12 @@ export function Cover({ product, isFlashSaleActive }: Pick<SectionCtx, "product"
       )}
       <Image
         src={product.asset_renderizado_url}
-        alt="Product Render"
+        alt={product.metadata_ia?.nombre_producto ? `Foto de ${product.metadata_ia.nombre_producto}` : "Imagen del producto"}
         fill
         className="object-cover"
         sizes="(max-width: 768px) 100vw, 448px"
         priority
+        fetchPriority="high"
       />
     </div>
   );

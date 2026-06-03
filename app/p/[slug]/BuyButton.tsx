@@ -3,7 +3,8 @@
 import { MessageCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useState } from "react";
-import confetti from "canvas-confetti";
+
+// canvas-confetti is loaded on-demand (only when user clicks) — keeps it out of the initial bundle.
 
 export default function BuyButton({
     inventarioId,
@@ -25,9 +26,10 @@ export default function BuyButton({
             return;
         }
 
-        // 1. UI Effects (safe try-catch for confetti)
+        // 1. UI Effects — load confetti on demand so it stays out of the initial bundle
         setLoading(true);
         try {
+            const { default: confetti } = await import("canvas-confetti");
             confetti({
                 particleCount: 100,
                 spread: 70,

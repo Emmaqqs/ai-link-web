@@ -3,6 +3,11 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { DEFAULT_LAYOUT, renderSection } from "./renderSection";
 
+// ISR: regenerate the page at most every 60 seconds in the background.
+// PageSpeed measures TTFB — serving from CDN cache vs. live SSR is the single
+// biggest server-side win (400ms+ → <30ms).
+export const revalidate = 60;
+
 // Server-side admin client to bypass RLS for public storefront views
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || "",
@@ -140,13 +145,14 @@ export default async function ProductLandingPage({ params }: { params: { slug: s
                 '--brand-border': `${brandColor}30`,
             } as any}
         >
-            {/* Background Decor */}
-            <div className="fixed inset-0 pointer-events-none opacity-30">
-                <div
-                    className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full blur-[120px]"
-                    style={{ backgroundColor: brandColor }}
-                />
-            </div>
+            {/* Background Decor — radial-gradient is GPU-compositor-native, avoids expensive blur filter layers */}
+            <div
+                className="fixed inset-0 pointer-events-none"
+                aria-hidden="true"
+                style={{
+                    background: `radial-gradient(ellipse 65% 55% at 85% -5%, ${brandColor}40, transparent 70%)`,
+                }}
+            />
 
             <div className={`w-full max-w-md  dark:bg-white/[0.02] backdrop-blur-3xl border-x md:border md:rounded-3xl overflow-hidden shadow-2xl relative ${isFlashSaleActive ? 'border-red-500 shadow-red-500/10' : 'border-gray-200 dark:border-white/10'}`}>
                 {sections.map((section: string) => renderSection(section, ctx))}
