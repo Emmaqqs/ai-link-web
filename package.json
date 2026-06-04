@@ -36,7 +36,7 @@
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
-    "stripe": "^22.1.0",
+    "stripe": "^22.2.0",
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {

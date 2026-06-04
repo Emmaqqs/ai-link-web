@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -56,9 +55,13 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://wa.me" />
         <link rel="preconnect" href="https://api.whatsapp.com" />
         <link rel="dns-prefetch" href="https://api.whatsapp.com" />
+        <link rel="preconnect" href="https://example.supabase.co" />
+        <link rel="dns-prefetch" href="https://example.supabase.co" />
+        <link rel="preconnect" href="https://res.cloudinary.com" />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <ErrorBoundary>{children}</ErrorBoundary>
+        {children}
         <Toaster richColors position="top-right" />
       </body>
     </html>

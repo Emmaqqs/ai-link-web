@@ -1,10 +1,11 @@
 "use client";
 
 import { MessageCircle, Loader2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import { useState } from "react";
 
-// canvas-confetti is loaded on-demand (only when user clicks) — keeps it out of the initial bundle.
+// NOTE: @supabase/supabase-js removed from this file.
+// Analytics are now tracked server-side via POST /api/track-click,
+// which keeps ~90KB of Supabase JS out of the public product page bundle.
 
 export default function BuyButton({
     inventarioId,
@@ -22,45 +23,38 @@ export default function BuyButton({
     const [loading, setLoading] = useState(false);
 
     const handleTrackClick = async () => {
-        if (disabled) {
-            return;
-        }
+        if (disabled) return;
 
-        // 1. UI Effects — load confetti on demand so it stays out of the initial bundle
         setLoading(true);
+
+        // 1. UI Effect — load confetti on demand (stays out of initial bundle)
         try {
             const { default: confetti } = await import("canvas-confetti");
             confetti({
                 particleCount: 100,
                 spread: 70,
                 origin: { y: 0.6 },
-                colors: ['#25D366', '#128C7E', '#ffffff']
+                colors: ["#25D366", "#128C7E", "#ffffff"],
             });
         } catch (e) {
-            console.warn("Confetti effect unavailable (Safari/iOS compatibility):", e);
+            console.warn("Confetti effect unavailable:", e);
         }
 
+        // 2. Track click via server-side API (fire-and-forget)
+        //    keepalive: true ensures the request completes even if user navigates away.
         try {
-            // 2. Track Origin
-            const params = new URLSearchParams(window.location.search);
-            const canal = params.get('ref') || 'qr_directo';
-
-            // 3. Save to DB
-            await supabase.from("metricas_clicks").insert([
-                {
-                    inventario_id: inventarioId,
-                    navegador: navigator?.userAgent || 'unknown',
-                    canal_origen: canal,
-                    ip_address: 'IP protegida',
-                    pais: 'Detectando...',
-                    ciudad: 'Desconocida'
-                }
-            ]);
-        } catch (e) {
-            console.error("Error al registrar analítica:", e);
+            const canal = new URLSearchParams(window.location.search).get("ref") ?? "qr_directo";
+            fetch("/api/track-click", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ inventarioId, canal }),
+                keepalive: true,
+            });
+        } catch {
+            // Analytics errors must never affect the purchase flow
         }
 
-        // 4. Redirect after small artificially perceived delay for UX
+        // 3. Open WhatsApp after brief UX delay
         setTimeout(() => {
             setLoading(false);
             window.open(whatsappUrl, "_blank");
