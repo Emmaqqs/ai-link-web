@@ -16,7 +16,7 @@ function getGoogleMapsApiKey() {
 }
 
 function getGoogleMapsSecretKey() {
-    return process.env.NEXT_PUBLIC_GOOGLE_MAPS_SECRET_KEY || '';
+    return process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 }
 
 // Mapeo rubro → includedTypes Google Places (Places API New)

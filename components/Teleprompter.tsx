@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { X, Play, Pause, RotateCcw, Monitor, Video, VideoOff } from "lucide-react";

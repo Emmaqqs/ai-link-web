@@ -1,39 +1,20 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
- 
-## Getting Started
+# AI-Link
 
-First, run the development server:
+**Proyecto académico · Next.js, TypeScript y Supabase · Edición pública para estudio**
 
-```bash
+Panel para gestionar inventario, publicar catálogos y dar seguimiento a clientes potenciales. Incluye propuestas de contenido y análisis de ventas generados con ayuda de modelos de lenguaje.
+
+[Servicios](lib/services) · [Rutas de la API](app/api) · [Migraciones](supabase/migrations)
+
+Esta edición reúne trabajo de varios colaboradores. El historial original se conserva por separado.
+
+## Uso local
+
+Copia `.env.example` como `.env.local` y completa las variables de las funciones que vas a usar. Configura un proyecto aislado de Supabase. Las integraciones de IA, mapas, mensajería y pagos requieren cuentas específicas. Usa datos ficticios y el modo de prueba de cada proveedor. Esta muestra permite revisar el código sin acceso a la infraestructura original.
+
+Las variables con prefijo NEXT_PUBLIC_ llegan al navegador. Usa únicamente claves públicas con restricciones de dominio para los mapas.
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-Hi
-Yes
-LA OBSESION FACTORY YEYO
