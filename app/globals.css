@@ -1,0 +1,296 @@
+@import "tailwindcss";
+/* Temporarily commented out to debug iOS loading issues */
+/* @import "tw-animate-css"; */
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-marketing: var(--marketing);
+  --color-success: var(--success);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+}
+
+:root,
+:root.dark {
+  --radius: 1.25rem;
+  --background: #030303;
+  --foreground: #FFFFFF;
+  --surface-soft: rgba(255, 255, 255, 0.04);
+  --surface-strong: rgba(255, 255, 255, 0.08);
+  --text-soft: rgba(255, 255, 255, 0.55);
+  --text-faint: rgba(255, 255, 255, 0.35);
+
+  --brand: #FF4D00;
+  --brand-foreground: #FFFFFF;
+  --marketing: #FFC400;
+  --success: #00FF94;
+
+  --card: #080808;
+  --card-foreground: #FFFFFF;
+  --popover: #080808;
+  --popover-foreground: #FFFFFF;
+  --primary: #FF4D00;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1A1A1A;
+  --secondary-foreground: #FFFFFF;
+  --muted: #111111;
+  --muted-foreground: #888888;
+  --accent: #222222;
+  --accent-foreground: #FFFFFF;
+  --destructive: #FF0033;
+  --border: #1A1A1A;
+  --input: #1A1A1A;
+  --ring: #FF4D00;
+
+  --sidebar: #050505;
+  --sidebar-foreground: #888888;
+  --sidebar-primary: #FF4D00;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #111111;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #111111;
+  --sidebar-ring: #FF4D00;
+}
+
+:root.light {
+  --background: #FAFAFA;
+  --foreground: #0A0A0A;
+  --surface-soft: rgba(15, 15, 15, 0.04);
+  --surface-strong: rgba(15, 15, 15, 0.08);
+  --text-soft: rgba(15, 15, 15, 0.62);
+  --text-faint: rgba(15, 15, 15, 0.42);
+
+  --brand: #E64500;
+  --brand-foreground: #FFFFFF;
+  --marketing: #C58A00;
+  --success: #00A968;
+
+  --card: #FFFFFF;
+  --card-foreground: #0A0A0A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0A0A0A;
+  --primary: #E64500;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F1F1;
+  --secondary-foreground: #0A0A0A;
+  --muted: #F4F4F4;
+  --muted-foreground: #5F5F5F;
+  --accent: #ECECEC;
+  --accent-foreground: #0A0A0A;
+  --destructive: #D80027;
+  --border: #E5E5E5;
+  --input: #E5E5E5;
+  --ring: #E64500;
+
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #4A4A4A;
+  --sidebar-primary: #E64500;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F4F4F4;
+  --sidebar-accent-foreground: #0A0A0A;
+  --sidebar-border: #E5E5E5;
+  --sidebar-ring: #E64500;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground selection:bg-brand/40 selection:text-white;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Display heading helper — opt-in for hero text. Keep base headings neutral
+     so non-hero h2/h3 read clean for less technical users. */
+  .display {
+    @apply tracking-tighter font-black uppercase italic;
+  }
+}
+
+@layer utilities {
+
+  /* Safari iOS: 100vh includes the URL bar and jumps. Map screen utilities
+     to dynamic viewport units so layouts don't shift / hide content. */
+  @supports (height: 100dvh) {
+    .min-h-screen {
+      min-height: 100dvh;
+    }
+
+    .h-screen {
+      height: 100dvh;
+    }
+  }
+
+  .glass {
+    background-color: var(--surface-soft);
+    -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
+    border: 1px solid var(--surface-strong);
+  }
+
+  /* Older iOS Safari struggles with heavy blur — drop blur, keep tint */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background-color: rgba(20, 20, 20, 0.6);
+    }
+  }
+
+  .glass-brand {
+    background-color: color-mix(in srgb, var(--brand) 10%, transparent);
+    -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
+    border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
+  }
+
+  .select-shell {
+    @apply rounded-2xl border border-border bg-card shadow-sm transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30;
+  }
+
+  .select-control {
+    @apply w-full appearance-none bg-transparent px-5 py-4 pr-12 text-sm font-semibold text-foreground outline-none;
+  }
+
+  .select-control option {
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
+
+  .premium-card {
+    @apply bg-card border border-foreground/10 shadow-2xl transition-all duration-500 rounded-[2.5rem];
+  }
+
+  .premium-card:hover {
+    @apply border-brand/40 bg-foreground/[0.02] -translate-y-2 shadow-brand/5;
+  }
+
+  .marketing-gradient {
+    @apply bg-gradient-to-br from-brand via-[#FF7500] to-marketing;
+  }
+
+  .text-glow-brand {
+    text-shadow: 0 0 30px rgba(255, 77, 0, 0.4);
+  }
+
+  .marketing-button {
+    @apply px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 shadow-xl;
+  }
+
+  .marketing-button-primary {
+    @apply px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 shadow-xl bg-brand text-black hover:bg-brand/90 shadow-brand/20;
+  }
+
+  .marketing-button-secondary {
+    @apply px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 shadow-xl bg-secondary text-secondary-foreground border border-foreground/10 hover:bg-accent;
+  }
+
+  .marketing-button-outline {
+    @apply px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 shadow-xl bg-transparent border border-foreground/10 text-foreground/70 hover:border-foreground/20 hover:text-foreground hover:bg-foreground/5;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* Touch targets: ensure at least 44x44 for icon-only buttons on mobile. */
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out both;
+  }
+
+  /* Scrollbar hiding for chat */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
